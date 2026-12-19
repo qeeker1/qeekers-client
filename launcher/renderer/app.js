@@ -114,35 +114,51 @@ function drawCape(canvas, src) {
   img.src = src;
 }
 
-// ---------- Account ----------
+// ---------- Account & Anmeldung ----------
+
+function showLogin(state) {
+  // state: 'checking' | 'ready' | 'busy' | null (versteckt)
+  $('login-screen').classList.toggle('hidden', state === null);
+  const loading = state === 'checking' || state === 'busy';
+  $('btn-ms-login').classList.toggle('hidden', loading);
+  $('login-loading').classList.toggle('hidden', !loading);
+  $('login-loading-text').textContent = state === 'busy'
+    ? 'Microsoft-Fenster ist offen – bitte dort anmelden …'
+    : 'Anmeldung wird geprüft …';
+}
 
 function renderAccount() {
   $('account-name').textContent = user ? user.name : 'Einloggen';
   $('avatar').src = user ? `https://mc-heads.net/avatar/${user.uuid}/64` : 'assets/icon.png';
   $('status-dot').classList.toggle('on', !!user);
   $('status-text').textContent = user ? 'Online' : 'Nicht eingeloggt';
-  $('btn-play').disabled = false;
+  showLogin(user ? null : 'ready');
 }
 
 async function login() {
+  showLogin('busy');
   try {
     user = await api.login();
     renderAccount();
-    toast(`Eingeloggt als ${user.name}`, 'ok');
+    toast(`Willkommen, ${user.name}!`, 'ok');
+    if (document.querySelector('#page-capes.active')) loadCurrentCape();
   } catch (err) {
+    showLogin('ready');
     toast(errMsg(err), 'error');
   }
 }
 
+$('btn-ms-login').addEventListener('click', login);
 $('account-btn').addEventListener('click', (e) => {
   e.stopPropagation();
-  if (!user) return login();
   $('account-menu').classList.toggle('hidden');
 });
 document.addEventListener('click', () => $('account-menu').classList.add('hidden'));
 $('btn-logout').addEventListener('click', async () => {
   await api.logout();
   user = null;
+  currentCapeImage = null;
+  showPage('home');
   renderAccount();
   toast('Ausgeloggt');
 });
@@ -226,11 +242,7 @@ api.onClosed((code) => {
 });
 
 async function startGame(server) {
-  if (!user) {
-    toast('Bitte zuerst mit Microsoft einloggen.');
-    await login();
-    if (!user) return;
-  }
+  if (!user) return showLogin('ready');
   $('btn-play').disabled = true;
   setProgress(server ? `Starte und verbinde mit ${server} …` : 'Starte …', 0);
   try {
@@ -380,7 +392,7 @@ document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () 
   const news = presets.find((p) => p.id === 'qeeker') || presets[0];
   if (news) drawCape($('news-cape'), news.image);
   renderCapeGrid();
-  renderAccount();
+  showLogin('checking');
   $('status-text').textContent = 'Verbinde …';
   user = await api.restoreLogin().catch(() => null);
   renderAccount();

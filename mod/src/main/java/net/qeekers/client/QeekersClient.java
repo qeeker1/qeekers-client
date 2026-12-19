@@ -1,0 +1,22 @@
+package net.qeekers.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class QeekersClient implements ClientModInitializer {
+    public static final String MOD_ID = "qeekers";
+    public static final String NAME = "Qeekers Client";
+    public static final Logger LOGGER = LoggerFactory.getLogger(NAME);
+
+    /** Wird vom Launcher per -Dqeekers.capeApi=... gesetzt. */
+    public static String capeApi() {
+        String url = System.getProperty("qeekers.capeApi", "http://localhost:8080");
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    @Override
+    public void onInitializeClient() {
+        LOGGER.info("{} geladen – Cape-Server: {}", NAME, capeApi());
+    }
+}

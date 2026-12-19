@@ -1,0 +1,7 @@
+node_modules/
+launcher/dist/
+mod/build/
+mod/.gradle/
+mod/run/
+cape-server/capes/
+*.log

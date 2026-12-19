@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "qeekers",
+  "version": "${version}",
+  "name": "Qeekers Client",
+  "description": "Custom Capes und Client-Features für den Qeekers Launcher.",
+  "authors": ["Qeekers"],
+  "license": "MIT",
+  "icon": "assets/qeekers/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.qeekers.client.QeekersClient"]
+  },
+  "mixins": ["qeekers.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.4",
+    "java": ">=17"
+  }
+}

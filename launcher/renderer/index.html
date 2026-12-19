@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: https://mc-heads.net; style-src 'self'; script-src 'self'">
+  <title>Qeekers Client</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Titelleiste -->
+  <header class="titlebar">
+    <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client</div>
+    <div class="titlebar-buttons">
+      <button id="btn-min" title="Minimieren">&#x2014;</button>
+      <button id="btn-max" title="Maximieren">&#x25A2;</button>
+      <button id="btn-close" class="close" title="Schließen">&#x2715;</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- Seitenleiste -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="qlogo brand-logo" role="img" aria-label="Qeekers Logo"></div>
+        <div class="brand-name">Qeekers</div>
+        <div class="brand-sub">Client</div>
+      </div>
+      <nav>
+        <button class="nav active" data-page="home"><span class="ico">&#x2302;</span> Home</button>
+        <button class="nav" data-page="servers"><span class="ico">&#x25A6;</span> Server</button>
+        <button class="nav" data-page="capes"><span class="ico">&#x2691;</span> Capes</button>
+        <button class="nav" data-page="settings"><span class="ico">&#x2699;</span> Einstellungen</button>
+        <button class="nav" data-page="about"><span class="ico">&#x24D8;</span> Über</button>
+      </nav>
+      <div class="status"><span class="dot" id="status-dot"></span> <span id="status-text">Offline</span></div>
+    </aside>
+
+    <main>
+      <!-- Account oben rechts -->
+      <div class="account" id="account">
+        <button class="account-btn" id="account-btn">
+          <img id="avatar" src="assets/icon.png" alt="">
+          <span id="account-name">Einloggen</span>
+          <span class="chev">&#x25BE;</span>
+        </button>
+        <div class="account-menu hidden" id="account-menu">
+          <button id="btn-logout">Ausloggen</button>
+        </div>
+      </div>
+
+      <!-- HOME -->
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="qlogo hero-logo"></div>
+          <div>
+            <h1>Qeekers</h1>
+            <p>Play. Build. Explore.</p>
+          </div>
+        </div>
+
+        <div class="playbar glass">
+          <div class="version">
+            <div class="grass"></div>
+            <div>
+              <div class="v-title" id="v-title">Minecraft 1.20.4</div>
+              <div class="v-sub">Fabric · Qeekers Capes</div>
+            </div>
+          </div>
+          <select id="server-select" title="Wohin soll es gehen?"></select>
+          <button class="play" id="btn-play"><span class="tri"></span> Play</button>
+        </div>
+        <div class="progress hidden" id="progress">
+          <div class="progress-text" id="progress-text">Startet …</div>
+          <div class="progress-bar"><div id="progress-fill"></div></div>
+        </div>
+
+        <div class="news-head"><h2>News</h2></div>
+        <div class="news glass">
+          <canvas class="news-cape" id="news-cape" width="160" height="256"></canvas>
+          <div class="news-body">
+            <h3>Willkommen beim Qeekers Client!</h3>
+            <p>Login mit Microsoft, direkt auf ThunderSMP joinen und eigene Capes tragen – alle mit dem Client sehen sie.</p>
+          </div>
+          <div class="news-date">20. Dez 2026</div>
+        </div>
+      </section>
+
+      <!-- SERVER -->
+      <section class="page" id="page-servers">
+        <h2 class="page-title">Server</h2>
+        <p class="muted">Server speichern und mit einem Klick beitreten.</p>
+        <div class="server-list" id="server-list"></div>
+        <form class="glass add-server" id="add-server">
+          <input id="srv-name" placeholder="Name (z. B. ThunderSMP)" maxlength="32" required>
+          <input id="srv-address" placeholder="Adresse (z. B. thundersmp.net)" maxlength="120" required>
+          <button type="submit" class="btn">Hinzufügen</button>
+        </form>
+      </section>
+
+      <!-- CAPES -->
+      <section class="page" id="page-capes">
+        <h2 class="page-title">Capes</h2>
+        <p class="muted">Wähle ein Cape oder lade dein eigenes hoch (PNG, 64×32 oder HD-Vielfache). Jeder mit dem Qeekers Client sieht es.</p>
+        <div class="cape-layout">
+          <div class="cape-preview glass">
+            <canvas id="cape-canvas" width="320" height="512"></canvas>
+            <div class="cape-preview-label" id="cape-label">Kein Cape</div>
+            <div class="cape-actions">
+              <button class="btn primary" id="btn-apply" disabled>Cape setzen</button>
+              <button class="btn ghost" id="btn-remove">Entfernen</button>
+            </div>
+          </div>
+          <div>
+            <div class="cape-grid" id="cape-grid"></div>
+            <button class="btn upload" id="btn-upload">+ Eigenes Cape hochladen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- EINSTELLUNGEN -->
+      <section class="page" id="page-settings">
+        <h2 class="page-title">Einstellungen</h2>
+        <div class="glass settings">
+          <div class="setting-block">
+            <div class="setting-title">Akzentfarbe</div>
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <label><span>Arbeitsspeicher (RAM): <b id="mem-value">4 GB</b></span>
+            <input type="range" id="set-memory" min="2" max="16" step="1">
+          </label>
+          <label><span>Java-Pfad <span class="muted">(leer = automatisch)</span></span>
+            <input id="set-java" placeholder="z. B. C:\Program Files\Eclipse Adoptium\jdk-21\bin\javaw.exe">
+          </label>
+          <label>Cape-Server
+            <input id="set-capeapi" placeholder="https://capes.thundersmp.net">
+          </label>
+          <label class="check"><input type="checkbox" id="set-close"> Launcher nach dem Start schließen</label>
+          <div class="row">
+            <button class="btn primary" id="btn-save">Speichern</button>
+            <button class="btn ghost" id="btn-gamedir">Spielordner öffnen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÜBER -->
+      <section class="page" id="page-about">
+        <h2 class="page-title">Über</h2>
+        <div class="glass about">
+          <div class="qlogo about-logo tile"></div>
+          <div>
+            <h3>Qeekers Client 1.0</h3>
+            <p class="muted">Minecraft 1.20.4 mit Fabric und Custom Capes. Gemacht für ThunderSMP.</p>
+            <p class="muted small">Nicht offiziell von Mojang oder Microsoft. Zum Spielen brauchst du einen gekauften Minecraft-Java-Account.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

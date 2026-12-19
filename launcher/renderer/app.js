@@ -81,6 +81,8 @@ async function setAccent(hex) {
 function toast(msg, type = '') {
   const t = $('toast');
   t.textContent = msg;
+  t.className = 'toast hidden';
+  void t.offsetWidth; // Animation neu starten
   t.className = `toast ${type}`;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => t.classList.add('hidden'), 4200);
@@ -91,8 +93,18 @@ function errMsg(err) {
   return String(err && err.message ? err.message : err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 }
 
+function moveNavPill() {
+  const active = document.querySelector('.nav.active');
+  const pill = $('nav-pill');
+  if (!active || !pill) return;
+  pill.style.transform = `translateY(${active.offsetTop}px)`;
+  pill.style.height = `${active.offsetHeight}px`;
+}
+addEventListener('resize', moveNavPill);
+
 function showPage(name) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('active', b.dataset.page === name));
+  moveNavPill();
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${name}`));
   document.querySelector('main').classList.toggle('subpage', name !== 'home');
   if (name === 'capes') loadCurrentCape();
@@ -118,7 +130,15 @@ function drawCape(canvas, src) {
 
 function showLogin(state) {
   // state: 'checking' | 'ready' | 'busy' | null (versteckt)
-  $('login-screen').classList.toggle('hidden', state === null);
+  const screen = $('login-screen');
+  if (state === null) {
+    if (!screen.classList.contains('hidden') && !screen.classList.contains('leaving')) {
+      screen.classList.add('leaving'); // weich ausblenden
+      setTimeout(() => { screen.classList.add('hidden'); screen.classList.remove('leaving'); }, 450);
+    }
+    return;
+  }
+  screen.classList.remove('hidden', 'leaving');
   const loading = state === 'checking' || state === 'busy';
   $('btn-ms-login').classList.toggle('hidden', loading);
   $('login-loading').classList.toggle('hidden', !loading);
@@ -179,6 +199,7 @@ function renderServers() {
   config.servers.forEach((s, i) => {
     const row = document.createElement('div');
     row.className = 'server';
+    row.style.animationDelay = `${i * 50}ms`;
     row.innerHTML = `
       <div class="server-icon"></div>
       <div class="server-info"><div class="server-name"></div><div class="server-addr"></div></div>
@@ -232,6 +253,7 @@ api.onProgress((p) => {
   setProgress(`Lade ${STEP_NAMES[p.type] || p.type} … ${p.task}/${p.total}`, pct);
 });
 api.onStarted(() => {
+  $('btn-play').classList.remove('launching');
   setProgress('Minecraft läuft – viel Spaß!', 100);
   $('btn-play').disabled = true;
 });
@@ -244,11 +266,13 @@ api.onClosed((code) => {
 async function startGame(server) {
   if (!user) return showLogin('ready');
   $('btn-play').disabled = true;
+  $('btn-play').classList.add('launching');
   setProgress(server ? `Starte und verbinde mit ${server} …` : 'Starte …', 0);
   try {
     await api.launch(server || null);
   } catch (err) {
     $('btn-play').disabled = false;
+    $('btn-play').classList.remove('launching');
     $('progress').classList.add('hidden');
     toast(errMsg(err), 'error');
   }
@@ -264,9 +288,10 @@ function renderCapeGrid() {
   const items = presets.map((p) => ({ key: p.id, name: p.name, image: p.image, sel: { preset: p.id } }));
   if (selected && selected.image) items.unshift({ key: 'custom', name: selected.name || 'Eigenes', image: selected.image, sel: selected });
 
-  for (const item of items) {
+  items.forEach((item, i) => {
     const card = document.createElement('button');
     card.className = 'cape-card';
+    card.style.animationDelay = `${i * 35}ms`;
     const isSel = selected && ((selected.preset && selected.preset === item.key) || (item.key === 'custom' && selected.image));
     if (isSel) card.classList.add('selected');
     const isCurrent = currentCapeImage && currentCapeImage === item.image;
@@ -282,7 +307,7 @@ function renderCapeGrid() {
       renderCapeGrid();
     });
     grid.appendChild(card);
-  }
+  });
 }
 
 async function loadCurrentCape() {
@@ -383,6 +408,7 @@ document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () 
 
 (async function init() {
   document.querySelectorAll('.qlogo').forEach((el) => { el.innerHTML = logoSvg(); });
+  moveNavPill();
   config = await api.getConfig();
   applyAccent(config.accent || '#ffffff');
   renderSwatches();

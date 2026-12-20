@@ -4,7 +4,7 @@ window.QViewer = (function () {
   const DEG = Math.PI / 180;
   let viewer = null;
   let C = null; // three.js-Klassen aus dem vorhandenen Modell
-  const state = { skin: null, slim: false, cape: null, elytra: false, cosmetics: [], defs: [] };
+  const state = { skin: null, slim: false, cape: null, elytra: false, cosmetics: [], defs: [], thinCape: true };
   let groups = [];   // { node, spec }
   let meshes = [];   // alle Cosmetic-Meshes (zum Aufräumen)
   let particles = []; let auras = []; let fxRoot = null;
@@ -32,8 +32,8 @@ window.QViewer = (function () {
   }
 
   function material(p) {
-    const opts = { color: p.color, roughness: 0.55, metalness: 0.05 };
-    if (p.glow) { opts.emissive = p.color; opts.emissiveIntensity = p.opacity !== undefined && p.opacity < 1 ? 0.45 : 0.8; }
+    const opts = { color: p.color, roughness: 0.62, metalness: 0.04 };
+    if (p.glow) { opts.emissive = p.color; opts.emissiveIntensity = p.opacity !== undefined && p.opacity < 1 ? 0.4 : 0.7; }
     if (p.opacity !== undefined && p.opacity < 1) { opts.transparent = true; opts.opacity = p.opacity; opts.depthWrite = false; }
     return new C.Mat(opts);
   }
@@ -62,26 +62,39 @@ window.QViewer = (function () {
       if (def.slot === 'aura') { auras.push(def.particle); continue; }
       const parent = def.slot === 'head' ? skin.head : skin.body;
       const yOff = def.slot === 'head' ? 0 : 6; // Körpergruppe sitzt in der Körpermitte, nicht am Hals
+      const nodes = [];
       for (const g of def.groups || []) {
         const node = new C.Mesh(); // leerer Knoten als Drehpunkt
-        node.position.set(g.pivot[0], g.pivot[1] + yOff, g.pivot[2]);
-        for (const p of g.parts) node.add(box(p));
-        parent.add(node);
+        const nested = g.parent !== undefined && nodes[g.parent];
+        const base = g.pivot[1] + (nested ? 0 : yOff);
+        node.position.set(g.pivot[0], base, g.pivot[2]);
+        nodes.push(node);
+        const glows = [];
+        for (const p of g.parts) {
+          const m = box(p);
+          if (p.glow) glows.push(m.material);
+          node.add(m);
+        }
+        (nested ? nodes[g.parent] : parent).add(node); // Gelenk: Handflügel hängt am Oberflügel
         meshes.push(node);
-        groups.push({ node, spec: g, base: g.pivot[1] + yOff });
+        groups.push({ node, spec: g, base, glows, glowBase: glows.map((mt) => mt.emissiveIntensity) });
       }
     }
     poseGroups(0);
   }
 
   function poseGroups(t) {
-    for (const { node, spec, base } of groups) {
-      const r = spec.rot || [0, 0, 0];
-      let ry = r[1];
-      if (spec.flap) ry += Math.sin(t * spec.flap.speed * 2) * spec.flap.amp;
-      if (spec.spin) ry += t * spec.spin;
-      node.rotation.set(r[0] * DEG, ry * DEG, r[2] * DEG);
+    for (const g of groups) {
+      const { node, spec, base } = g;
+      const rot = [...(spec.rot || [0, 0, 0])];
+      for (const o of spec.osc || []) rot['xyz'.indexOf(o.axis)] += Math.sin(t * o.speed * 2 + (o.phase || 0)) * o.amp;
+      if (spec.spin) rot[1] += t * spec.spin;
+      node.rotation.set(rot[0] * DEG, rot[1] * DEG, rot[2] * DEG);
       node.position.y = base + (spec.bob ? Math.sin(t * spec.bob.speed * 2) * spec.bob.amp : 0);
+      if (spec.pulse) {
+        const k = 0.55 + 0.45 * Math.sin(t * spec.pulse * 2);
+        g.glows.forEach((mt, i) => { mt.emissiveIntensity = g.glowBase[i] * k; });
+      }
     }
   }
 
@@ -148,6 +161,46 @@ window.QViewer = (function () {
     requestAnimationFrame(loop);
   }
 
+  // Cape und Elytra blattdünn statt 1–2 Pixel dick
+  function applyThin() {
+    const k = state.thinCape ? 0.12 : 1;
+    const po = viewer.playerObject;
+    if (po.cape) po.cape.scale.z = k;
+    if (po.elytra) for (const w of [po.elytra.leftWing, po.elytra.rightWing]) {
+      const m = w && w.children[0];
+      if (m) { m.scale.z = k; m.position.z = state.thinCape ? -0.3 : -1; }
+    }
+  }
+
+  // ---------- Capes (auch animiert: Einzelbilder untereinander) ----------
+  let capeTimer = null;
+  function capeImage(src) {
+    return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; });
+  }
+  async function setCape(src, elytra) {
+    clearInterval(capeTimer);
+    capeTimer = null;
+    if (!src) { viewer.resetCape(); return; }
+    const img = await capeImage(src);
+    const fh = img.width / 2;
+    const frames = img.height > fh && img.height % fh === 0 ? img.height / fh : 1;
+    const opts = { backEquipment: elytra ? 'elytra' : 'cape' };
+    if (frames === 1) { await viewer.loadCape(img, opts); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = fh;
+    const ctx = canvas.getContext('2d');
+    let i = 0;
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, i * fh, img.width, fh, 0, 0, img.width, fh);
+      viewer.loadCape(canvas, opts);
+      applyThin();
+      i = (i + 1) % frames;
+    };
+    draw();
+    capeTimer = setInterval(draw, 100);
+  }
+
   // ---------- Öffentliche Funktionen ----------
 
   function fit() {
@@ -179,10 +232,8 @@ window.QViewer = (function () {
       if (state.skin) await viewer.loadSkin(state.skin, { model: state.slim ? 'slim' : 'default' });
       else viewer.resetSkin();
     }
-    if ('cape' in next || 'elytra' in next) {
-      if (state.cape) await viewer.loadCape(state.cape, { backEquipment: state.elytra ? 'elytra' : 'cape' });
-      else viewer.resetCape();
-    }
+    if ('cape' in next || 'elytra' in next) await setCape(state.cape, state.elytra);
+    applyThin();
     if ('cosmetics' in next || 'defs' in next || 'skin' in next || 'slim' in next) {
       clear();
       build(viewer, state.cosmetics, state.defs);
@@ -198,6 +249,7 @@ window.QViewer = (function () {
   }
   const setAutoRotate = (on) => { if (viewer) { viewer.autoRotate = on; viewer.autoRotateSpeed = 1.2; } };
   const turn = (angle) => { if (viewer) viewer.playerObject.rotation.y = angle; };
+  const setZoom = (z) => { if (viewer) viewer.zoom = z; };
 
   // Vorschaubilder für die Cosmetic-Karten (eigener, unsichtbarer Viewer)
   async function snapshots(defs, skin, slim, ids, size = 220) {
@@ -231,5 +283,5 @@ window.QViewer = (function () {
     return out;
   }
 
-  return { mount, update, setAnimation, setAutoRotate, turn, snapshots, get state() { return state; } };
+  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, snapshots, get state() { return state; } };
 })();

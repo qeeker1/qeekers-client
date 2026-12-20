@@ -1,109 +1,208 @@
 {
-  "capes": [
-    {
-      "id": "qeeker-white",
-      "name": "qeeker White",
-      "category": "qeeker"
-    },
-    {
-      "id": "qeeker",
-      "name": "qeeker",
-      "category": "qeeker"
-    },
-    {
-      "id": "qeeker-thunder",
-      "name": "qeeker Thunder",
-      "category": "qeeker"
-    },
-    {
-      "id": "qeeker-galaxy",
-      "name": "qeeker Galaxy",
-      "category": "qeeker"
-    },
-    {
-      "id": "qeeker-gold",
-      "name": "qeeker Gold",
-      "category": "qeeker"
-    },
-    {
-      "id": "purpleblud",
-      "name": "PurpleBlud",
-      "category": "Team"
-    },
-    {
-      "id": "thundersmp",
-      "name": "ThunderSMP",
-      "category": "Team"
-    },
-    {
-      "id": "team-staff",
-      "name": "Staff",
-      "category": "Team"
-    },
-    {
-      "id": "winter",
-      "name": "Winter",
-      "category": "Saison"
-    },
-    {
-      "id": "xmas",
-      "name": "Weihnachten",
-      "category": "Saison"
-    },
-    {
-      "id": "sakura",
-      "name": "Sakura",
-      "category": "Saison"
-    },
-    {
-      "id": "aurora",
-      "name": "Aurora",
-      "category": "Muster"
-    },
-    {
-      "id": "lava",
-      "name": "Lava",
-      "category": "Muster"
-    },
-    {
-      "id": "marble",
-      "name": "Marmor",
-      "category": "Muster"
-    },
-    {
-      "id": "carbon",
-      "name": "Carbon",
-      "category": "Muster"
-    },
-    {
-      "id": "neon",
-      "name": "Neon",
-      "category": "Muster"
-    },
-    {
-      "id": "sunset",
-      "name": "Sunset",
-      "category": "Muster"
-    },
-    {
-      "id": "thunder",
-      "name": "Thunder",
-      "category": "Farben"
-    },
-    {
-      "id": "ember",
-      "name": "Ember",
-      "category": "Farben"
-    },
-    {
-      "id": "ocean",
-      "name": "Ocean",
-      "category": "Farben"
-    },
-    {
-      "id": "mint",
-      "name": "Mint",
-      "category": "Farben"
-    }
-  ]
+ "capes": [
+  {
+   "id": "qeeker-white",
+   "name": "qeeker White",
+   "category": "qeeker"
+  },
+  {
+   "id": "qeeker",
+   "name": "qeeker",
+   "category": "qeeker"
+  },
+  {
+   "id": "qeeker-thunder",
+   "name": "qeeker Thunder",
+   "category": "qeeker"
+  },
+  {
+   "id": "qeeker-galaxy",
+   "name": "qeeker Galaxy",
+   "category": "qeeker"
+  },
+  {
+   "id": "qeeker-gold",
+   "name": "qeeker Gold",
+   "category": "qeeker"
+  },
+  {
+   "id": "logo-black",
+   "name": "Logo Schwarz",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-white",
+   "name": "Logo Weiß",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-gold",
+   "name": "Logo Gold",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-yellow",
+   "name": "Logo Gelb",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-purple",
+   "name": "Logo Lila",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-ice",
+   "name": "Logo Eis",
+   "category": "Logo"
+  },
+  {
+   "id": "logo-red",
+   "name": "Logo Rot",
+   "category": "Logo"
+  },
+  {
+   "id": "purpleblud",
+   "name": "PurpleBlud",
+   "category": "Team"
+  },
+  {
+   "id": "thundersmp",
+   "name": "ThunderSMP",
+   "category": "Team"
+  },
+  {
+   "id": "team-staff",
+   "name": "Staff",
+   "category": "Team"
+  },
+  {
+   "id": "winter",
+   "name": "Winter",
+   "category": "Saison"
+  },
+  {
+   "id": "xmas",
+   "name": "Weihnachten",
+   "category": "Saison"
+  },
+  {
+   "id": "sakura",
+   "name": "Sakura",
+   "category": "Saison"
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "category": "Muster"
+  },
+  {
+   "id": "lava",
+   "name": "Lava",
+   "category": "Muster"
+  },
+  {
+   "id": "marble",
+   "name": "Marmor",
+   "category": "Muster"
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon",
+   "category": "Muster"
+  },
+  {
+   "id": "neon",
+   "name": "Neon",
+   "category": "Muster"
+  },
+  {
+   "id": "sunset",
+   "name": "Sunset",
+   "category": "Muster"
+  },
+  {
+   "id": "thunder",
+   "name": "Thunder",
+   "category": "Farben"
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "category": "Farben"
+  },
+  {
+   "id": "ocean",
+   "name": "Ocean",
+   "category": "Farben"
+  },
+  {
+   "id": "mint",
+   "name": "Mint",
+   "category": "Farben"
+  },
+  {
+   "id": "anim-qeeker",
+   "name": "qeeker Pulse",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-storm",
+   "name": "Gewitter",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-galaxy",
+   "name": "Galaxy Drift",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-snow",
+   "name": "Schneegestöber",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-rainbow",
+   "name": "Regenbogen",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-neon",
+   "name": "Neon Lauflicht",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-lava",
+   "name": "Lavastrom",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-aurora",
+   "name": "Polarlicht",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  }
+ ]
 }

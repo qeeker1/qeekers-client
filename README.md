@@ -8,7 +8,7 @@ qeekers-client/
 ├── mod/           Fabric-Mod für 1.20.4 – zeigt die Capes im Spiel an
 ├── cape-server/   Kleiner Server, der Capes speichert und ausliefert
 ├── branding/      Logo als Vektor (SVG) + PNG in allen Größen, weiß und farbig (color/)
-├── tools/         make_cosmetics.py – erzeugt den Cosmetics-Katalog (Launcher + Mod)
+├── tools/         make_cosmetics.py (Cosmetics) und make_capes.py (Capes inkl. Elytra & Animationen)
 └── .github/       Automatischer Build von Mod + Windows-Installer
 ```
 
@@ -19,10 +19,11 @@ qeekers-client/
 - **Mods** – an/aus schalten, entfernen, Dateien hinzufügen, Suche + Installation über Modrinth (inkl. benötigter Mods)
 - **Skins** – Skin-Bibliothek mit 3D-Vorschau, hochladen (Classic/Slim), mit einem Klick bei Minecraft setzen
 - **Outfits** – Skin + Cape + Cosmetics zusammen speichern und wieder anziehen
-- **Capes** – 21 HD-Capes (u. a. qeeker, PurpleBlud, ThunderSMP, Saison, Muster), Tabs Alle / Eigene / Favoriten / Minecraft,
-  3D-Vorschau als Cape oder Elytra, offizielle Minecraft-Capes aktivieren/ausblenden
-- **Cosmetics** – 35 Teile in Sets (qeeker, Winterzauber, Froststurm, Phönix, Donner, Void, Klassiker):
-  Kronen, Flügel mit Flügelschlag, Begleiter, Partikel-Auren – im Shop-Look mit 3D-Vorschau
+- **Capes** – 36 Capes: 8 animierte, 7 nur mit Logo, qeeker, PurpleBlud, ThunderSMP, Saison, Muster. Tabs Alle / Eigene /
+  Favoriten / Minecraft, 3D-Vorschau als Cape oder Elytra (echte Flügelform), blattdünn, offizielle Minecraft-Capes
+- **Cosmetics** – 40 Teile in Sets (qeeker, Winterzauber, Froststurm, Phönix, Donner, Void, Klassiker): runde Formen,
+  Farbverläufe, Flügel mit Gelenk und Flügelschlag, schwingende Mützen/Ohren/Schwänze, pulsierendes Leuchten,
+  Begleiter und Partikel-Auren – im Shop-Look mit 3D-Vorschau
 - **Server** – Live-Status mit echtem Server-Logo, MOTD, Spielerzahl und Ping
 - **Einstellungen** – Akzentfarbe, Animationen, RAM, Fenstergröße, Vollbild, JVM-Argumente, Java-Pfad, Verhalten nach dem Start
 
@@ -118,6 +119,12 @@ Die Standardfarbe steht als `accent` in `DEFAULT_CONFIG` in `launcher/main.js`. 
 Der Client läuft auf **Minecraft 1.20.4**. Läuft ThunderSMP auf einer neueren Version, braucht der Server
 **ViaVersion** (+ ViaBackwards), damit 1.20.4-Spieler joinen können. Die Server-Liste lässt sich im Launcher bearbeiten.
 Die Voreinstellung steht in `DEFAULT_CONFIG` in `launcher/main.js`.
+
+## Animierte Capes
+
+Animierte Capes sind ein PNG mit mehreren Einzelbildern untereinander (jedes Bild im 64×32-Layout bzw. HD-Vielfachen),
+100 ms pro Bild. Launcher, Mod und Cape-Server erkennen das automatisch (max. 64 Bilder, 3 MB).
+Alle mitgelieferten Capes erzeugt `python3 tools/make_capes.py` (braucht Playwright + Pillow).
 
 ## Eigene Cosmetics
 

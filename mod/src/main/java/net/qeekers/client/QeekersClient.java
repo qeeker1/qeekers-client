@@ -16,6 +16,11 @@ public class QeekersClient implements ClientModInitializer {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
+    /** Wird vom Launcher per -Dqeekers.thinCape=true/false gesetzt (Standard: dünn). */
+    public static boolean thinCape() {
+        return !"false".equals(System.getProperty("qeekers.thinCape"));
+    }
+
     @Override
     public void onInitializeClient() {
         CosmeticDefs.load();

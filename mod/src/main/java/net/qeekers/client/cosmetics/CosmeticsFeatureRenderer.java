@@ -67,17 +67,15 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             bone.rotate(matrices);
             matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
-            for (CosmeticDefs.Group g : def.groups()) {
+            List<CosmeticDefs.Group> groups = def.groups();
+            for (int gi = 0; gi < groups.size(); gi++) {
+                CosmeticDefs.Group g = groups.get(gi);
                 matrices.push();
-                float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
-                matrices.translate(g.px(), g.py() + bob, g.pz());
-                float ry = g.ry() + (g.flapAmp() == 0 ? 0 : (float) Math.sin(t * g.flapSpeed() * 2) * g.flapAmp()) + t * g.spin();
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(g.rx()));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ry));
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(g.rz()));
+                applyGroup(matrices, groups, gi, t); // inkl. Eltern-Gelenke (z.B. Handflügel am Oberflügel)
+                float glowK = g.pulse() == 0 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * g.pulse() * 2);
                 for (CosmeticDefs.Part p : g.parts()) {
                     VertexConsumer vc = p.a() < 1f ? vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)) : solid;
-                    box(matrices, vc, p, p.glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light);
+                    box(matrices, vc, p, p.glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, p.glow() ? glowK : 1f);
                     if (p.a() < 1f) solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));
                 }
                 matrices.pop();
@@ -86,7 +84,20 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         }
     }
 
-    private static void box(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Part p, int light) {
+    /** Verschiebt/dreht an den Drehpunkt einer Gruppe – zuerst die Eltern-Gruppe. */
+    private static void applyGroup(MatrixStack matrices, List<CosmeticDefs.Group> groups, int index, float t) {
+        CosmeticDefs.Group g = groups.get(index);
+        if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
+        float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
+        matrices.translate(g.px(), g.py() + bob, g.pz());
+        float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
+        for (CosmeticDefs.Osc o : g.osc()) rot[o.axis()] += (float) Math.sin(t * o.speed() * 2 + o.phase()) * o.amp();
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rot[0]));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rot[1]));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot[2]));
+    }
+
+    private static void box(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Part p, int light, float k) {
         matrices.push();
         matrices.translate(p.x() + p.w() / 2, p.y() + p.h() / 2, p.z() + p.d() / 2);
         if (p.rx() != 0) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(p.rx()));
@@ -95,7 +106,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         Matrix4f m = matrices.peek().getPositionMatrix();
         Matrix3f n = matrices.peek().getNormalMatrix();
         float x0 = -p.w() / 2, x1 = p.w() / 2, y0 = -p.h() / 2, y1 = p.h() / 2, z0 = -p.d() / 2, z1 = p.d() / 2;
-        float r = p.r(), g = p.g(), b = p.b(), a = p.a();
+        float r = p.r() * k, g = p.g() * k, b = p.b() * k, a = p.a();
         // je Seite 4 Ecken
         quad(vc, m, n, r, g, b, a, light, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
         quad(vc, m, n, r, g, b, a, light, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);

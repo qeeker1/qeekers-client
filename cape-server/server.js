@@ -18,7 +18,7 @@ const crypto = require('node:crypto');
 const PORT = Number(process.env.PORT || 8080);
 const CAPE_DIR = path.resolve(process.env.CAPE_DIR || path.join(__dirname, 'capes'));
 const COSMETIC_DIR = path.resolve(process.env.COSMETIC_DIR || path.join(__dirname, 'cosmetics'));
-const MAX_BYTES = 1024 * 1024; // 1 MB
+const MAX_BYTES = 3 * 1024 * 1024; // 3 MB (animierte Capes)
 const PROFILE_URL = process.env.PROFILE_URL || 'https://api.minecraftservices.com/minecraft/profile';
 // Optional: Nur diese UUIDs dürfen Capes setzen (kommagetrennt, leer = alle)
 const ALLOWLIST = (process.env.ALLOWED_UUIDS || '')
@@ -53,8 +53,9 @@ function pngSize(buf) {
 
 // Erlaubt: 64x32-Layout (Verhältnis 2:1) oder OptiFine-Layout 46x22, jeweils auch in HD-Vielfachen
 function validCapeSize({ width, height }) {
-  if (width > 4096 || height > 2048 || width < 22) return false;
-  if (width === height * 2 && height % 32 === 0) return true;
+  if (width > 4096 || width < 22) return false;
+  const fh = width / 2; // animiert: Einzelbilder (Breite x Breite/2) untereinander, max. 64
+  if (width % 64 === 0 && height % fh === 0 && height / fh <= 64 && height <= 16384) return true;
   if (height % 22 === 0 && width === (height / 22) * 46) return true;
   return false;
 }
@@ -155,11 +156,11 @@ const server = http.createServer(async (req, res) => {
       }
 
       let body;
-      try { body = await readBody(req); } catch { return json(res, 413, { error: 'Datei zu groß (max. 1 MB)' }); }
+      try { body = await readBody(req); } catch { return json(res, 413, { error: 'Datei zu groß (max. 3 MB)' }); }
       const size = pngSize(body);
       if (!size) return json(res, 400, { error: 'Keine gültige PNG-Datei' });
       if (!validCapeSize(size)) {
-        return json(res, 400, { error: `Ungültige Größe ${size.width}x${size.height} – erlaubt sind 64x32 (oder Vielfache) bzw. 46x22` });
+        return json(res, 400, { error: `Ungültige Größe ${size.width}x${size.height} – erlaubt sind 64x32 (oder Vielfache), animiert oder 46x22` });
       }
       fs.writeFileSync(file, body);
       console.log(`[cape] ${user.name} hat ein Cape hochgeladen (${size.width}x${size.height})`);

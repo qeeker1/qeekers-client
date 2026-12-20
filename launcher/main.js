@@ -33,6 +33,7 @@ const DEFAULT_CONFIG = {
   width: 1280,
   height: 720,
   fullscreen: false,
+  thinCape: true,
   // Launcher
   afterLaunch: 'keep', // keep | minimize | close
   showSnapshots: false,
@@ -358,10 +359,11 @@ handle('capes:pick', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Cape-Bild auswählen (PNG, 64x32 oder HD)', filters: [{ name: 'PNG-Bild', extensions: ['png'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return null;
   const buf = fs.readFileSync(r.filePaths[0]);
-  if (buf.length > 1024 * 1024) throw new Error('Datei ist größer als 1 MB.');
+  if (buf.length > 3 * 1024 * 1024) throw new Error('Datei ist größer als 3 MB.');
   const size = pngSize(buf);
-  const ok = size && ((size.width === size.height * 2 && size.height % 32 === 0) || (size.height % 22 === 0 && size.width === (size.height / 22) * 46));
-  if (!ok) throw new Error('Capes müssen 64×32 (oder HD-Vielfache) bzw. 46×22 groß sein.');
+  const fh = size ? size.width / 2 : 0;
+  const ok = size && size.width % 64 === 0 && ((size.height % fh === 0 && size.height / fh <= 64) || (size.height % 22 === 0 && size.width === (size.height / 22) * 46));
+  if (!ok) throw new Error('Capes müssen 64×32 (oder HD-Vielfache), animiert (Bilder untereinander) oder 46×22 groß sein.');
   fs.mkdirSync(MYCAPE_DIR, { recursive: true });
   const id = newId();
   fs.writeFileSync(path.join(MYCAPE_DIR, `${id}.png`), buf);
@@ -561,7 +563,7 @@ handle('game:launch', async ({ profileId, server }) => {
       version: { number: p.version, type: 'release', ...(custom ? { custom } : {}) },
       memory: { max: `${mem}G`, min: '1G' },
       window: { width: config.width, height: config.height, fullscreen: !!config.fullscreen },
-      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, ...extra],
+      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, `-Dqeekers.thinCape=${config.thinCape !== false}`, ...extra],
       overrides: { maxSockets: 8, gameDirectory: profileDir(p) },
     };
     if (config.javaPath) options.javaPath = config.javaPath;

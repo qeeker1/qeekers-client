@@ -88,17 +88,29 @@ function dialog(title, html, okLabel = 'Speichern', onOpen) {
 }
 const confirmBox = (title, text, label = 'Löschen') => dialog(title, `<p class="muted">${esc(text)}</p>`, label).then((v) => v !== null);
 
-// Cape-Vorderseite zeichnen (Bereich 1,1 – 10x16)
+// Cape-Vorderseite zeichnen (Bereich 1,1 – 10x16); animierte Capes laufen in der Karte mit
 function drawCape(canvas, src) {
   const ctx = canvas.getContext('2d');
+  clearInterval(canvas._anim);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!src) return;
   const img = new Image();
   img.onload = () => {
-    const s = img.width === img.height * 2 ? img.width / 64 : img.width / 46;
-    ctx.imageSmoothingEnabled = s >= 4;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, s, s, 10 * s, 16 * s, 0, 0, canvas.width, canvas.height);
+    const fh = img.width / 2;
+    const animated = img.height > fh && img.height % fh === 0;
+    const s = animated || img.width === img.height * 2 ? img.width / 64 : img.width / 46;
+    const frames = animated ? img.height / fh : 1;
+    let i = 0;
+    const draw = () => {
+      if (!canvas.isConnected && animated && i > 0) return clearInterval(canvas._anim);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = s >= 4;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, s, i * fh + s, 10 * s, 16 * s, 0, 0, canvas.width, canvas.height);
+      i = (i + 1) % frames;
+    };
+    draw();
+    if (animated) canvas._anim = setInterval(draw, 100);
   };
   img.src = src;
 }
@@ -165,7 +177,7 @@ function viewerFor(page) {
     cosmetics = S.draft;
     if (S.draft.some((id) => (defOf(id) || {}).slot === 'back')) cape = null; // Flügel statt Cape zeigen
   }
-  QViewer.update({ skin, slim, cape, elytra: page === 'capes' && S.elytra, defs: S.defs, cosmetics });
+  QViewer.update({ skin, slim, cape, elytra: page === 'capes' && S.elytra, defs: S.defs, cosmetics, thinCape: S.config.thinCape !== false });
 }
 $$('[data-anim]').forEach((seg) => seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -406,7 +418,14 @@ $('mod-search').addEventListener('submit', async (e) => {
 });
 
 // ---------- Skins & Outfits ----------
+function skinLibrary() {
+  const list = [...S.skins];
+  if (S.account.skin) list.unshift({ id: 'current', name: 'Aktueller Skin', slim: S.account.slim, image: S.account.skin, builtin: true, current: true });
+  return list;
+}
+
 function openSkins() {
+  if (!S.skinSel && S.account.skin) S.skinSel = skinLibrary()[0];
   mountViewer('skins');
   renderSkins();
   renderOutfits();
@@ -415,13 +434,14 @@ function openSkins() {
 }
 
 function renderSkins() {
-  $('skin-grid').innerHTML = S.skins.map((s, i) => `<button class="skin-card${S.skinSel && S.skinSel.id === s.id ? ' selected' : ''}" style="animation-delay:${i * 30}ms" data-id="${esc(s.id)}"><canvas width="48" height="48"></canvas><small>${esc(s.name)}</small></button>`).join('');
+  const lib = skinLibrary();
+  $('skin-grid').innerHTML = lib.map((s, i) => `<button class="skin-card${S.skinSel && S.skinSel.id === s.id ? ' selected' : ''}" style="animation-delay:${i * 30}ms" data-id="${esc(s.id)}"><canvas width="48" height="48"></canvas><small>${esc(s.name)}</small></button>`).join('');
   $$('.skin-card', $('skin-grid')).forEach((card) => {
-    const s = S.skins.find((x) => x.id === card.dataset.id);
+    const s = lib.find((x) => x.id === card.dataset.id);
     drawHead(card.querySelector('canvas'), s.image);
     card.addEventListener('click', () => { S.skinSel = s; renderSkins(); viewerFor('skins'); });
   });
-  $('btn-skin-apply').disabled = !S.skinSel;
+  $('btn-skin-apply').disabled = !S.skinSel || !!S.skinSel.current;
   $('btn-skin-delete').disabled = !S.skinSel || S.skinSel.builtin;
 }
 
@@ -442,7 +462,7 @@ $('btn-skin-upload').addEventListener('click', async () => {
 $('btn-skin-apply').addEventListener('click', async () => {
   if (!S.skinSel) return;
   const ok = await attempt(() => call('skins:apply', { image: S.skinSel.image, slim: S.skinSel.slim }), 'Skin gesetzt – gilt überall in Minecraft');
-  if (ok) { S.account.skin = S.skinSel.image; S.account.slim = S.skinSel.slim; drawHead($('avatar'), S.account.skin); makeSnapshots(true); }
+  if (ok) { S.account.skin = S.skinSel.image; S.account.slim = S.skinSel.slim; S.skinSel = skinLibrary()[0]; drawHead($('avatar'), S.account.skin); renderSkins(); makeSnapshots(true); }
 });
 $('btn-skin-delete').addEventListener('click', async () => {
   if (!S.skinSel || S.skinSel.builtin || !await confirmBox('Skin löschen?', S.skinSel.name)) return;
@@ -507,7 +527,7 @@ async function wearOutfit(o) {
 }
 
 // ---------- Capes ----------
-const CAPE_CATS = ['Alle', 'qeeker', 'Team', 'Saison', 'Muster', 'Farben'];
+const CAPE_CATS = ['Alle', 'Animiert', 'qeeker', 'Logo', 'Team', 'Saison', 'Muster', 'Farben'];
 function openCapes() {
   mountViewer('capes');
   renderCapes();
@@ -537,7 +557,7 @@ function renderCapes() {
     <button class="cape-card${S.capeSel && S.capeSel.key === c.key ? ' selected' : ''}" style="animation-delay:${Math.min(i, 20) * 25}ms" data-key="${esc(c.key)}">
       <span class="star${fav.has(c.key) ? ' on' : ''}" data-star title="Favorit">${fav.has(c.key) ? '★' : '☆'}</span>
       <canvas width="108" height="172"></canvas><div class="name">${esc(c.name)}</div>
-      <div class="tag">${(c.kind === 'mojang' && c.active) || (c.image && c.image === S.current) ? 'AKTIV' : esc(c.kind === 'mojang' ? 'MINECRAFT' : '')}</div></button>`).join('')
+      <div class="tag">${(c.kind === 'mojang' && c.active) || (c.image && c.image === S.current) ? 'AKTIV' : esc(c.kind === 'mojang' ? 'MINECRAFT' : c.cat === 'Animiert' ? 'ANIMIERT' : '')}</div></button>`).join('')
     : `<div class="empty" style="grid-column:1/-1">${empty[S.capeTab] || 'Keine Capes in dieser Kategorie.'}</div>`;
   $$('.cape-card', $('cape-grid')).forEach((card) => {
     const c = items.find((x) => x.key === card.dataset.key);
@@ -720,6 +740,7 @@ function renderSettings() {
   $('set-memory').value = c.memory; $('mem-value').textContent = `${c.memory} GB`;
   $('set-width').value = c.width; $('set-height').value = c.height;
   $('set-fullscreen').checked = !!c.fullscreen;
+  $('set-thincape').checked = c.thinCape !== false;
   $('set-jvm').value = c.jvmArgs || '';
   $('set-java').value = c.javaPath || '';
   $('set-after').value = c.afterLaunch || 'keep';
@@ -733,7 +754,7 @@ $('btn-save-settings').addEventListener('click', async () => {
   if (capeApi && !/^https?:\/\//.test(capeApi)) return toast('Cape-Server muss mit http:// oder https:// anfangen.', 'error');
   S.config = await call('config:set', {
     animations: $('set-animations').checked, memory: Number($('set-memory').value),
-    width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked,
+    width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked,
     jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
     showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'http://localhost:8080',
   });

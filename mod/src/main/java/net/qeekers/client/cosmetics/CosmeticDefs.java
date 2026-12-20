@@ -19,8 +19,11 @@ public final class CosmeticDefs {
     public record Part(float x, float y, float z, float w, float h, float d,
                        float r, float g, float b, float a, boolean glow, float rx, float ry, float rz) {}
 
+    /** Schwingen um eine Achse (0 = x, 1 = y, 2 = z). */
+    public record Osc(int axis, float amp, float speed, float phase) {}
+
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
-                        float flapAmp, float flapSpeed, float spin, float bobAmp, float bobSpeed, List<Part> parts) {}
+                        List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, List<Part> parts) {}
 
     public record Def(String id, String slot, String particle, List<Group> groups) {}
 
@@ -55,10 +58,16 @@ public final class CosmeticDefs {
 
     private static Group group(JsonObject g) {
         float[] p = vec(g, "pivot", 0), r = vec(g, "rot", 0);
-        float flapAmp = 0, flapSpeed = 0, bobAmp = 0, bobSpeed = 0;
-        if (g.has("flap")) { flapAmp = g.getAsJsonObject("flap").get("amp").getAsFloat(); flapSpeed = g.getAsJsonObject("flap").get("speed").getAsFloat(); }
+        float bobAmp = 0, bobSpeed = 0;
         if (g.has("bob")) { bobAmp = g.getAsJsonObject("bob").get("amp").getAsFloat(); bobSpeed = g.getAsJsonObject("bob").get("speed").getAsFloat(); }
         float spin = g.has("spin") ? g.get("spin").getAsFloat() : 0;
+        float pulse = g.has("pulse") ? g.get("pulse").getAsFloat() : 0;
+        List<Osc> osc = new ArrayList<>();
+        if (g.has("osc")) for (JsonElement oe : g.getAsJsonArray("osc")) {
+            JsonObject o = oe.getAsJsonObject();
+            int axis = "xyz".indexOf(o.get("axis").getAsString());
+            osc.add(new Osc(Math.max(0, axis), o.get("amp").getAsFloat(), o.get("speed").getAsFloat(), o.has("phase") ? o.get("phase").getAsFloat() : 0));
+        }
         List<Part> parts = new ArrayList<>();
         for (JsonElement pe : g.getAsJsonArray("parts")) {
             JsonObject o = pe.getAsJsonObject();
@@ -69,6 +78,7 @@ public final class CosmeticDefs {
             parts.add(new Part(f[0], f[1], f[2], s[0], s[1], s[2],
                     ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha, glow, rot[0], rot[1], rot[2]));
         }
-        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], flapAmp, flapSpeed, spin, bobAmp, bobSpeed, parts);
+        int parent = g.has("parent") ? g.get("parent").getAsInt() : -1;
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, parts);
     }
 }

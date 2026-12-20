@@ -14,6 +14,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.util.SkinTextures;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.Identifier;
@@ -62,15 +63,19 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             if (def == null) continue;
             if ("aura".equals(def.slot())) { particles(player, def.particle()); continue; }
 
-            ModelPart bone = "head".equals(def.slot()) ? getContextModel().head : getContextModel().body;
-            matrices.push();
-            bone.rotate(matrices);
-            matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
+            boolean headSlot = HEAD_SLOTS.contains(def.slot());
+            boolean slim = player.getSkinTextures().model() == SkinTextures.Model.SLIM;
             List<CosmeticDefs.Group> groups = def.groups();
             for (int gi = 0; gi < groups.size(); gi++) {
                 CosmeticDefs.Group g = groups.get(gi);
+                // Gelenk-Gruppen hängen an ihrer Eltern-Gruppe und damit am gleichen Knochen
+                CosmeticDefs.Group root = g;
+                while (root.parent() >= 0 && root.parent() < groups.size() && groups.get(root.parent()) != root) root = groups.get(root.parent());
+                String boneName = root.bone() != null ? root.bone() : (headSlot ? "head" : "body");
                 matrices.push();
+                attach(matrices, boneName, slim);
+                matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
                 applyGroup(matrices, groups, gi, t); // inkl. Eltern-Gelenke (z.B. Handflügel am Oberflügel)
                 float glowK = g.pulse() == 0 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * g.pulse() * 2);
                 for (CosmeticDefs.Part p : g.parts()) {
@@ -80,7 +85,22 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                 }
                 matrices.pop();
             }
-            matrices.pop();
+        }
+    }
+
+    private static final java.util.Set<String> HEAD_SLOTS = java.util.Set.of("hat", "bandana", "face", "head");
+
+    /** Bewegt die Matrix an den Knochen; Arme/Beine: Ursprung oben in der Mitte des Körperteils. */
+    private void attach(MatrixStack matrices, String bone, boolean slim) {
+        PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
+        float arm = slim ? 0.5f : 1f;
+        switch (bone) {
+            case "head" -> m.head.rotate(matrices);
+            case "armL" -> { m.leftArm.rotate(matrices); matrices.translate(arm / 16f, -2 / 16f, 0); }
+            case "armR" -> { m.rightArm.rotate(matrices); matrices.translate(-arm / 16f, -2 / 16f, 0); }
+            case "legL" -> m.leftLeg.rotate(matrices);
+            case "legR" -> m.rightLeg.rotate(matrices);
+            default -> m.body.rotate(matrices);
         }
     }
 
@@ -148,6 +168,10 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             case "portal" -> { effect = ParticleTypes.PORTAL; vx = -Math.cos(a) * .5; vz = -Math.sin(a) * .5; vy = -0.2; }
             case "cherry" -> { effect = ParticleTypes.CHERRY_LEAVES; y = player.getY() + 2.2; }
             case "sparkle" -> { effect = ParticleTypes.END_ROD; y = player.getY() + rnd.nextDouble() * 0.4; vy = 0.05; }
+            case "butterfly" -> { effect = ParticleTypes.SNOWFLAKE; vx = -Math.sin(a) * 0.04; vz = Math.cos(a) * 0.04; vy = 0.01; }
+            case "heart" -> { effect = ParticleTypes.HEART; y = player.getY() + 1.9 + rnd.nextDouble() * 0.3; }
+            case "note" -> { effect = ParticleTypes.NOTE; y = player.getY() + 2.0 + rnd.nextDouble() * 0.3; vx = rnd.nextDouble(); }
+            case "star" -> { effect = ParticleTypes.GLOW; vy = 0.02; }
             default -> { return; }
         }
         mc.world.addParticle(effect, x, y, z, vx, vy, vz);

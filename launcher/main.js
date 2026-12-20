@@ -46,6 +46,7 @@ const DEFAULT_CONFIG = {
   profiles: [{ id: 'qeekers', name: 'Qeekers', version: QEEKERS_VERSION, loader: 'fabric', builtin: true }],
   selectedProfile: 'qeekers',
   favorites: [],
+  wishlist: [], // Merkliste im Shop
   outfits: [],
   equipped: [],
 };

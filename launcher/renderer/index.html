@@ -124,9 +124,17 @@
         </div>
         <div class="shop-head"><h3>Täglicher Shop</h3><span class="muted small" id="shop-reset"></span></div>
         <div class="shop-grid" id="shop-daily"></div>
-        <div class="shop-head"><div class="tabs shop-tabs" id="shop-tabs"><button data-v="sets" class="on">Sets</button><button data-v="capes">Capes</button><button data-v="cosmetics">Cosmetics</button></div></div>
-        <div class="chips" id="shop-chips"></div>
-        <div class="shop-grid" id="shop-list"></div>
+        <div class="shop-browse">
+          <aside class="shop-side glass" id="shop-side"></aside>
+          <div class="shop-main">
+            <div class="shop-toolbar">
+              <h3 id="shop-cat-title">Alle</h3>
+              <div class="shop-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="shop-search" placeholder="Shop durchsuchen …" autocomplete="off"></div>
+              <select class="field" id="shop-sort"><option value="rarity">Seltenheit</option><option value="price-desc">Preis: hoch → niedrig</option><option value="price-asc">Preis: niedrig → hoch</option><option value="name">Name</option></select>
+            </div>
+            <div class="shop-grid" id="shop-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- PROFILE -->

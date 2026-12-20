@@ -53,6 +53,21 @@ window.QViewer = (function () {
     meshes = []; groups = []; particles = []; auras = [];
   }
 
+  // Woran eine Gruppe hängt: Kopf, Körper, Arme oder Beine (Koordinaten siehe tools/cosmetics_v2.py)
+  const HEAD_SLOTS = ['hat', 'bandana', 'face', 'head'];
+  function boneOf(skin, def, g) {
+    const name = g.bone || (HEAD_SLOTS.includes(def.slot) ? 'head' : 'body');
+    const arm = skin.slim ? 0.5 : 1;
+    switch (name) {
+      case 'head': return { parent: skin.head, off: [0, 0, 0] };
+      case 'armL': return { parent: skin.leftArm, off: [arm, 2, 0] };
+      case 'armR': return { parent: skin.rightArm, off: [-arm, 2, 0] };
+      case 'legL': return { parent: skin.leftLeg, off: [0, 0, 0.1] };
+      case 'legR': return { parent: skin.rightLeg, off: [0, 0, 0.1] };
+      default: return { parent: skin.body, off: [0, 6, 0] }; // Körpergruppe sitzt in der Körpermitte, nicht am Hals
+    }
+  }
+
   // Baut die Cosmetics in einen Viewer ein (für Hauptansicht und Vorschaubilder)
   function build(v, ids, defs) {
     const skin = v.playerObject.skin;
@@ -60,14 +75,14 @@ window.QViewer = (function () {
       const def = defs.find((d) => d.id === id);
       if (!def) continue;
       if (def.slot === 'aura') { auras.push(def.particle); continue; }
-      const parent = def.slot === 'head' ? skin.head : skin.body;
-      const yOff = def.slot === 'head' ? 0 : 6; // Körpergruppe sitzt in der Körpermitte, nicht am Hals
       const nodes = [];
       for (const g of def.groups || []) {
         const node = new C.Mesh(); // leerer Knoten als Drehpunkt
         const nested = g.parent !== undefined && nodes[g.parent];
-        const base = g.pivot[1] + (nested ? 0 : yOff);
-        node.position.set(g.pivot[0], base, g.pivot[2]);
+        const { parent, off } = boneOf(skin, def, g);
+        const o = nested ? [0, 0, 0] : off;
+        const base = g.pivot[1] + o[1];
+        node.position.set(g.pivot[0] + o[0], base, g.pivot[2] + o[2]);
         nodes.push(node);
         const glows = [];
         for (const p of g.parts) {
@@ -106,13 +121,29 @@ window.QViewer = (function () {
     portal:  { rate: 20, color: ['#a05cff', '#c77dff', '#ff5fd2'], size: 0.55, life: 1.4, glow: true },
     cherry:  { rate: 8, color: ['#ffb3d1', '#ff8fbd', '#ffe3ee'], size: 0.8, life: 4.5, glow: false },
     sparkle: { rate: 12, color: ['#ffffff', '#ffd228'], size: 0.5, life: 1.8, glow: true },
+    butterfly: { rate: 3.5, color: ['#bfefff', '#5cc8ff', '#ffffff'], size: 0.9, life: 5, glow: true, shape: 'butterfly' },
+    heart:   { rate: 4, color: ['#ff4f86', '#ff7aa5'], size: 0.5, life: 2.6, glow: true, shape: 'heart' },
+    note:    { rate: 4, color: ['#5cc8ff', '#ffd228', '#ff5fd2', '#3ad06b'], size: 0.5, life: 2.6, glow: true, shape: 'note' },
+    star:    { rate: 9, color: ['#ffd228', '#ffffff', '#fff1a8'], size: 0.45, life: 2.2, glow: true, shape: 'star' },
   };
+  // kleine Formen aus Würfeln (Größe = fx.size)
+  function shapeMesh(fx, color) {
+    const mat = material({ color, glow: fx.glow, opacity: 0.95 });
+    const s = fx.size;
+    const root = new C.Mesh();
+    const add = (x, y, w, h, d = s) => { const m = new C.Mesh(new C.Box(w, h, d), mat); m.position.set(x, y, 0); root.add(m); return m; };
+    if (fx.shape === 'heart') { add(-s * 0.55, s * 0.5, s, s); add(s * 0.55, s * 0.5, s, s); add(0, -s * 0.3, s * 1.4, s * 1.2); add(0, -s, s * 0.5, s * 0.6); }
+    else if (fx.shape === 'note') { add(0, s * 1.2, s * 0.35, s * 3); add(-s * 0.45, 0, s * 1.2, s * 0.9); add(s * 0.5, s * 2.4, s * 0.9, s * 0.45); }
+    else if (fx.shape === 'star') { add(0, 0, s * 2.4, s * 0.6); add(0, 0, s * 0.6, s * 2.4); add(0, 0, s, s); }
+    else if (fx.shape === 'butterfly') { root.userData.wings = [add(-s * 0.55, 0, s, s * 1.4, s * 0.15), add(s * 0.55, 0, s, s * 1.4, s * 0.15)]; add(0, 0, s * 0.25, s * 1.3, s * 0.3); }
+    return root;
+  }
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   function spawn(type) {
     const fx = FX[type];
     const color = fx.color[Math.floor(Math.random() * fx.color.length)];
-    const mesh = new C.Mesh(new C.Box(fx.size, fx.size, fx.size), material({ color, glow: fx.glow, opacity: 0.95 }));
+    const mesh = fx.shape ? shapeMesh(fx, color) : new C.Mesh(new C.Box(fx.size, fx.size, fx.size), material({ color, glow: fx.glow, opacity: 0.95 }));
     const a = rnd(0, Math.PI * 2), r = rnd(5, 11);
     const p = { mesh, type, age: 0, life: fx.life * rnd(0.8, 1.2), vx: 0, vy: 0, vz: 0, a, r };
     if (type === 'snow' || type === 'cherry') { mesh.position.set(Math.cos(a) * r, rnd(12, 20), Math.sin(a) * r); p.vy = type === 'snow' ? -4.5 : -3; }
@@ -120,6 +151,9 @@ window.QViewer = (function () {
     if (type === 'spark') { mesh.position.set(rnd(-8, 8), rnd(-22, 8), rnd(-7, 7)); p.vx = rnd(-8, 8); p.vy = rnd(-8, 8); p.vz = rnd(-8, 8); }
     if (type === 'portal') { p.y0 = rnd(-24, 10); mesh.position.set(Math.cos(a) * 11, p.y0, Math.sin(a) * 11); }
     if (type === 'sparkle') { mesh.position.set(Math.cos(a) * 9, rnd(-24, -18), Math.sin(a) * 9); p.vy = rnd(6, 9); }
+    if (type === 'heart' || type === 'note') { mesh.position.set(rnd(-7, 7), rnd(4, 10), rnd(-5, 5)); p.vy = rnd(2.5, 4); p.vx = rnd(-1, 1); }
+    if (type === 'star') { mesh.position.set(Math.cos(a) * r, rnd(-20, 10), Math.sin(a) * r); p.spinZ = rnd(-3, 3); }
+    if (type === 'butterfly') { p.y0 = rnd(-14, 8); p.r = rnd(8, 12); p.speed = rnd(0.5, 0.9) * (Math.random() < 0.5 ? -1 : 1); mesh.position.set(Math.cos(a) * p.r, p.y0, Math.sin(a) * p.r); }
     fxRoot.add(mesh);
     particles.push(p);
   }
@@ -133,7 +167,11 @@ window.QViewer = (function () {
     particles = particles.filter((p) => {
       p.age += dt;
       const m = p.mesh, k = p.age / p.life;
-      if (k >= 1) { fxRoot.remove(m); m.geometry.dispose(); m.material.dispose(); return false; }
+      if (k >= 1) {
+        fxRoot.remove(m);
+        m.traverse((c) => { c.geometry && c.geometry.dispose(); c.material && c.material.dispose && c.material.dispose(); });
+        return false;
+      }
       if (p.type === 'snow' || p.type === 'cherry') {
         m.position.y += p.vy * dt;
         m.position.x += Math.sin(time * 2 + p.a) * dt * 1.5;
@@ -142,12 +180,20 @@ window.QViewer = (function () {
         const rr = 11 * (1 - k);
         const ang = p.a + k * 4;
         m.position.set(Math.cos(ang) * rr, p.y0 + Math.sin(k * 3) * 2, Math.sin(ang) * rr);
+      } else if (p.type === 'butterfly') {
+        const ang = p.a + p.age * p.speed;
+        m.position.set(Math.cos(ang) * p.r, p.y0 + Math.sin(p.age * 1.7) * 2.5, Math.sin(ang) * p.r);
+        m.rotation.y = -ang + (p.speed > 0 ? 0 : Math.PI);
+        for (const w of m.userData.wings || []) w.scale.x = 0.35 + Math.abs(Math.sin(p.age * 14)) * 0.65;
       } else {
         m.position.x += p.vx * dt; m.position.y += p.vy * dt; m.position.z += p.vz * dt;
+        if (p.spinZ) m.rotation.z += p.spinZ * dt;
+        if (p.type === 'heart' || p.type === 'note') m.position.x += Math.sin(time * 3 + p.a) * dt * 1.2;
       }
-      const s = p.type === 'flame' ? 1 - k : p.type === 'sparkle' ? 0.6 + Math.sin(k * Math.PI * 4) * 0.4 : 1;
+      const s = p.type === 'flame' ? 1 - k : (p.type === 'sparkle' || p.type === 'star') ? 0.6 + Math.sin(k * Math.PI * 4) * 0.4 : 1;
       m.scale.setScalar(Math.max(0.05, s));
-      if (m.material.transparent) m.material.opacity = 0.95 * (k > 0.7 ? (1 - k) / 0.3 : 1);
+      const fade = 0.95 * (k > 0.7 ? (1 - k) / 0.3 : k < 0.1 ? k / 0.1 : 1);
+      m.traverse((c) => { if (c.material && c.material.transparent) c.material.opacity = fade; });
       return true;
     });
   }
@@ -291,14 +337,34 @@ window.QViewer = (function () {
       if (!slots.length) continue;
       meshes = []; groups = []; particles = []; auras = [];
       build(v, ids, defs);
-      const onlyHead = slots.every((sl) => sl === 'head' || sl === 'aura');
-      const back = slots.includes('back') || slots.includes('pet');
-      v.playerObject.rotation.y = entry.rot ?? (back ? Math.PI * 0.82 : -0.55);
-      v.playerObject.position.y = entry.y ?? (onlyHead ? -9 : -3);
-      v.zoom = entry.zoom ?? (onlyHead ? (slots.includes('aura') && slots.length === 1 ? 0.72 : 1.0) : 0.74);
+      // Kamera je nach Slot: Kopfteile nah, Flügel von hinten, Schild von links, Schuhe unten …
+      const has = (...xs) => slots.some((sl) => xs.includes(sl));
+      const onlyHead = slots.every((sl) => HEAD_SLOTS.includes(sl) || sl === 'aura') && !slots.every((sl) => sl === 'aura');
+      let view = { rot: -0.55, y: -3, zoom: 0.74, x: 0 };
+      if (onlyHead) view = { rot: -0.55, y: -9, zoom: 1.0, x: 0 };
+      if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -3, zoom: 0.72, x: 0 };
+      if (has('wings', 'back')) view = { rot: Math.PI * 0.86, y: -4, zoom: 0.6, x: 0 };
+      if (has('shield')) view = { rot: -1.15, y: 0, zoom: 0.9, x: 0 };
+      if (has('hand') && slots.length === 1) view = { rot: 1.05, y: 0, zoom: 0.85, x: 0 };
+      if (has('shoes') && slots.length === 1) view = { rot: -0.5, y: 9, zoom: 1.25, x: 0 };
+      if (has('buddy') && slots.length === 1) view = { rot: -0.3, y: 2, zoom: 0.78, x: -9 };
+      v.playerObject.rotation.y = entry.rot ?? view.rot;
+      v.playerObject.position.y = entry.y ?? view.y;
+      v.playerObject.position.x = entry.x ?? view.x;
+      v.zoom = entry.zoom ?? view.zoom;
       if (entry.t !== undefined) poseGroups(entry.t);
+      // Auren: Partikel kurz vorlaufen lassen, damit man sie auf dem Bild sieht
+      let tmpFx = null;
+      if (auras.length) {
+        tmpFx = new C.Mesh(); v.playerObject.skin.add(tmpFx);
+        const keep = fxRoot; fxRoot = tmpFx;
+        for (let i = 0; i < 80; i++) { time += 0.05; stepParticles(0.05); }
+        fxRoot = keep;
+      }
       v.render();
       out[key] = v.canvas.toDataURL('image/png');
+      if (tmpFx) { tmpFx.parent.remove(tmpFx); tmpFx.traverse((c) => { c.geometry && c.geometry.dispose(); }); }
+      v.playerObject.position.x = 0;
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }
     }
     ({ meshes, groups, particles, auras } = saved);

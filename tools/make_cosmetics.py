@@ -11,7 +11,8 @@ Aura:   particle = snow | flame | spark | portal | cherry | sparkle
 
 Neu erzeugen:  python3 tools/make_cosmetics.py
 """
-import json, math, os
+import json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOGO = json.load(open(os.path.join(HERE, "logo_grid40.json")))  # 40x40, '#' = Ring, 'Y' = Blitz
@@ -499,7 +500,21 @@ C = [
     item("aura-cherry", "Kirschblüten", "aura", "Selten", None, ["#3a0f24", "#ff9ec8"], particle="cherry"),
 ]
 
-out = {"_info": "Erzeugt von tools/make_cosmetics.py – Koordinaten siehe dort.", "slots": ["head", "back", "neck", "pet", "aura"], "cosmetics": C}
+# Slots wie im NoRisk-Stil aufteilen (ein Teil pro Slot)
+WING_IDS = {"qeeker-wings", "frost-wings", "phoenix-wings", "thunder-wings", "void-wings", "angel-wings"}
+for c in C:
+    if c["slot"] == "head": c["slot"] = "hat"
+    elif c["slot"] == "pet":
+        c["slot"] = "buddy"
+        for g in c.get("groups", []):
+            if "parent" not in g: g["pivot"] = [g["pivot"][0] + 3, g["pivot"][1] - 3, g["pivot"][2]]  # weiter zur Seite wie die neuen Begleiter
+    elif c["slot"] == "back" and c["id"] in WING_IDS: c["slot"] = "wings"
+
+from cosmetics_v2 import catalog
+C += catalog()
+SLOTS = ["hat", "bandana", "face", "wings", "back", "shield", "hand", "neck", "suit", "overlay", "shoes", "buddy", "aura"]
+assert len({c["id"] for c in C}) == len(C), "doppelte IDs"
+out = {"_info": "Erzeugt von tools/make_cosmetics.py – Koordinaten siehe dort und in cosmetics_v2.py.", "slots": SLOTS, "cosmetics": C}
 path = os.path.normpath(os.path.join(HERE, "..", "launcher", "resources", "cosmetics.json"))
 with open(path, "w") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

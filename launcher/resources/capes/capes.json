@@ -3,142 +3,226 @@
   {
    "id": "qeeker-white",
    "name": "qeeker White",
-   "category": "qeeker"
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "qeeker",
    "name": "qeeker",
-   "category": "qeeker"
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "qeeker-thunder",
    "name": "qeeker Thunder",
-   "category": "qeeker"
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "qeeker-galaxy",
    "name": "qeeker Galaxy",
-   "category": "qeeker"
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "qeeker-gold",
    "name": "qeeker Gold",
-   "category": "qeeker"
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-black",
    "name": "Logo Schwarz",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-white",
    "name": "Logo Weiß",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-gold",
    "name": "Logo Gold",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-yellow",
    "name": "Logo Gelb",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-purple",
    "name": "Logo Lila",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-ice",
    "name": "Logo Eis",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "logo-red",
    "name": "Logo Rot",
-   "category": "Logo"
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "purpleblud",
    "name": "PurpleBlud",
-   "category": "Team"
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "thundersmp",
    "name": "ThunderSMP",
-   "category": "Team"
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "team-staff",
    "name": "Staff",
-   "category": "Team"
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "winter",
    "name": "Winter",
-   "category": "Saison"
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "xmas",
    "name": "Weihnachten",
-   "category": "Saison"
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "sakura",
    "name": "Sakura",
-   "category": "Saison"
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "aurora",
    "name": "Aurora",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "lava",
    "name": "Lava",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "marble",
    "name": "Marmor",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "carbon",
    "name": "Carbon",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "neon",
    "name": "Neon",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "sunset",
    "name": "Sunset",
-   "category": "Muster"
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "thunder",
    "name": "Thunder",
-   "category": "Farben"
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "ember",
    "name": "Ember",
-   "category": "Farben"
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "ocean",
    "name": "Ocean",
-   "category": "Farben"
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "mint",
    "name": "Mint",
-   "category": "Farben"
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
   },
   {
    "id": "anim-qeeker",

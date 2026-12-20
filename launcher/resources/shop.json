@@ -10,10 +10,11 @@
   "discount": 0.3
  },
  "featured": [
+  "set-froststurm",
   "set-qeeker",
-  "set-phoenix",
   "set-winterzauber",
-  "set-froststurm"
+  "set-lebkuchen",
+  "set-phoenix"
  ],
  "items": [
   {
@@ -385,7 +386,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:qeeker-halo",
@@ -396,7 +397,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:qeeker-crown",
@@ -407,7 +408,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:qeeker-cap",
@@ -418,7 +419,7 @@
    "rarity": "Selten",
    "price": 250,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:qeeker-wings",
@@ -429,7 +430,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:qeeker-banner",
@@ -462,7 +463,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "pet"
+   "slot": "buddy"
   },
   {
    "key": "cosmetic:aura-sparkle",
@@ -484,7 +485,7 @@
    "rarity": "Selten",
    "price": 250,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:santa",
@@ -495,7 +496,7 @@
    "rarity": "Selten",
    "price": 250,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:antlers",
@@ -506,7 +507,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:earmuffs",
@@ -517,7 +518,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:scarf",
@@ -550,7 +551,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "pet"
+   "slot": "buddy"
   },
   {
    "key": "cosmetic:aura-snow",
@@ -572,7 +573,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:frost-wings",
@@ -583,7 +584,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:frost-shield",
@@ -605,7 +606,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:phoenix-crown",
@@ -616,7 +617,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:aura-flame",
@@ -638,7 +639,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:storm-cloud",
@@ -649,7 +650,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:aura-spark",
@@ -671,7 +672,7 @@
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:void-halo",
@@ -682,7 +683,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:ghost",
@@ -693,7 +694,7 @@
    "rarity": "Episch",
    "price": 450,
    "exclusive": false,
-   "slot": "pet"
+   "slot": "buddy"
   },
   {
    "key": "cosmetic:aura-portal",
@@ -715,7 +716,7 @@
    "rarity": "Selten",
    "price": 250,
    "exclusive": false,
-   "slot": "back"
+   "slot": "wings"
   },
   {
    "key": "cosmetic:crown",
@@ -726,7 +727,7 @@
    "rarity": "Selten",
    "price": 250,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:halo",
@@ -737,7 +738,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:tophat",
@@ -748,7 +749,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:headphones",
@@ -759,7 +760,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:horns",
@@ -770,7 +771,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:bunny",
@@ -781,7 +782,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:cat-ears",
@@ -792,7 +793,7 @@
    "rarity": "Normal",
    "price": 0,
    "exclusive": false,
-   "slot": "head"
+   "slot": "hat"
   },
   {
    "key": "cosmetic:fox-tail",
@@ -815,6 +816,764 @@
    "price": 250,
    "exclusive": false,
    "slot": "aura"
+  },
+  {
+   "key": "cosmetic:frostdragon-wings",
+   "type": "cosmetic",
+   "id": "frostdragon-wings",
+   "name": "Frostdrachen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:emberdragon-wings",
+   "type": "cosmetic",
+   "id": "emberdragon-wings",
+   "name": "Glutdrachen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:frostdragon-wings"
+  },
+  {
+   "key": "cosmetic:voiddragon-wings",
+   "type": "cosmetic",
+   "id": "voiddragon-wings",
+   "name": "Void-Drachen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:frostdragon-wings"
+  },
+  {
+   "key": "cosmetic:thunderdragon-wings",
+   "type": "cosmetic",
+   "id": "thunderdragon-wings",
+   "name": "Donnerdrachen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:frostdragon-wings"
+  },
+  {
+   "key": "cosmetic:snowfairy-wings",
+   "type": "cosmetic",
+   "id": "snowfairy-wings",
+   "name": "Schneefeen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:rosefairy-wings",
+   "type": "cosmetic",
+   "id": "rosefairy-wings",
+   "name": "Rosenfeen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:snowfairy-wings"
+  },
+  {
+   "key": "cosmetic:emeraldfairy-wings",
+   "type": "cosmetic",
+   "id": "emeraldfairy-wings",
+   "name": "Smaragdfeen-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:snowfairy-wings"
+  },
+  {
+   "key": "cosmetic:azure-butterfly",
+   "type": "cosmetic",
+   "id": "azure-butterfly",
+   "name": "Azurfalter-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:monarch-butterfly",
+   "type": "cosmetic",
+   "id": "monarch-butterfly",
+   "name": "Monarchfalter-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:azure-butterfly"
+  },
+  {
+   "key": "cosmetic:qeeker-butterfly",
+   "type": "cosmetic",
+   "id": "qeeker-butterfly",
+   "name": "qeeker-Falter-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:azure-butterfly"
+  },
+  {
+   "key": "cosmetic:goldangel-wings",
+   "type": "cosmetic",
+   "id": "goldangel-wings",
+   "name": "Goldengel-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:shadowangel-wings",
+   "type": "cosmetic",
+   "id": "shadowangel-wings",
+   "name": "Schattenengel-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:goldangel-wings"
+  },
+  {
+   "key": "cosmetic:bloom-wings",
+   "type": "cosmetic",
+   "id": "bloom-wings",
+   "name": "Blütenblatt-Flügel",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:autumn-wings",
+   "type": "cosmetic",
+   "id": "autumn-wings",
+   "name": "Herbstlaub-Flügel",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:bloom-wings"
+  },
+  {
+   "key": "cosmetic:snowflake-shield",
+   "type": "cosmetic",
+   "id": "snowflake-shield",
+   "name": "Schneeflocken-Schild",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:peppermint-shield",
+   "type": "cosmetic",
+   "id": "peppermint-shield",
+   "name": "Zuckerstangen-Schild",
+   "category": "Winterzauber",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:gingerbread-shield",
+   "type": "cosmetic",
+   "id": "gingerbread-shield",
+   "name": "Lebkuchen-Schild",
+   "category": "Lebkuchen",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:qeeker-shield",
+   "type": "cosmetic",
+   "id": "qeeker-shield",
+   "name": "qeeker-Schild",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:thunder-shield",
+   "type": "cosmetic",
+   "id": "thunder-shield",
+   "name": "Donnerschild",
+   "category": "Donner",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:sunflower-shield",
+   "type": "cosmetic",
+   "id": "sunflower-shield",
+   "name": "Sonnenblumen-Schild",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:emerald-shield",
+   "type": "cosmetic",
+   "id": "emerald-shield",
+   "name": "Smaragd-Schild",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "shield"
+  },
+  {
+   "key": "cosmetic:void-shield",
+   "type": "cosmetic",
+   "id": "void-shield",
+   "name": "Void-Kristallschild",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "shield",
+   "base": "cosmetic:emerald-shield"
+  },
+  {
+   "key": "cosmetic:ruby-shield",
+   "type": "cosmetic",
+   "id": "ruby-shield",
+   "name": "Rubin-Schild",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "shield",
+   "base": "cosmetic:emerald-shield"
+  },
+  {
+   "key": "cosmetic:ice-sword",
+   "type": "cosmetic",
+   "id": "ice-sword",
+   "name": "Eisschwert",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hand"
+  },
+  {
+   "key": "cosmetic:ember-sword",
+   "type": "cosmetic",
+   "id": "ember-sword",
+   "name": "Glutklinge",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hand",
+   "base": "cosmetic:ice-sword"
+  },
+  {
+   "key": "cosmetic:void-sword",
+   "type": "cosmetic",
+   "id": "void-sword",
+   "name": "Void-Klinge",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hand",
+   "base": "cosmetic:ice-sword"
+  },
+  {
+   "key": "cosmetic:thunder-blade",
+   "type": "cosmetic",
+   "id": "thunder-blade",
+   "name": "Donnerklinge",
+   "category": "Donner",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hand"
+  },
+  {
+   "key": "cosmetic:candy-cane",
+   "type": "cosmetic",
+   "id": "candy-cane",
+   "name": "Zuckerstange",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hand"
+  },
+  {
+   "key": "cosmetic:winter-gloves",
+   "type": "cosmetic",
+   "id": "winter-gloves",
+   "name": "Winterhandschuhe",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hand"
+  },
+  {
+   "key": "cosmetic:frost-gloves",
+   "type": "cosmetic",
+   "id": "frost-gloves",
+   "name": "Frosthandschuhe",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hand",
+   "base": "cosmetic:winter-gloves"
+  },
+  {
+   "key": "cosmetic:qeeker-gloves",
+   "type": "cosmetic",
+   "id": "qeeker-gloves",
+   "name": "qeeker-Handschuhe",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hand",
+   "base": "cosmetic:winter-gloves"
+  },
+  {
+   "key": "cosmetic:frost-bandana",
+   "type": "cosmetic",
+   "id": "frost-bandana",
+   "name": "Frost-Bandana",
+   "category": "Froststurm",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "bandana"
+  },
+  {
+   "key": "cosmetic:qeeker-bandana",
+   "type": "cosmetic",
+   "id": "qeeker-bandana",
+   "name": "qeeker-Bandana",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "bandana"
+  },
+  {
+   "key": "cosmetic:ginger-bandana",
+   "type": "cosmetic",
+   "id": "ginger-bandana",
+   "name": "Lebkuchen-Bandana",
+   "category": "Lebkuchen",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "bandana"
+  },
+  {
+   "key": "cosmetic:ninja-bandana",
+   "type": "cosmetic",
+   "id": "ninja-bandana",
+   "name": "Ninja-Bandana",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "bandana"
+  },
+  {
+   "key": "cosmetic:sakura-bandana",
+   "type": "cosmetic",
+   "id": "sakura-bandana",
+   "name": "Sakura-Bandana",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "bandana",
+   "base": "cosmetic:ninja-bandana"
+  },
+  {
+   "key": "cosmetic:ski-goggles",
+   "type": "cosmetic",
+   "id": "ski-goggles",
+   "name": "Ski-Brille",
+   "category": "Froststurm",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "face"
+  },
+  {
+   "key": "cosmetic:ice-goggles",
+   "type": "cosmetic",
+   "id": "ice-goggles",
+   "name": "Eis-Brille",
+   "category": "Froststurm",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "face",
+   "base": "cosmetic:ski-goggles"
+  },
+  {
+   "key": "cosmetic:pixel-shades",
+   "type": "cosmetic",
+   "id": "pixel-shades",
+   "name": "Pixel-Sonnenbrille",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "face"
+  },
+  {
+   "key": "cosmetic:frost-mask",
+   "type": "cosmetic",
+   "id": "frost-mask",
+   "name": "Frostmaske",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "face"
+  },
+  {
+   "key": "cosmetic:qeeker-visor",
+   "type": "cosmetic",
+   "id": "qeeker-visor",
+   "name": "qeeker-Visier",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "face"
+  },
+  {
+   "key": "cosmetic:cyan-visor",
+   "type": "cosmetic",
+   "id": "cyan-visor",
+   "name": "Cyber-Visier",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "face",
+   "base": "cosmetic:qeeker-visor"
+  },
+  {
+   "key": "cosmetic:knit-beanie",
+   "type": "cosmetic",
+   "id": "knit-beanie",
+   "name": "Strickmütze",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hat"
+  },
+  {
+   "key": "cosmetic:frost-beanie",
+   "type": "cosmetic",
+   "id": "frost-beanie",
+   "name": "Frost-Strickmütze",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:knit-beanie"
+  },
+  {
+   "key": "cosmetic:qeeker-beanie",
+   "type": "cosmetic",
+   "id": "qeeker-beanie",
+   "name": "qeeker-Strickmütze",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:knit-beanie"
+  },
+  {
+   "key": "cosmetic:snow-halo",
+   "type": "cosmetic",
+   "id": "snow-halo",
+   "name": "Schneeflocken-Halo",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hat"
+  },
+  {
+   "key": "cosmetic:snow-boots",
+   "type": "cosmetic",
+   "id": "snow-boots",
+   "name": "Schneestiefel",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "shoes"
+  },
+  {
+   "key": "cosmetic:ice-skates",
+   "type": "cosmetic",
+   "id": "ice-skates",
+   "name": "Schlittschuhe",
+   "category": "Froststurm",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "shoes"
+  },
+  {
+   "key": "cosmetic:qeeker-sneaker",
+   "type": "cosmetic",
+   "id": "qeeker-sneaker",
+   "name": "qeeker-Sneaker",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "shoes"
+  },
+  {
+   "key": "cosmetic:bunny-slippers",
+   "type": "cosmetic",
+   "id": "bunny-slippers",
+   "name": "Hasen-Pantoffeln",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "shoes"
+  },
+  {
+   "key": "cosmetic:xmas-sweater",
+   "type": "cosmetic",
+   "id": "xmas-sweater",
+   "name": "Weihnachtspulli",
+   "category": "Winterzauber",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "suit"
+  },
+  {
+   "key": "cosmetic:frost-sweater",
+   "type": "cosmetic",
+   "id": "frost-sweater",
+   "name": "Frost-Pulli",
+   "category": "Winterzauber",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "suit",
+   "base": "cosmetic:xmas-sweater"
+  },
+  {
+   "key": "cosmetic:qeeker-hoodie",
+   "type": "cosmetic",
+   "id": "qeeker-hoodie",
+   "name": "qeeker-Hoodie",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "suit"
+  },
+  {
+   "key": "cosmetic:frost-overlay",
+   "type": "cosmetic",
+   "id": "frost-overlay",
+   "name": "Frost-Overlay",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay"
+  },
+  {
+   "key": "cosmetic:gold-overlay",
+   "type": "cosmetic",
+   "id": "gold-overlay",
+   "name": "Goldglanz",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "overlay"
+  },
+  {
+   "key": "cosmetic:void-overlay",
+   "type": "cosmetic",
+   "id": "void-overlay",
+   "name": "Void-Risse",
+   "category": "Void",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay"
+  },
+  {
+   "key": "cosmetic:flame-overlay",
+   "type": "cosmetic",
+   "id": "flame-overlay",
+   "name": "Flammen-Overlay",
+   "category": "Phönix",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay"
+  },
+  {
+   "key": "cosmetic:snow-fox",
+   "type": "cosmetic",
+   "id": "snow-fox",
+   "name": "Schneefuchs",
+   "category": "Winterzauber",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:baby-penguin",
+   "type": "cosmetic",
+   "id": "baby-penguin",
+   "name": "Pinguin-Baby",
+   "category": "Winterzauber",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:polar-bear",
+   "type": "cosmetic",
+   "id": "polar-bear",
+   "name": "Eisbär",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:gingerbread-man",
+   "type": "cosmetic",
+   "id": "gingerbread-man",
+   "name": "Lebkuchenmann",
+   "category": "Lebkuchen",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:mini-reindeer",
+   "type": "cosmetic",
+   "id": "mini-reindeer",
+   "name": "Mini-Rentier",
+   "category": "Winterzauber",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:blitz-bot",
+   "type": "cosmetic",
+   "id": "blitz-bot",
+   "name": "Blitz-Bot",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:aura-butterflies",
+   "type": "cosmetic",
+   "id": "aura-butterflies",
+   "name": "Eisfalter",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:aura-hearts",
+   "type": "cosmetic",
+   "id": "aura-hearts",
+   "name": "Herzchen",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:aura-notes",
+   "type": "cosmetic",
+   "id": "aura-notes",
+   "name": "Musiknoten",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:aura-stars",
+   "type": "cosmetic",
+   "id": "aura-stars",
+   "name": "Sternenstaub",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "aura"
   }
  ],
  "bundles": [
@@ -831,10 +1590,17 @@
     "cosmetic:qeeker-banner",
     "cosmetic:qeeker-backpack",
     "cosmetic:qeeker-orb",
-    "cosmetic:aura-sparkle"
+    "cosmetic:aura-sparkle",
+    "cosmetic:qeeker-shield",
+    "cosmetic:qeeker-bandana",
+    "cosmetic:qeeker-visor",
+    "cosmetic:qeeker-sneaker",
+    "cosmetic:qeeker-hoodie",
+    "cosmetic:blitz-bot",
+    "cosmetic:aura-stars"
    ],
-   "fullPrice": 4150,
-   "price": 3100
+   "fullPrice": 8700,
+   "price": 6500
   },
   {
    "id": "set-winterzauber",
@@ -846,10 +1612,19 @@
     "cosmetic:antlers",
     "cosmetic:gift",
     "cosmetic:snowman",
-    "cosmetic:aura-snow"
+    "cosmetic:aura-snow",
+    "cosmetic:peppermint-shield",
+    "cosmetic:candy-cane",
+    "cosmetic:winter-gloves",
+    "cosmetic:knit-beanie",
+    "cosmetic:snow-boots",
+    "cosmetic:xmas-sweater",
+    "cosmetic:snow-fox",
+    "cosmetic:baby-penguin",
+    "cosmetic:mini-reindeer"
    ],
-   "fullPrice": 2450,
-   "price": 1850
+   "fullPrice": 6750,
+   "price": 5050
   },
   {
    "id": "set-froststurm",
@@ -858,10 +1633,34 @@
    "items": [
     "cosmetic:frost-crown",
     "cosmetic:frost-wings",
-    "cosmetic:frost-shield"
+    "cosmetic:frost-shield",
+    "cosmetic:frostdragon-wings",
+    "cosmetic:snowfairy-wings",
+    "cosmetic:snowflake-shield",
+    "cosmetic:ice-sword",
+    "cosmetic:frost-bandana",
+    "cosmetic:ski-goggles",
+    "cosmetic:frost-mask",
+    "cosmetic:snow-halo",
+    "cosmetic:ice-skates",
+    "cosmetic:frost-overlay",
+    "cosmetic:polar-bear",
+    "cosmetic:aura-butterflies"
    ],
-   "fullPrice": 2050,
-   "price": 1550
+   "fullPrice": 10600,
+   "price": 7950
+  },
+  {
+   "id": "set-lebkuchen",
+   "name": "Lebkuchen Set",
+   "set": "Lebkuchen",
+   "items": [
+    "cosmetic:gingerbread-shield",
+    "cosmetic:ginger-bandana",
+    "cosmetic:gingerbread-man"
+   ],
+   "fullPrice": 950,
+   "price": 700
   },
   {
    "id": "set-phoenix",
@@ -870,10 +1669,11 @@
    "items": [
     "cosmetic:phoenix-wings",
     "cosmetic:phoenix-crown",
-    "cosmetic:aura-flame"
+    "cosmetic:aura-flame",
+    "cosmetic:flame-overlay"
    ],
-   "fullPrice": 1700,
-   "price": 1300
+   "fullPrice": 2500,
+   "price": 1900
   },
   {
    "id": "set-donner",
@@ -882,10 +1682,12 @@
    "items": [
     "cosmetic:thunder-wings",
     "cosmetic:storm-cloud",
-    "cosmetic:aura-spark"
+    "cosmetic:aura-spark",
+    "cosmetic:thunder-shield",
+    "cosmetic:thunder-blade"
    ],
-   "fullPrice": 1500,
-   "price": 1100
+   "fullPrice": 2750,
+   "price": 2050
   },
   {
    "id": "set-void",
@@ -895,10 +1697,11 @@
     "cosmetic:void-wings",
     "cosmetic:void-halo",
     "cosmetic:ghost",
-    "cosmetic:aura-portal"
+    "cosmetic:aura-portal",
+    "cosmetic:void-overlay"
    ],
-   "fullPrice": 1950,
-   "price": 1450
+   "fullPrice": 2750,
+   "price": 2050
   }
  ]
 }

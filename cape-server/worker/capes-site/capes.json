@@ -1,0 +1,292 @@
+{
+ "capes": [
+  {
+   "id": "qeeker-white",
+   "name": "qeeker White",
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "qeeker",
+   "name": "qeeker",
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "qeeker-thunder",
+   "name": "qeeker Thunder",
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "qeeker-galaxy",
+   "name": "qeeker Galaxy",
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "qeeker-gold",
+   "name": "qeeker Gold",
+   "category": "qeeker",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-black",
+   "name": "Logo Schwarz",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-white",
+   "name": "Logo Weiß",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-gold",
+   "name": "Logo Gold",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-yellow",
+   "name": "Logo Gelb",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-purple",
+   "name": "Logo Lila",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-ice",
+   "name": "Logo Eis",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "logo-red",
+   "name": "Logo Rot",
+   "category": "Logo",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "purpleblud",
+   "name": "PurpleBlud",
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "thundersmp",
+   "name": "ThunderSMP",
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "team-staff",
+   "name": "Staff",
+   "category": "Team",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "winter",
+   "name": "Winter",
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "xmas",
+   "name": "Weihnachten",
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "sakura",
+   "name": "Sakura",
+   "category": "Saison",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "lava",
+   "name": "Lava",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "marble",
+   "name": "Marmor",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "neon",
+   "name": "Neon",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "sunset",
+   "name": "Sunset",
+   "category": "Muster",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "thunder",
+   "name": "Thunder",
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "ocean",
+   "name": "Ocean",
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "mint",
+   "name": "Mint",
+   "category": "Farben",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-qeeker",
+   "name": "qeeker Pulse",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-storm",
+   "name": "Gewitter",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-galaxy",
+   "name": "Galaxy Drift",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-snow",
+   "name": "Schneegestöber",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-rainbow",
+   "name": "Regenbogen",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-neon",
+   "name": "Neon Lauflicht",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-lava",
+   "name": "Lavastrom",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  },
+  {
+   "id": "anim-aurora",
+   "name": "Polarlicht",
+   "category": "Animiert",
+   "animated": true,
+   "frames": 16,
+   "frameMs": 100
+  }
+ ]
+}

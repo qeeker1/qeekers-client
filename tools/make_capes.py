@@ -3,8 +3,7 @@
 Braucht:  pip install playwright pillow  &&  playwright install chromium
 Start:    python3 tools/make_capes.py
 
-Statische Capes: 1024x512 (HD, 16-fach).
-Animierte Capes: Einzelbilder (512x256) untereinander gestapelt, 16 Bilder, 100 ms pro Bild.
+Alle Capes sind animiert: Einzelbilder (512x256) untereinander gestapelt, 16 Bilder, 100 ms pro Bild.
 Der Elytra-Bereich bekommt eine echte Flügelform (transparent außerhalb), damit die Elytra wie eine Elytra aussieht.
 """
 import io, json, math, os, random
@@ -187,6 +186,90 @@ def anim_aurora(t):
     return ("linear-gradient(180deg,#071a24,#020608)", aurora(t), None, None, "", "", "rgba(255,255,255,.18)")
 
 
+
+# ---------------- Animationen für alle übrigen Capes ----------------
+def sweep(t, strength=0.22):
+    """Glanzstreifen, der schräg über das Cape läuft (mit kurzer Pause)."""
+    k = min(1.0, t / 0.7)
+    p = -30 + 160 * (k * k * (3 - 2 * k))
+    return (f'<div style="position:absolute;inset:0;background:linear-gradient(115deg,transparent {p-14:.0f}%,'
+            f'rgba(255,255,255,{strength}) {p:.0f}%,transparent {p+14:.0f}%)"></div>')
+
+
+def falling_flakes(t):
+    out = ""
+    for cx, cy, r in [(40, 60, 14), (120, 40, 10), (110, 230, 16), (35, 250, 9), (80, 150, 8), (140, 140, 7)]:
+        y = (cy + t * 320) % 360 - 20
+        x = cx + math.sin(t * 6.283 + cx) * 6
+        for a in range(0, 180, 60):
+            out += (f'<line x1="{x-r:.1f}" y1="{y:.1f}" x2="{x+r:.1f}" y2="{y:.1f}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85" '
+                    f'transform="rotate({a + t*120:.0f} {x:.1f} {y:.1f})"/>')
+    return svg(out)
+
+
+def falling_petals(t):
+    random.seed(4); out = ""
+    for _ in range(26):
+        x, y, a = random.randint(8, 152), random.randint(8, 312), random.randint(0, 180)
+        y = (y + t * 320) % 330 - 5
+        x += math.sin(t * 6.283 * 2 + a) * 5
+        out += f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="6" ry="3.5" fill="#fff4f8" opacity=".85" transform="rotate({a + t*360:.0f} {x:.1f} {y:.1f})"/>'
+    return svg(out)
+
+
+def falling_drops(col, t):
+    random.seed(12); out = ""
+    for _ in range(9):
+        x, y, r = random.randint(15, 145), random.randint(20, 300), random.uniform(4, 8)
+        y = (y + t * 320) % 340 - 10
+        out += f'<path d="M{x} {y-r*2.2:.1f} C{x+r:.1f} {y-r*.6:.1f} {x+r:.1f} {y+r:.1f} {x} {y+r:.1f} C{x-r:.1f} {y+r:.1f} {x-r:.1f} {y-r*.6:.1f} {x} {y-r*2.2:.1f}Z" fill="{col}" opacity=".35"/>'
+    return svg(out)
+
+
+def flash(t, at=0.5, col="255,240,180"):
+    a = max(0.0, 1 - abs(t - at) / 0.06) * 0.45
+    return f'<div style="position:absolute;inset:0;background:rgba({col},{a:.2f})"></div>' if a > 0.01 else ""
+
+
+def pulse_glow(lg, t, col):
+    if not lg: return None
+    k = 0.5 + 0.5 * math.sin(t * 6.283)
+    return (4 + 10 * k, col)
+
+
+# Welche Animation jedes Cape bekommt (Deko-Funktion, Overlay-Funktion, Glanzfarbe für das Logo)
+EFFECTS = {
+    "qeeker-white":   dict(glow="rgba(0,0,0,.35)", sweep=0.35),
+    "qeeker":         dict(glow="rgba(255,255,255,.55)"),
+    "qeeker-thunder": dict(glow="rgba(255,210,40,.8)", deco=lambda t: bigbolt("#ffd228", 1.9, 0.12 + 0.2 * (0.5 + 0.5 * math.sin(t * 6.283))), flash=0.62),
+    "qeeker-galaxy":  dict(glow="rgba(201,184,255,.7)", deco=lambda t: dots(45, 3, t=t, fall=1, twinkle=True), sweep=0.12),
+    "qeeker-gold":    dict(glow="rgba(240,193,75,.8)", deco=lambda t: dots(30, 77, col="#ffe9a8", rmin=0.5, rmax=1.3, t=t, twinkle=True), sweep=0.3),
+    "logo-black":     dict(glow="rgba(255,255,255,.5)"),
+    "logo-white":     dict(glow="rgba(0,0,0,.3)", sweep=0.35),
+    "logo-gold":      dict(glow="rgba(240,193,75,.8)", deco=lambda t: dots(24, 78, col="#ffe9a8", rmin=0.5, rmax=1.2, t=t, twinkle=True)),
+    "logo-yellow":    dict(glow="rgba(255,255,255,.6)", sweep=0.35),
+    "logo-purple":    dict(glow="rgba(226,198,255,.8)", deco=lambda t: dots(20, 79, t=t, twinkle=True)),
+    "logo-ice":       dict(glow="rgba(255,255,255,.8)", deco=lambda t: dots(20, 80, rmin=0.8, rmax=1.8, t=t, fall=1, sway=3)),
+    "logo-red":       dict(glow="rgba(255,255,255,.55)"),
+    "purpleblud":     dict(glow="rgba(226,198,255,.8)", deco=lambda t: falling_drops("#e2c6ff", t)),
+    "thundersmp":     dict(deco=lambda t: bigbolt("#ffd228", 1.9, 0.75 + 0.25 * math.sin(t * 6.283 * 2), -40), flash=0.45),
+    "team-staff":     dict(glow="rgba(58,208,107,.8)"),
+    "winter":         dict(deco=lambda t: falling_flakes(t) + dots(30, 9, rmin=1, rmax=3, t=t, fall=1, sway=3), sweep=0.15),
+    "xmas":           dict(glow="rgba(255,255,255,.6)", deco=lambda t: dots(55, 2, rmin=1, rmax=3, t=t, fall=1, sway=3), sweep=0.12),
+    "sakura":         dict(deco=falling_petals, sweep=0.15),
+    "aurora":         dict(deco=aurora, sweep=0),
+    "lava":           dict(deco=lava, sweep=0),
+    "marble":         dict(sweep=0.45),
+    "carbon":         dict(sweep=0.18),
+    "neon":           dict(glow="rgba(46,242,255,.7)", deco=neon, sweep=0),
+    "sunset":         dict(sweep=0.2),
+    "thunder":        dict(deco=lambda t: bigbolt("#ffd228", 2.4, 0.8 + 0.2 * math.sin(t * 6.283 * 2)), flash=0.5),
+    "ember":          dict(deco=lambda t: dots(30, 81, col="#ffd36b", rmin=0.6, rmax=1.6, t=t, fall=-1, sway=4), sweep=0.15),
+    "ocean":          dict(deco=lambda t: dots(26, 82, col="#d6f3ff", rmin=0.8, rmax=2.2, t=t, fall=-1, sway=5), sweep=0.15),
+    "mint":           dict(sweep=0.3),
+}
+
+
 ANIMATED = [
     ("anim-qeeker", "qeeker Pulse", anim_qeeker), ("anim-storm", "Gewitter", anim_storm), ("anim-galaxy", "Galaxy Drift", anim_galaxy),
     ("anim-snow", "Schneegestöber", anim_snow), ("anim-rainbow", "Regenbogen", anim_rainbow), ("anim-neon", "Neon Lauflicht", anim_neon),
@@ -195,7 +278,7 @@ ANIMATED = [
 
 
 # ---------------- Rendern ----------------
-def page_html(w, h, bg, deco, lg, glow, text, tcol, tsize, frame, elytra=False):
+def page_html(w, h, bg, deco, lg, glow, text, tcol, tsize, frame, elytra=False, overlay=""):
     sc = w / 160  # Inhalte sind für 160 px Breite entworfen
     c = ""
     if lg and not elytra:
@@ -208,7 +291,8 @@ def page_html(w, h, bg, deco, lg, glow, text, tcol, tsize, frame, elytra=False):
               f'<div style="position:absolute;top:{top+(tsize+13)*sc:.0f}px;left:{50*sc:.0f}px;right:{50*sc:.0f}px;height:{max(1,3*sc):.0f}px;border-radius:2px;background:{tcol};opacity:.7"></div>')
     fr = f"<div style='position:absolute;inset:{5*sc:.0f}px;border:{max(1,2*sc):.0f}px solid {frame};border-radius:{6*sc:.0f}px'></div>" if frame and not elytra else ""
     deco = deco.replace('width="160" height="320"', f'width="{w}" height="{h}"')
-    return (f"<html><body style='margin:0'><div style='position:relative;width:{w}px;height:{h}px;overflow:hidden;background:{bg}'>{deco}{c}{fr}</div></body></html>")
+    overlay = overlay.replace('width="160" height="320"', f'width="{w}" height="{h}"')
+    return (f"<html><body style='margin:0'><div style='position:relative;width:{w}px;height:{h}px;overflow:hidden;background:{bg}'>{deco}{c}{fr}{overlay}</div></body></html>")
 
 
 def shot(pg, w, h, html):
@@ -284,12 +368,20 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page()
-        S = 16
+        S = 8
         for cid, name, cat, bg, deco, lg, text, tcol, tsize, frame in STATIC:
-            front = shot(pg, 10 * S, 16 * S, page_html(10 * S, 16 * S, bg, deco, lg, None, text, tcol, tsize, frame))
-            wing = shot(pg, 10 * S, 20 * S, page_html(10 * S, 20 * S, bg, deco, lg, None, text, tcol, tsize, frame, elytra=True))
-            compose(front, wing, S).save(OUT + cid + ".png")
-            manifest.append({"id": cid, "name": name, "category": cat})
+            fx = EFFECTS.get(cid, {})
+            strip = Image.new("RGBA", (64 * S, 32 * S * FRAMES), (0, 0, 0, 0))
+            for i in range(FRAMES):
+                t = i / FRAMES
+                d = fx["deco"](t) if "deco" in fx else deco
+                glow = pulse_glow(lg, t, fx["glow"]) if fx.get("glow") else None
+                ov = (sweep(t, fx.get("sweep", 0.22)) if fx.get("sweep", 0.22) else "") + (flash(t, fx["flash"]) if fx.get("flash") else "")
+                front = shot(pg, 10 * S, 16 * S, page_html(10 * S, 16 * S, bg, d, lg, glow, text, tcol, tsize, frame, overlay=ov))
+                wing = shot(pg, 10 * S, 20 * S, page_html(10 * S, 20 * S, bg, d, lg, glow, text, tcol, tsize, frame, elytra=True, overlay=ov))
+                strip.paste(compose(front, wing, S), (0, i * 32 * S))
+            strip.save(OUT + cid + ".png", optimize=False)
+            manifest.append({"id": cid, "name": name, "category": cat, "animated": True, "frames": FRAMES, "frameMs": 100})
         S = 8
         for cid, name, fn in ANIMATED:
             strip = Image.new("RGBA", (64 * S, 32 * S * FRAMES), (0, 0, 0, 0))
@@ -303,7 +395,7 @@ def main():
         b.close()
     json.dump({"capes": manifest}, open(OUT + "capes.json", "w"), indent=1, ensure_ascii=False)
     big = max(os.path.getsize(OUT + f) for f in os.listdir(OUT) if f.endswith(".png"))
-    print(f"{len(manifest)} Capes ({len(ANIMATED)} animiert) -> {OUT}  größte Datei: {big // 1024} KB")
+    print(f"{len(manifest)} Capes (alle animiert) -> {OUT}  größte Datei: {big // 1024} KB")
 
 
 if __name__ == "__main__":

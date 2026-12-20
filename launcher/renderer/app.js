@@ -12,7 +12,7 @@ const S = {
   presets: [], mine: [], current: null, capeSel: null, capeTab: 'all', capeCat: 'Alle', elytra: false,
   defs: [], equipped: [], draft: [], cosFilter: 'Alle', shots: {},
   versions: null, ping: {}, modsProfile: null,
-  shop: null, me: null, shopTab: 'sets', shopCat: 'Alle', heroIdx: 0, setShots: {},
+  shop: null, me: null, shopTab: 'all', shopCat: 'Alle', heroIdx: 0, setShots: {},
 };
 
 // ---------- Logo & Akzentfarbe ----------
@@ -175,11 +175,11 @@ function viewerFor(page) {
   let cosmetics = S.equipped;
   if (page === 'capes') {
     cape = S.capeSel ? S.capeSel.image : wornCape();
-    cosmetics = S.equipped.filter((id) => !['back', 'pet'].includes((defOf(id) || {}).slot));
+    cosmetics = S.equipped.filter((id) => !BACK_SLOTS.includes((defOf(id) || {}).slot));
   }
   if (page === 'cosmetics') {
     cosmetics = S.draft;
-    if (S.draft.some((id) => (defOf(id) || {}).slot === 'back')) cape = null; // Flügel statt Cape zeigen
+    if (S.draft.some((id) => ['wings', 'back'].includes((defOf(id) || {}).slot))) cape = null; // Flügel statt Cape zeigen
   }
   QViewer.update({ skin, slim, cape, elytra: page === 'capes' && S.elytra, defs: S.defs, cosmetics, thinCape: S.config.thinCape !== false });
 }
@@ -665,7 +665,8 @@ $('btn-cape-upload').addEventListener('click', async () => {
 });
 
 // ---------- Cosmetics ----------
-const SLOTS = { head: 'Kopf', back: 'Rücken', neck: 'Hals', pet: 'Begleiter', aura: 'Aura' };
+const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Accessoires', neck: 'Hals', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', buddy: 'Begleiter', aura: 'Auren' };
+const BACK_SLOTS = ['wings', 'back', 'buddy']; // verdecken das Cape bzw. stehen hinter dem Spieler
 const SET_ORDER = ['qeeker', 'Winterzauber', 'Froststurm', 'Phönix', 'Donner', 'Void', null];
 const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
 
@@ -825,15 +826,30 @@ function shopCard(e, i = 0) {
   else if (e.kind === 'bundle') shot = S.setShots[e.key] ? `<img src="${S.setShots[e.key]}" alt="">` : '<div class="loading"></div>';
   else shot = S.shots[e.id] ? `<img src="${S.shots[e.id]}" alt="">` : '<div class="loading"></div>';
   const sale = e.old && !e.owned ? `<span class="sale">-${Math.round((1 - e.price / e.old) * 100)}%</span>` : '';
-  return `<button class="cos-card shop-card tilt rar-${esc(e.rarity)}" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(i, 24) * 22}ms" data-key="${esc(e.key)}" data-kind="${e.kind}">
-    ${sale}<div class="cos-name">${esc(e.name)}</div><div class="cos-shot">${shot}</div>
-    <div class="cos-foot"><span class="rarity" data-r="${esc(e.rarity)}">${esc(e.kind === 'bundle' ? `${e.items.length} Teile` : e.rarity)}</span>${priceTag(e)}</div></button>`;
+  const vars = e.kind === 'item' ? variantsOf(e.key).length : 0;
+  const badge = e.owned ? '<span class="card-badge own">✓ Besitzt</span>' : vars ? `<span class="card-badge">+${vars} ${vars === 1 ? 'Variante' : 'Varianten'}</span>` : '';
+  const label = e.kind === 'bundle' ? `${e.items.length} Teile` : e.type === 'cape' ? 'Cape' : (SLOTS[(defOf(e.id) || {}).slot] || '');
+  return `<div class="cos-card shop-card tilt rar-${esc(e.rarity)}" role="button" tabindex="0" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(i, 24) * 22}ms" data-key="${esc(e.key)}" data-kind="${e.kind}">
+    ${sale}${badge}<button class="wish${isWished(e.key) ? ' on' : ''}" data-wish="${esc(e.key)}" title="Merken"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+    <div class="cos-shot">${shot}</div>
+    <div class="card-info"><div class="cos-name">${esc(e.name)}</div>
+      <div class="cos-foot"><span class="rar-line"><i class="dot" data-r="${esc(e.rarity)}"></i>${esc(e.rarity)} <em>· ${esc(label)}</em></span>${priceTag(e)}</div></div></div>`;
 }
 function wireCards(root, list) {
   $$('.shop-card', root).forEach((card) => {
     const e = list.find((x) => x.key === card.dataset.key);
     if (e.type === 'cape') drawCape(card.querySelector('canvas'), e.image);
-    card.addEventListener('click', () => openDetail(e));
+    card.addEventListener('click', (ev) => {
+      const w = ev.target.closest('.wish');
+      if (w) {
+        ev.stopPropagation();
+        w.classList.toggle('on'); w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop');
+        toggleWish(e.key).then(() => { if (S.shopTab === 'wish') renderShopList(); else renderShopSide(); });
+        return;
+      }
+      openDetail(e);
+    });
+    card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openDetail(e); });
   });
 }
 
@@ -886,24 +902,71 @@ function renderDaily() {
   wireCards($('shop-daily'), list);
 }
 
-const SHOP_CHIPS = { capes: ['Alle', 'Animiert', 'qeeker', 'Logo', 'Saison', 'Muster', 'Farben', 'Team'], cosmetics: ['Alle', 'Kopf', 'Rücken', 'Hals', 'Begleiter', 'Aura'] };
+// ---------- Shop durchsuchen: Kategorien links, Raster rechts ----------
+const SHOP_CATS = [
+  ['all', 'Alle', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['wish', 'Merkliste', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  ['sets', 'Sets', 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4'],
+  ['capes', 'Capes', 'M7 3h10l-.6 2.5L19 21l-3.5-1.6L12 21l-3.5-1.6L5 21 7.6 5.5z'],
+  ['hat', 'Hüte', 'M4 16h16M6 16c0-5 2.5-9 6-9s6 4 6 9'],
+  ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
+  ['wings', 'Flügel', 'M12 8c-3-4-8-4-9 0 2 0 3 2 4 4-1 2 0 4 2 4 1-2 2-5 3-8zM12 8c3-4 8-4 9 0-2 0-3 2-4 4 1 2 0 4-2 4-1-2-2-5-3-8z'],
+  ['hand', 'Accessoires', 'M14 3l7 7-9 9-4 1 1-4zM6 18l-3 3'],
+  ['buddy', 'Begleiter', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
+  ['face', 'Gesicht', 'M4 10h16v4H4zM9 10v4M15 10v4'],
+  ['shoes', 'Schuhe', 'M4 15V9l5 1 3 4 8 1v3H4z'],
+  ['back', 'Rücken', 'M8 6h8l1 14H7zM10 6V4h4v2'],
+  ['suit', 'Anzüge', 'M8 4l4 2 4-2 4 4-3 2v10H7V10L4 8z'],
+  ['shield', 'Schilde', 'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z'],
+  ['overlay', 'Overlays', 'M8 3h8v18H8zM5 7l3 1M19 7l-3 1M5 17l3-1M19 17l-3-1'],
+  ['bandana', 'Bandanas', 'M4 10h16v3H4zM18 13l2 5M16 13l1 5'],
+  ['neck', 'Hals', 'M6 8c3 3 9 3 12 0M8 10v8M16 10v7'],
+];
+const isWished = (key) => (S.config.wishlist || []).includes(key);
+async function toggleWish(key) {
+  const set = new Set(S.config.wishlist || []);
+  set.has(key) ? set.delete(key) : set.add(key);
+  S.config = await call('config:set', { wishlist: [...set] });
+}
+const variantsOf = (key) => S.shop.items.filter((i) => i.base === key);
+function shopEntries(cat) {
+  if (cat === 'sets') return S.shop.bundles.map(entryOfBundle);
+  const items = S.shop.items.filter((i) => {
+    if (cat === 'wish') return isWished(i.key);
+    if (i.base) return false;                                  // Varianten zeigt die Detailansicht
+    if (cat === 'all') return true;
+    if (cat === 'capes') return i.type === 'cape';
+    return i.type === 'cosmetic' && i.slot === cat;
+  });
+  const list = items.map(entryOf);
+  if (cat === 'wish') list.push(...S.shop.bundles.filter((b) => isWished(b.id)).map(entryOfBundle));
+  return list;
+}
+function renderShopSide() {
+  const count = (k) => shopEntries(k).length;
+  $('shop-side').innerHTML = SHOP_CATS.map(([k, label, path]) => {
+    const n = count(k);
+    if (!n && !['all', 'wish'].includes(k)) return '';
+    return `<button class="side-cat${S.shopTab === k ? ' on' : ''}" data-k="${k}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${label}</span><b>${n}</b></button>`;
+  }).join('');
+  $$('#shop-side .side-cat').forEach((b) => b.addEventListener('click', () => { S.shopTab = b.dataset.k; renderShopList(); $('shop-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
+}
 function renderShopList() {
-  $$('#shop-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.shopTab));
-  const chips = SHOP_CHIPS[S.shopTab] || [];
-  $('shop-chips').innerHTML = chips.map((c) => `<button class="${c === S.shopCat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
-  $$('#shop-chips button').forEach((b) => b.addEventListener('click', () => { S.shopCat = b.dataset.c; renderShopList(); }));
-  let list;
-  if (S.shopTab === 'sets') list = S.shop.bundles.map(entryOfBundle);
-  else {
-    list = S.shop.items.filter((i) => i.type === (S.shopTab === 'capes' ? 'cape' : 'cosmetic'))
-      .filter((i) => S.shopCat === 'Alle' || (S.shopTab === 'capes' ? i.category === S.shopCat : SLOTS[i.slot] === S.shopCat))
-      .map(entryOf)
-      .sort((x, y) => (x.owned - y.owned) || ((y.price || 0) - (x.price || 0)));
-  }
-  $('shop-list').innerHTML = list.map(shopCard).join('') || '<div class="empty">Nichts gefunden.</div>';
+  if (!['all', 'wish', 'sets', 'capes', ...Object.keys(SLOTS)].includes(S.shopTab)) S.shopTab = 'all';
+  renderShopSide();
+  $('shop-cat-title').textContent = (SHOP_CATS.find((c) => c[0] === S.shopTab) || [0, 'Alle'])[1];
+  const q = ($('shop-search').value || '').trim().toLowerCase();
+  let list = shopEntries(S.shopTab).filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.category).toLowerCase().includes(q));
+  const sort = $('shop-sort').value;
+  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3, Exklusiv: 4 };
+  list.sort((x, y) => (x.owned - y.owned) || (sort === 'name' ? x.name.localeCompare(y.name, 'de')
+    : sort === 'price-asc' ? (x.price || 0) - (y.price || 0) : sort === 'price-desc' ? (y.price || 0) - (x.price || 0)
+      : (R[y.rarity] || 0) - (R[x.rarity] || 0) || (y.price || 0) - (x.price || 0)));
+  $('shop-list').innerHTML = list.map(shopCard).join('') || `<div class="empty">${S.shopTab === 'wish' ? 'Noch nichts gemerkt – tipp bei einem Item aufs Herz.' : 'Nichts gefunden.'}</div>`;
   wireCards($('shop-list'), list);
 }
-$('shop-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.shopTab = b.dataset.v; S.shopCat = 'Alle'; renderShopList(); } });
+$('shop-search').addEventListener('input', () => renderShopList());
+$('shop-sort').addEventListener('change', () => renderShopList());
 
 async function makeSetShots() {
   if (!S.shop || !window.skinview3d) return;
@@ -937,6 +1000,8 @@ function openDetail(e) {
     const it = itemByKey(k);
     return `<div><span>${esc(it ? it.name : k)}</span><span class="muted">${owned(k) ? '✓' : `${(it?.price || 0).toLocaleString('de-DE')}`}</span></div>`;
   }).join('') : '';
+  const baseKey = e.kind === 'item' ? ((itemByKey(e.key) || {}).base || e.key) : null;
+  const fam = baseKey ? [itemByKey(baseKey), ...variantsOf(baseKey)].filter(Boolean) : [];
   const sub = e.kind === 'bundle' ? `Set · spare ${(e.old - e.price).toLocaleString('de-DE')} Q-Coins` : isCape ? `Cape · ${e.category}` : `${SLOTS[(defOf(e.id) || {}).slot] || ''} · ${e.category}`;
   openModal(`
     <div class="detail-stage" style="--hero-c:${e.card[1]}"><div class="viewer-slot"></div></div>
@@ -945,6 +1010,7 @@ function openDetail(e) {
       <h3>${esc(e.name)}</h3><p class="muted">${esc(sub)}</p>
       ${rows ? `<div class="detail-list">${rows}</div>` : ''}
       ${isCape ? '<div class="seg" id="det-mode" style="align-self:flex-start"><button data-v="cape" class="on">Cape</button><button data-v="elytra">Elytra</button></div>' : ''}
+      ${fam.length > 1 ? `<div class="variants"><span class="muted small">Varianten</span><div>${fam.map((it) => { const d = defOf(it.id) || {}; const c = d.card || ['#222', '#fff']; return `<button class="var-dot${it.key === e.key ? ' on' : ''}" data-vkey="${esc(it.key)}" title="${esc(it.name)}" style="--a:${c[0]};--b:${c[1]}">${owned(it.key) ? '<i>✓</i>' : ''}</button>`; }).join('')}</div></div>` : ''}
       <div class="row">${priceTag(e)}</div>
       <div class="row end"><button class="btn ghost" id="det-close">Schließen</button>
         ${e.owned ? `<button class="btn primary" id="det-wear">Anziehen</button>` : e.exclusive ? '' : `<button class="btn primary" id="det-buy">${e.price ? 'Kaufen' : 'Holen'}</button>`}</div>
@@ -954,13 +1020,15 @@ function openDetail(e) {
   QViewer.setAutoRotate(true);
   const show = (elytra) => QViewer.update({ skin: activeSkin(), slim: S.account.slim, cape: isCape ? e.image : null, elytra, defs: S.defs, cosmetics: ids, thinCape: S.config.thinCape !== false });
   show(false);
-  QViewer.turn(isCape || ids.some((id) => ['back', 'pet'].includes((defOf(id) || {}).slot)) ? Math.PI * 0.82 : -0.5);
+  const sl = ids.map((id) => (defOf(id) || {}).slot);
+  QViewer.turn(isCape || sl.some((x) => ['wings', 'back'].includes(x)) ? Math.PI * 0.82 : sl.includes('shield') ? -1.0 : sl.includes('hand') ? 0.9 : -0.5);
   if (isCape) $('det-mode').addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     $$('#det-mode button').forEach((x) => x.classList.toggle('on', x === b));
     show(b.dataset.v === 'elytra');
   });
   $('det-close').addEventListener('click', closeModal);
+  $$('#modal-card .var-dot').forEach((b) => b.addEventListener('click', () => { const it = itemByKey(b.dataset.vkey); if (it && it.key !== e.key) openDetail(entryOf(it)); }));
   const buyBtn = $('det-buy');
   if (buyBtn) buyBtn.addEventListener('click', () => buy(e, buyBtn));
   const wear = $('det-wear');

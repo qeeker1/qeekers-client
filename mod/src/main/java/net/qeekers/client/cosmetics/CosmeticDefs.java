@@ -22,8 +22,9 @@ public final class CosmeticDefs {
     /** Schwingen um eine Achse (0 = x, 1 = y, 2 = z). */
     public record Osc(int axis, float amp, float speed, float phase) {}
 
+    /** bone: head | body | armL | armR | legL | legR (null = nach Slot) */
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
-                        List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, List<Part> parts) {}
+                        List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone, List<Part> parts) {}
 
     public record Def(String id, String slot, String particle, List<Group> groups) {}
 
@@ -79,6 +80,7 @@ public final class CosmeticDefs {
                     ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha, glow, rot[0], rot[1], rot[2]));
         }
         int parent = g.has("parent") ? g.get("parent").getAsInt() : -1;
-        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, parts);
+        String bone = g.has("bone") ? g.get("bone").getAsString() : null;
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts);
     }
 }

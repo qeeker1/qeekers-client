@@ -184,16 +184,19 @@ const COMMANDS = [
 // ---------- Setup (in Etappen, weil Cloudflare pro Aufruf nur ~50 Anfragen erlaubt) ----------
 async function runSetup(env, gid, budget = 40) {
   const cfg = await guildCfg(env, gid);
-  let used = 0;
+  let used = 0, lastSave = 0;
+  // höchstens alle 5 s speichern (KV-Limit), am Ende immer
+  const save = async (force) => { if (force || Date.now() - lastSave > 5000) { await saveCfg(env, gid, cfg); lastSave = Date.now(); } };
+  const out = async (done) => { await save(true); return { done, cfg }; };
   const call = async (...a) => { used++; return dc(env, ...a); };
   const roles = await call('GET', `/guilds/${gid}/roles`);
   for (const r of ROLES) {
-    if (used >= budget) return { done: false, cfg };
+    if (used >= budget) return out(false);
     let id = cfg.roles[r.key];
     if (!id || !roles.find((x) => x.id === id)) {
       const found = roles.find((x) => x.name === r.name);
       id = found ? found.id : (await call('POST', `/guilds/${gid}/roles`, { name: r.name, color: r.color, hoist: r.hoist, mentionable: r.key.startsWith('ping_') || r.key === 'beta', permissions: bits(0n, ...r.perms) }, 'Qeekers Setup')).id;
-      cfg.roles[r.key] = id; await saveCfg(env, gid, cfg);
+      cfg.roles[r.key] = id; await save();
     }
   }
   if (!cfg.rolesOrdered && used < budget) {
@@ -203,20 +206,20 @@ async function runSetup(env, gid, budget = 40) {
     const top = botRole ? botRole.position - 1 : ROLES.length;
     const pos = ROLES.map((r, i) => ({ id: cfg.roles[r.key], position: Math.max(1, top - i) }));
     try { await call('PATCH', `/guilds/${gid}/roles`, pos); } catch { /* Sortieren ist nur Kosmetik */ }
-    cfg.rolesOrdered = true; await saveCfg(env, gid, cfg);
+    cfg.rolesOrdered = true; await save();
   }
   const chans = await call('GET', `/guilds/${gid}/channels`);
   for (const c of LAYOUT) {
-    if (used >= budget) return { done: false, cfg };
+    if (used >= budget) return out(false);
     const have = cfg.ch[c.key] && chans.find((x) => x.id === cfg.ch[c.key]);
     if (have) continue;
     const found = chans.find((x) => x.name === c.name && x.type === (c.type || 0));
-    if (found) { cfg.ch[c.key] = found.id; await saveCfg(env, gid, cfg); continue; }
+    if (found) { cfg.ch[c.key] = found.id; continue; }
     const body = { name: c.name, type: c.type || 0, permission_overwrites: overwrites(c.look, gid, cfg.roles) };
     if (c.parent) body.parent_id = cfg.ch[c.parent];
     if (c.topic) body.topic = c.topic;
     const made = await call('POST', `/guilds/${gid}/channels`, body, 'Qeekers Setup');
-    cfg.ch[c.key] = made.id; await saveCfg(env, gid, cfg);
+    cfg.ch[c.key] = made.id; await save();
   }
   // Panels und Texte (je einmal)
   const posts = [
@@ -225,17 +228,17 @@ async function runSetup(env, gid, budget = 40) {
   cfg.posted = cfg.posted || {};
   for (const [key, msg] of posts) {
     if (cfg.posted[key]) continue;
-    if (used >= budget) return { done: false, cfg };
+    if (used >= budget) return out(false);
     await call('POST', `/channels/${cfg.ch[key]}/messages`, msg);
-    cfg.posted[key] = true; await saveCfg(env, gid, cfg);
+    cfg.posted[key] = true; await save();
   }
   if (!cfg.guildDone && used < budget) {
     try { await call('PATCH', `/guilds/${gid}`, { system_channel_id: cfg.ch.welcome, rules_channel_id: undefined }); } catch { /* optional */ }
     if (cfg.owner) { try { await call('PUT', `/guilds/${gid}/members/${cfg.owner}/roles/${cfg.roles.owner}`); } catch { /* Owner-Rolle evtl. über der Bot-Rolle */ } }
     if (!cfg.invite) { try { cfg.invite = 'https://discord.gg/' + (await call('POST', `/channels/${cfg.ch.welcome}/invites`, { max_age: 0, max_uses: 0, unique: false })).code; } catch { /* egal */ } }
-    cfg.guildDone = true; await saveCfg(env, gid, cfg);
+    cfg.guildDone = true;
   }
-  return { done: true, cfg };
+  return out(true);
 }
 async function setupStep(env, gid) {
   const job = await env.BOT.get(`bot:setup:${gid}`, 'json');
@@ -522,9 +525,25 @@ async function onModal(env, ctx, i) {
   return reply('?');
 }
 
+// KV erlaubt ~1 Schreibvorgang pro Sekunde je Schlüssel – bei 429 kurz warten und nochmal
+function withKv(env) {
+  if (!env.BOT || env.BOT.__qk) return env;
+  const kv = env.BOT, last = new Map();
+  const put = async (k, v, o) => {
+    const wait = 1100 - (Date.now() - (last.get(k) || 0));
+    if (wait > 0) await sleep(wait);
+    for (let i = 0; ; i++) {
+      try { const r = await kv.put(k, v, o); last.set(k, Date.now()); return r; }
+      catch (e) { if (i >= 3 || !/429|Too Many/i.test(String(e.message))) throw e; await sleep(1200 * (i + 1)); }
+    }
+  };
+  return { ...env, BOT: { __qk: true, get: (...a) => kv.get(...a), delete: (...a) => kv.delete(...a), list: (...a) => kv.list(...a), put } };
+}
+
 // ---------- Einstieg ----------
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, rawEnv, ctx) {
+    const env = withKv(rawEnv);
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') return new Response('Qeekers Server Bot läuft ✅');
     if (req.method === 'GET' && url.pathname === '/register') {
@@ -549,7 +568,8 @@ export default {
     return reply('?');
   },
   // Jede Minute: abgelaufene Giveaways beenden, laufendes Setup weitermachen
-  async scheduled(_ev, env, ctx) {
+  async scheduled(_ev, rawEnv, ctx) {
+    const env = withKv(rawEnv);
     if (!env.BOT) return;
     const idx = (await env.BOT.get('bot:gw:index', 'json')) || [];
     for (const id of idx) {

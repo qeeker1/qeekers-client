@@ -1637,7 +1637,7 @@ QViewer.onSound = (name) => sfx('e-' + name);
 // Bugs & Vorschläge: Discord-Ticket (Link kommt aus der Konfiguration)
 $('btn-feedback').addEventListener('click', () => {
   sfx('click');
-  const url = (S.config && S.config.discordUrl) || 'https://github.com/qeeker1/qeekers-client/issues';
+  const url = (S.config && S.config.discordUrl) || 'https://discord.gg/9HDn4vv8NG';
   api.send('open:external', url);
   toast('Discord öffnet sich – erstell dort in 🎫│ticket-erstellen ein Ticket.', 'ok');
 });

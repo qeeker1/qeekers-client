@@ -52,7 +52,7 @@ const DEFAULT_CONFIG = {
   outfits: [],
   equipped: [],
   sounds: true, soundVolume: 60,
-  discordUrl: '', // Einladung zum Qeekers-Discord (Tickets für Bugs & Vorschläge)
+  discordUrl: 'https://discord.gg/9HDn4vv8NG', // Qeekers-Discord (Tickets für Bugs & Vorschläge)
   cosAdjust: {}, // Höhe je Cosmetic in Pixeln (Brillen, Hüte, Bandanas)
 };
 

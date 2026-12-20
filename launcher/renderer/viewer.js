@@ -483,13 +483,25 @@ window.QViewer = (function () {
   const turn = (angle) => { if (viewer) viewer.playerObject.rotation.y = angle; };
   const setZoom = (z) => { if (viewer) viewer.zoom = z; };
   const setOffset = (y) => { if (viewer) viewer.playerObject.position.y = y; };
+  const setControls = (o = {}) => { if (viewer && viewer.controls) { viewer.controls.enableZoom = o.zoom !== false; viewer.controls.enableRotate = o.rotate !== false; } };
 
   // Vorschaubilder für Karten. list: ['id', …] oder [{ key, ids: [...] }, …] (z. B. ganze Sets)
-  async function snapshots(defs, skin, slim, list, size = 220) {
-    const host = document.createElement('div');
-    host.style.cssText = `position:fixed;left:-9999px;top:0;width:${size}px;height:${Math.round(size * 1.15)}px`;
-    document.body.appendChild(host);
-    const v = create(host, { snapshots: true });
+  // Ein einziger unsichtbarer Viewer für alle Vorschaubilder: neue WebGL-Kontexte je Aufruf würden sonst
+  // irgendwann den Haupt-Viewer verdrängen (Browser-Limit ~16 Kontexte → weiße Fläche).
+  let snapV = null, snapHost = null, snapQueue = Promise.resolve();
+  function snapshots(...args) {
+    const run = () => doSnapshots(...args);
+    snapQueue = snapQueue.then(run, run);
+    return snapQueue;
+  }
+  async function doSnapshots(defs, skin, slim, list, size = 220) {
+    if (!snapV) {
+      snapHost = document.createElement('div');
+      snapHost.style.cssText = `position:fixed;left:-9999px;top:0;width:${size}px;height:${Math.round(size * 1.15)}px`;
+      document.body.appendChild(snapHost);
+      snapV = create(snapHost, { snapshots: true });
+    }
+    const v = snapV;
     v.animation = null;
     v.setSize(size, Math.round(size * 1.15));
     if (!C) C = grabCtors(v);
@@ -545,8 +557,6 @@ window.QViewer = (function () {
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }
     }
     ({ meshes, groups, particles, auras } = saved);
-    v.dispose();
-    host.remove();
     return out;
   }
 
@@ -562,5 +572,5 @@ window.QViewer = (function () {
     requestAnimationFrame(step);
   }
 
-  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, snapshots, playEmote, stopEmote, emotePose, pop, get state() { return state; } };
+  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, setControls, snapshots, playEmote, stopEmote, emotePose, pop, get state() { return state; } };
 })();

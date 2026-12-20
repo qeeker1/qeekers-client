@@ -582,3 +582,8 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .hero-name { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 12px; font-weight: 700; letter-spacing: .04em;
   padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); white-space: nowrap; }
 .hero-name:empty { display: none; }
+.hero-skin { cursor: grab; }
+.hero-skin:active { cursor: grabbing; }
+.hero-hint { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); font-size: 11px; color: rgba(255, 255, 255, .55); white-space: nowrap;
+  opacity: 0; transition: opacity .25s; pointer-events: none; }
+.hero-skin:hover .hero-hint { opacity: 1; }

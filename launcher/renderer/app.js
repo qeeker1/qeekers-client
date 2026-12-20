@@ -173,12 +173,29 @@ function openPlay() {
   QViewer.setAutoRotate(true);
   QViewer.setZoom(0.78);
   QViewer.turn(-0.4);
+  QViewer.setControls({ zoom: false });
   const n = $('hero-name'); if (n) n.textContent = S.user.name;
 }
+// Klick auf den Skin: Emote aus dem Emote-Rad abspielen (Ziehen dreht nur)
+(() => {
+  const el = document.querySelector('.hero-skin');
+  if (!el) return;
+  let down = null;
+  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
+    down = null;
+    const wheel = (S.config.emoteWheel || []).filter((id) => id && emoteOf(id));
+    const pick = wheel.length ? wheel[Math.floor(Math.random() * wheel.length)] : 'wave';
+    const e2 = emoteOf(pick);
+    if (e2) { QViewer.setAutoRotate(false); QViewer.playEmote(e2, { onEnd: () => { if (S.page === 'play') QViewer.setAutoRotate(true); } }); }
+  });
+})();
 
 // ---------- 3D-Vorschau ----------
 function mountViewer(page) {
   QViewer.mount(document.querySelector(`#page-${page} .viewer-slot`));
+  QViewer.setControls({ zoom: page !== 'play' });
 }
 function viewerFor(page) {
   const skin = page === 'skins' && S.skinSel ? S.skinSel.image : activeSkin();
@@ -1069,6 +1086,7 @@ function openModal(html, cls = '') {
 }
 function closeModal() {
   QViewer.stopEmote(false);
+  QViewer.setControls({});
   $('modal').classList.add('hidden');
   $('modal').classList.remove('open');
   $('modal-card').className = 'modal-card glass';

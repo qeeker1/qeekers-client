@@ -69,17 +69,15 @@ def bone(model, g, p0, p1, thick, paint, z=0.0):
     model.cube(g, (cx - L / 2, cy - thick / 2, z - thick / 2), (L, thick, thick), paint, rot=[0, 0, ang])
 
 
-def dragon_wings(model, mem, edge, bone_pal, claw_pal, vein=None, glow_edge=False, root=(-1.6, 1.0, -4.5),
-                 spread=26, tilt=-6, flap=16, speed=1.0, pulse=1.6):
+def dragon_wings(model, mem, edge, bone_pal, claw_pal, vein=None, glow_edge=False, root=(-1.6, -4.0, -2.15), lean=-24,
+                 spread=26, tilt=-6, flap=18, speed=1.0, pulse=1.6):
     tex = membrane(mem, edge, vein, glow_edge)
     bp = face_flat(bone_pal, noise=0.1)
-    mount = model.group((0, 0, 0))
-    for side in (1, -1):
-        model.cube(mount, (side * -root[0] - 0.8, root[1] - 0.8, root[2]), (1.6, 1.6, -2.0 - root[2]), bp)
     cp = face_flat(claw_pal, noise=0.0)
     for side in (1, -1):
-        g = model.group((root[0] * side, root[1], root[2]), rot=[0, -spread * side, -tilt * side],
-                        osc=[osc("y", -flap * side, speed), osc("z", -4 * side, speed, 0.4)], pulse=pulse)
+        base = model.group((root[0] * side, root[1], root[2]), rot=[lean, 0, 0])
+        g = model.group((0, 0, 0), parent=base, rot=[0, -spread * side, -tilt * side],
+                        osc=[osc("y", -flap * side, speed), osc("z", -5 * side, speed, 0.4)], pulse=pulse)
         sg = model.group((0, 0, 0), parent=g, rot=[0, 0 if side == 1 else 180, 0])
         model.sprite(sg, tex, (X0, Y1, 0), PX, 0, edges=False)
         bone(model, sg, S_, E_, 1.4, bp)

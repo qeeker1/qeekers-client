@@ -6,8 +6,10 @@ Jede Funktion liefert (groups, img, emi) über ein Model.
 """
 import math, os
 import numpy as np
+from wingart2 import angel2, demon2, butterfly2
 from wingart import angel as angel_art, demon as demon_art, split as wsplit, butterfly as bfly_art, mech_blade, crystal_shard, fairy as fairy_art
 import hats, items as IT
+import dragonwing
 from qtex import Tex, Model, shades, rgb, mix, nb, erode, dilate, dist_inside, face_flat, save_tex, R3
 
 
@@ -219,24 +221,22 @@ def build_all(outdir):
         ("phoenix-wings", "Phönixflügel", "#ff6a1a", "#ffe27a", True, ["#2a0705", "#ff6a1a"]),
     ]:
         m = Model(density=2)
-        art = angel_art(S(main, dark=0.45, light=0.6), S(tipc), glow, shaft=(255, 255, 255, 255) if main > "#b" else None)
-        ti, to = wsplit(art, 20)
-        articulated_wings(m, ti, to, px=0.58, root=(-1.0, 0.5, -2.3), spread=-16, fold=14, tilt=-12, top=6.5, pulse=1.2 if glow else None)
+        art = angel2(shades(main, n=7, dark=0.45, light=0.7), S(tipc), glow)
+        ti, to = wsplit(art, 18)
+        articulated_wings(m, ti, to, px=0.45, root=(-1.4, 1.2, -2.4), spread=24, fold=9, speed=0.9, tilt=-22, top=6.2, pulse=1.2 if glow else None)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "angel-wings" else "angel-wings")
 
-    # ---- Dämonenflügel ----
-    for vid, name, memc, bonec, vein, card in [
-        ("demon-wings", "Dämonenflügel", "#7a1424", "#4a3438", "#ff5a2a", ["#2a0508", "#e0304a"]),
-        ("void-dragon-wings", "Void-Drache", "#3a1470", "#1e1428", "#d59cff", ["#0d0418", "#a05cff"]),
-        ("frost-dragon-wings", "Frostdrache", "#2a64b0", "#dff2ff", "#b8f6ff", ["#06243d", "#5cc8ff"]),
-        ("thunder-dragon-wings", "Donnerdrache", "#2a2c36", "#15161c", "#ffd228", ["#14151c", "#ffd228"]),
+    # ---- Drachenflügel (3D-Knochen + Flughaut mit Verlauf) ----
+    for vid, name, mem, edge, bonec, vein, glow_edge, card in [
+        ("demon-wings", "Drachenflügel", "#8a0f22", "#ff5a2a", "#1c1622", None, False, ["#2a0508", "#e0304a"]),
+        ("void-dragon-wings", "Void-Drache", "#3e1478", "#e07bff", "#0e0b14", (255, 120, 230, 255), True, ["#0d0418", "#a05cff"]),
+        ("frost-dragon-wings", "Frostdrache", "#1f5aa8", "#bff4ff", "#e8f6ff", None, True, ["#06243d", "#5cc8ff"]),
+        ("thunder-dragon-wings", "Donnerdrache", "#24252e", "#ffd228", "#101116", (255, 210, 40, 255), True, ["#14151c", "#ffd228"]),
+        ("ember-dragon-wings", "Glutdrache", "#5a1206", "#ffb02e", "#140c0a", (255, 140, 40, 255), True, ["#2a0705", "#ff6a1a"]),
     ]:
         m = Model(density=2)
-        art = demon_art(S(memc), S(bonec, light=0.5), S("#efe6d6"), vein=rgb(vein) + (255,))
-        ti, to = wsplit(art, 20)
-        articulated_wings(m, ti, to, px=0.58, root=(-1.0, 0.5, -2.3), spread=-18, fold=18, speed=1.0, tilt=-10, top=5.5, thick=0.6, pulse=1.6)
+        dragonwing.dragon_wings(m, S(mem, light=0.75, dark=0.6), S(edge, light=0.4), S(bonec, light=0.35), S("#f0e6d6"), vein=vein, glow_edge=glow_edge)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "demon-wings" else "demon-wings")
-
 
     # ---- Schmetterling ----
     for vid, name, base, acc, edge, card in [
@@ -246,11 +246,11 @@ def build_all(outdir):
         ("sakura-wings", "Sakura-Falter", "#ff9ec8", "#ffffff", "#a8103f", ["#3a0f24", "#ff9ec8"]),
     ]:
         m = Model(density=2)
-        up = bfly_art(S(base, light=0.55), S(acc, light=0.6), S(edge), lower=False, seed=1)
-        lo = bfly_art(S(base, light=0.55), S(acc, light=0.6), S(edge), lower=True, seed=2)
+        up = butterfly2(S(base, light=0.55), S(acc, light=0.6), S(edge, light=0.3), lower=False)
+        lo = butterfly2(S(base, light=0.55), S(acc, light=0.6), S(edge, light=0.3), lower=True)
         for side in (1, -1):
             u, l_ = (up, lo) if side == 1 else (mirror_tex(up), mirror_tex(lo))
-            g = m.group((side * -0.6, -1.5, -2.4), rot=[0, side * 18, side * 8], osc=[osc("y", side * 38, 3.2)], pulse=1.6)
+            g = m.group((side * -0.6, -1.5, -2.4), rot=[0, -side * 22, side * 6], osc=[osc("y", -side * 26, 2.4)], pulse=1.6)
             ox = -up.w * 0.5 if side == 1 else 0
             m.sprite(g, u, (ox * 1.3, 12.0, 0), 0.65, 0.45)
             ox2 = -lo.w * 0.65 if side == 1 else 0
@@ -290,10 +290,10 @@ def build_all(outdir):
         root = m.group((0, -2.0, -4.2), bob={"amp": 0.6, "speed": 1.0}, pulse=1.4)
         for side in (1, -1):
             sg = m.group((side * 1.5, 0, 0), parent=root, osc=[osc("y", side * -8, 0.9)])
-            for k in range(5):
-                ang = 18 + k * 21
-                L = [30, 34, 30, 24, 18][k]
-                g = m.group((side * -(0.8 + k * 0.5), 1.0 - k * 0.6, -k * 0.15), parent=sg, rot=[0, side * 12, side * ang],
+            for k in range(4):
+                ang = 22 + k * 24
+                L = [34, 30, 24, 18][k]
+                g = m.group((side * -(1.0 + k * 2.4), 2.0 - k * 1.6, -k * 0.3), parent=sg, rot=[0, -side * 18, side * ang],
                             osc=[osc("z", side * 5, 0.9, -k * 0.35)])
                 sh = crystal_shard(S(col, light=0.65), L=L)
                 m.sprite(g, sh, (-sh.w * 0.3, L * 0.6, 0), 0.6, 0.8)
@@ -309,7 +309,7 @@ def build_all(outdir):
         art = fairy_art(S(col, light=0.6), spark, seed=3)
         for side in (1, -1):
             a = art if side == 1 else mirror_tex(art)
-            g = m.group((side * -0.5, -1.0, -2.3), rot=[0, side * 22, side * 4], osc=[osc("y", side * 28, 4.0)], pulse=2.0)
+            g = m.group((side * -0.5, -1.0, -2.3), rot=[0, -side * 22, side * 4], osc=[osc("y", -side * 28, 4.0)], pulse=2.0)
             m.sprite(g, a, ((-a.w * 0.62 if side == 1 else 0), 13.0, 0), 0.62, 0.3)
         emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "fairy-wings" else "fairy-wings")
 
@@ -385,6 +385,10 @@ def build_all(outdir):
     mk("magma-slime", "Magma-Schleimi", "buddy", "Episch", ["#2a0705", "#ff6a1a"], IT.slime, S("#c8381a"), S("#ff8a3d"), base="slime")
     mk("qeeker-drone", "qeeker Drohne", "buddy", "Legendär", ["#101012", "#ffd228"], IT.drone, S("#26262c"), S("#ffd228"), S("#9aa0ab"), set_="qeeker")
     mk("cyber-drone", "Cyber-Drohne", "buddy", "Legendär", ["#06243d", "#5cf0ff"], IT.drone, S("#e8ecf4", light=0.5), S("#2ef2ff"), S("#3a3d46"), base="qeeker-drone")
+    mk("fox-buddy", "Mini-Fuchs", "buddy", "Episch", ["#2a1206", "#ff8a3d"], IT.fox, S("#e8742a"), S("#fff4ea", light=0.5), S("#2a1a14"))
+    mk("arctic-fox-buddy", "Mini-Polarfuchs", "buddy", "Episch", ["#06243d", "#bfeaff"], IT.fox, S("#eef4fa", light=0.5), S("#ffffff", light=0.3), S("#5a6a80"), base="fox-buddy")
+    mk("cat-buddy", "Katze", "buddy", "Selten", ["#1e1e24", "#9ae06a"], IT.cat, S("#2a2a32"), S("#e8e8ee", light=0.5))
+    mk("orange-cat-buddy", "Orange Katze", "buddy", "Selten", ["#2a1206", "#ffb36b"], IT.cat, S("#f08a3a"), S("#fff1e0", light=0.5), eye=(90, 170, 255, 255), base="cat-buddy")
     mk("axolotl", "Axolotl", "buddy", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
     mk("blue-axolotl", "Blauer Axolotl", "buddy", "Legendär", ["#06243d", "#7fb0ff"], IT.axolotl, S("#7f9cff"), S("#3a4fd0"), base="axolotl")
     mk("mini-qeeker", "Mini-qeeker", "buddy", "Legendär", ["#101012", "#ffffff"], IT.mini_qeeker, set_="qeeker")
@@ -404,7 +408,7 @@ def build_all(outdir):
         "qeeker": ["qeeker-crown", "qeeker-mech-wings", "qeeker-butterfly", "qeeker-top-hat", "qeeker-headphones", "qeeker-katana", "qeeker-jetpack", "qeeker-backpack",
                    "qeeker-visor", "qeeker-sword", "qeeker-drone", "mini-qeeker", "qeeker-logo-float"],
         "Himmel": ["angel-wings", "fairy-wings", "gold-halo", "royal-crown", "gold-rune-circle", "magic-wand", "gold-shades"],
-        "Inferno": ["demon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "mini-dragon", "blood-rune-circle",
+        "Inferno": ["demon-wings", "ember-dragon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "mini-dragon", "blood-rune-circle",
                     "magma-slime", "ember-sword-orbit"],
         "Froststurm": ["frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "frost-witch-hat", "arctic-tail", "frost-dragon-tail",
                        "frost-jetpack", "frost-sword", "frost-mini-dragon", "frost-rune-circle", "frost-crystals", "sword-orbit"],

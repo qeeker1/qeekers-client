@@ -315,74 +315,98 @@ def hammer_tex(head, handle, glow_c):
 BUDDY = (13.0, -2.0, -2.5)
 
 
-def eyes_face(base, eye=(20, 20, 26, 255), blush=None, shine=True, mouth=None, eye_y=0.42, gap=0.24, ew=2, eh=2, glow_eyes=False):
+def eyes_face(base, eye=(24, 22, 30, 255), blush=(255, 150, 170, 255), shine=True, mouth=None, eye_y=0.38, gap=0.22,
+              ew=2, eh=3, glow_eyes=False, muzzle=None, nose=None):
+    """Niedliches Gesicht: große Augen mit Glanzpunkt, Bäckchen, optional Schnauze/Nase."""
     def paint(pw, ph, s):
         t = Tex(pw, ph)
-        t.bevel(solid(t), base, outline=False, noise=0.12, grad=1)
+        t.bevel(solid(t), base, outline=False, noise=0.06, grad=1, rim=False, inner_shadow=False)
+        t.put(t.rect(0, ph - 1, pw, 1), base[2])
+        if muzzle is not None:
+            mw, mh = int(pw * 0.5), int(ph * 0.3)
+            t.put(t.rect((pw - mw) // 2, ph - mh - 1, mw, mh), muzzle)
+        ey = int(round(ph * eye_y))
         for sx in (-1, 1):
             cx = pw / 2 + sx * pw * gap
-            ex, ey = int(round(cx - ew / 2)), int(round(ph * eye_y))
+            ex = int(round(cx - ew / 2))
             t.put(t.rect(ex, ey, ew, eh), eye, glow=glow_eyes)
-            if shine: t.put(t.rect(ex, ey, 1, 1), WHITE, glow=glow_eyes)
-            if blush is not None: t.put(t.rect(int(cx - 1), ey + eh + 1, 2, 1), blush)
+            if shine: t.put(t.rect(ex + (ew - 1 if sx > 0 else 0), ey, 1, 1), WHITE, glow=glow_eyes)
+            if blush is not None:
+                bx = ex - 1 if sx < 0 else ex + ew - 1
+                t.put(t.rect(bx, ey + eh + 1, 2, 1), blush)
+        if nose is not None:
+            t.put(t.rect(pw // 2 - 1, ey + eh, 2, 1), nose)
         if mouth is not None:
-            my = int(round(ph * eye_y)) + eh + 1
-            t.put(t.rect(int(pw / 2) - 1, my, 2, 1), mouth)
+            my = ey + eh + 2
+            t.put(t.rect(pw // 2 - 2, my, 1, 1), mouth); t.put(t.rect(pw // 2 + 1, my, 1, 1), mouth)
+            t.put(t.rect(pw // 2 - 1, my + 1, 2, 1), mouth)
         return t
     return paint
 
 
-def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.55):
-    return m.group(BUDDY, rot=[0, -20, 0], scale=scale, bob={"amp": bob, "speed": speed}, osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
+def furry(sh):
+    return flat(sh, noise=0.12)
+
+
+def box6(front, other, top=None, bottom=None):
+    return {"f": front, "b": other, "l": other, "r": other, "t": top or other, "d": bottom or other}
+
+
+def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5):
+    return m.group(BUDDY, rot=[0, -22, 0], scale=scale, bob={"amp": bob, "speed": speed},
+                   osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
 
 
 def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
     root = buddy_root(m, 1.4, 1.1)
-    m.cube(root, (-2.0, -2.0, -3.0), (4.0, 3.6, 5.0), {"f": flat(body), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
-    head = m.group((0, 1.2, 1.8), parent=root, osc=[osc("x", 6, 1.1, 1.0)])
-    m.cube(head, (-2.2, 0, -1.2), (4.4, 3.6, 3.8), {"f": eyes_face(body, eye=eye, eye_y=0.3, gap=0.26, glow_eyes=True), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
-    m.cube(head, (-1.3, 0.2, 2.6), (2.6, 1.8, 1.8), {"f": eyes_face(belly, eye=(40, 20, 20, 255), eye_y=0.3, gap=0.25, ew=1, eh=1, shine=False), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
+    m.cube(root, (-1.8, -2.4, -3.2), (3.6, 3.4, 4.2), box6(furry(body), furry(body), bottom=flat(belly)))
+    m.cube(root, (-1.3, -2.45, -1.6), (2.6, 2.6, 2.6), {"f": flat(belly), "b": None, "l": None, "r": None, "t": None, "d": None})
+    head = m.group((0, 0.6, 0.6), parent=root, osc=[osc("x", 6, 1.1, 1.0)])
+    m.cube(head, (-2.6, 0, -2.2), (5.2, 4.6, 4.6), box6(eyes_face(body, eye=(24, 18, 20, 255), blush=(255, 120, 140, 255)), furry(body)))
+    m.cube(head, (-1.6, 0.3, 2.4), (3.2, 1.8, 1.4), box6(eyes_face(belly, eye=(60, 20, 20, 255), eye_y=0.2, gap=0.25, ew=1, eh=1, shine=False, blush=None), flat(body), bottom=flat(belly)))
     for sx in (1, -1):
-        m.cube(head, (sx * 1.3 - 0.4, 3.6, -0.8), (0.8, 1.6, 0.8), flat(shades("#f0e6d6")), rot=[-25, 0, 0])
-    # Flügel
-    wt = Tex(16, 14)
-    sk = wt.poly([(16, 1), (9, 0), (1, 2), (3, 8), (6, 6), (8, 11), (11, 8), (14, 13), (16, 9)])
-    wt.bevel(sk, wing_m, outline=True, grad=2)
-    for tp in [(3, 8), (8, 11), (14, 13)]:
-        wt.put(wt.line([(15, 1), tp], 1) & sk, wing_b[2])
-    wt.bevel(capsule_mask(wt, (16, 1.5), (1, 2), 2.2, 1.6, round_tip=0), wing_b, outline=True)
+        hg = m.group((sx * 1.5, 4.6, -1.2), parent=head, rot=[-30, 0, -sx * 12])
+        m.cube(hg, (-0.5, 0, -0.5), (1.0, 1.8, 1.0), flat(shades("#f0e6d6")))
+        m.cube(hg, (-0.3, 1.8, -0.3), (0.6, 1.0, 0.6), flat(shades("#d8ccb8")))
+    # Flügel mit Knochen
+    wt = Tex(18, 14)
+    sk = wt.poly([(18, 2), (10, 0), (1, 1), (3, 7), (6, 5.5), (8, 11), (11, 8), (14, 13.5), (18, 9)])
+    wt.put(sk, wing_m[4]); wt.put(sk & ~erode(erode(sk)), wing_m[5])
+    for tp in [(3, 7), (8, 11), (14, 13.5)]:
+        wt.put(wt.line([(17, 1), tp], 1) & sk, wing_b[2])
+    wt.put(wt.line([(17, 1), (1, 1)], 2), wing_b[3])
+    wt.put(sk & ~erode(sk), wing_b[1])
     for sx in (1, -1):
-        tt = wt if sx == 1 else Tex(16, 14)
+        tt = wt if sx == 1 else Tex(18, 14)
         if sx == -1: tt.c = wt.c[:, ::-1].copy()
-        g = m.group((sx * -1.6 if False else -sx * 1.4, 1.4, -0.6), parent=root, rot=[0, sx * 20, 0], osc=[osc("z", -sx * 35, 3.0)])
-        m.sprite(g, tt, ((-8 if sx == 1 else 0), 1.0, 0), 0.5, 0.4)
-    # Schwanz
-    par = root; prev = 3.0
-    for i, w in enumerate([1.8, 1.4, 1.0, 0.7]):
-        g = m.group((0, -0.4 if i == 0 else 0, -prev if i else -3.0), parent=par, rot=[10, 0, 0], osc=[osc("y", 14, 1.2, -0.6 * i)])
+        g = m.group((-sx * 1.2, 0.8, -1.2), parent=root, rot=[0, sx * 25, 0], osc=[osc("z", -sx * 30, 3.0)])
+        m.sprite(g, tt, ((-9 if sx == 1 else 0), 1.6, 0), 0.5, 0.4)
+    par = root; prev = 3.2
+    for i, w in enumerate([1.6, 1.3, 1.0, 0.7]):
+        g = m.group((0, -1.2 if i == 0 else 0, -prev), parent=par, rot=[8, 0, 0], osc=[osc("y", 16, 1.2, -0.6 * i)])
         m.cube(g, (-w / 2, -w / 2, -2.0), (w, w, 2.0), flat(body))
         par = g; prev = 2.0
+    m.cube(par, (-0.9, -0.2, -3.2), (1.8, 0.4, 1.4), flat(wing_m))
     return root
 
 
-def ghost(m, body, cheek, op=215):
+def ghost(m, body, cheek, op=220):
     root = buddy_root(m, 1.6, 0.9)
     def front(pw, ph, s):
-        t = eyes_face(body, blush=cheek, eye_y=0.3, gap=0.2, eh=3)(pw, ph, s)
+        t = eyes_face(body, blush=cheek, eye_y=0.3, gap=0.2, eh=4, mouth=(40, 30, 50, 255))(pw, ph, s)
         yy, xx = np.mgrid[0:ph, 0:pw]
-        cut = (yy >= ph - 2) & ((xx // 2) % 2 == 0)
-        t.c[cut] = CLEAR
+        t.c[(yy >= ph - 2) & ((xx // 2) % 2 == 0)] = CLEAR
         t.c[..., 3] = np.where(t.c[..., 3] > 0, op, 0)
         return t
     def side(pw, ph, s):
-        t = flat(body)(pw, ph, s)
+        t = flat(body, noise=0.05)(pw, ph, s)
         yy, xx = np.mgrid[0:ph, 0:pw]
         t.c[(yy >= ph - 2) & ((xx // 2) % 2 == 1)] = CLEAR
         t.c[..., 3] = np.where(t.c[..., 3] > 0, op, 0)
         return t
-    m.cube(root, (-2.8, -3.2, -2.8), (5.6, 6.4, 5.6), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None}, alpha=True)
+    m.cube(root, (-3.0, -3.4, -3.0), (6.0, 6.8, 6.0), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None}, alpha=True)
     for sx in (1, -1):
-        g = m.group((sx * 2.8, -0.8, 0), parent=root, osc=[osc("z", sx * 20, 1.8)])
+        g = m.group((sx * 3.0, -1.0, 0.5), parent=root, osc=[osc("z", sx * 22, 1.8)])
         m.cube(g, ((0 if sx > 0 else -1.4), -0.7, -0.7), (1.4, 1.4, 1.4), side, alpha=True)
     return root
 
@@ -391,34 +415,92 @@ def bee(m):
     root = buddy_root(m, 1.0, 1.6, osc_z=8)
     Y, B = shades("#ffc21a", light=0.5), shades("#2a2420")
     def stripes(pw, ph, s):
-        t = Tex(pw, ph); t.bevel(solid(t), Y, outline=False, noise=0.1, grad=1)
-        if s in "lrtd":
-            for k in range(2):
-                x0 = int(pw * (0.3 + k * 0.32))
-                t.put(t.rect(x0, 0, max(2, pw // 6), ph) if s in "td" else t.rect(x0, 0, max(2, pw // 6), ph), B[3])
+        t = Tex(pw, ph); t.bevel(solid(t), Y, outline=False, noise=0.08, grad=1, rim=False, inner_shadow=False)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        pos = xx if s in "lr" else yy
+        n = pw if s in "lr" else ph
+        band = ((pos * 3 // max(1, n)) == 1) | ((pos * 6 // max(1, n)) == 5)
+        if s == "r": band = band[:, ::-1]
+        t.c[band] = B[3]
         return t
-    face = eyes_face(Y, eye=(20, 20, 26, 255), eye_y=0.3, gap=0.22, eh=3, blush=(255, 140, 160, 255))
-    m.cube(root, (-2.4, -2.2, -3.4), (4.8, 4.4, 6.0), {"f": face, "b": flat(B), "l": stripes, "r": stripes, "t": stripes, "d": stripes})
-    m.cube(root, (-0.4, -0.6, -4.4), (0.8, 0.8, 1.0), flat(B))
+    face = eyes_face(Y, eye=(24, 20, 26, 255), eye_y=0.3, gap=0.22, eh=3, mouth=(60, 30, 20, 255))
+    m.cube(root, (-2.6, -2.4, -3.6), (5.2, 4.8, 6.4), {"f": face, "b": flat(B), "l": stripes, "r": stripes, "t": stripes, "d": stripes})
+    m.cube(root, (-0.4, -0.6, -4.6), (0.8, 0.8, 1.0), flat(B))
     for sx in (1, -1):
-        m.cube(root, (sx * 1.2 - 0.25, 2.2, 1.8), (0.5, 1.6, 0.5), flat(B), rot=[-25, 0, sx * 15])
-        wt = Tex(8, 10)
-        wm = wt.ellipse(4, 5, 4, 5)
-        wt.put(wm, (220, 240, 255, 150)); wt.put(wm & ~erode(wm), (255, 255, 255, 220))
-        g = m.group((sx * 0.8, 2.2, -0.6), parent=root, rot=[0, 0, -sx * 20], osc=[osc("z", -sx * 30, 12.0)])
-        m.sprite(g, wt, ((0 if sx > 0 else -4), 5, 0), 0.5, 0, edges=False)
+        m.cube(root, (sx * 1.2 - 0.25, 2.4, 2.0), (0.5, 1.8, 0.5), flat(B), rot=[-25, 0, sx * 15])
+        wt = Tex(10, 12)
+        wm = wt.ellipse(5, 6, 5, 6)
+        wt.put(wm, (225, 242, 255, 150)); wt.put(wm & ~erode(wm), (255, 255, 255, 230))
+        wt.put(wt.line([(5, 11), (5, 2)], 1) & wm, (200, 225, 245, 200))
+        g = m.group((sx * 0.9, 2.4, -0.8), parent=root, rot=[0, 0, -sx * 20], osc=[osc("z", -sx * 30, 12.0)])
+        m.sprite(g, wt, ((0 if sx > 0 else -5), 6, 0), 0.5, 0, edges=False)
     return root
 
 
 def slime(m, inner, outer):
     root = buddy_root(m, 1.8, 1.4, osc_z=3)
-    m.cube(root, (-1.6, -2.4, -1.6), (3.2, 3.2, 3.2), {"f": eyes_face(inner, eye=(16, 40, 16, 255), eye_y=0.2, gap=0.25, ew=1, eh=1, mouth=(16, 40, 16, 255)), "b": flat(inner), "l": flat(inner), "r": flat(inner), "t": flat(inner), "d": flat(inner)})
+    m.cube(root, (-1.8, -2.6, -1.8), (3.6, 3.6, 3.6), box6(eyes_face(inner, eye=(16, 40, 16, 255), eye_y=0.2, gap=0.24, ew=2, eh=2, mouth=(16, 40, 16, 255), blush=None), flat(inner)))
     def gel(pw, ph, s):
-        t = flat(outer, noise=0.05)(pw, ph, s)
-        t.c[..., 3] = 140
-        t.put(t.rect(1, 1, 2, 1), (255, 255, 255, 200))
+        t = flat(outer, noise=0.04)(pw, ph, s)
+        t.c[..., 3] = 150
+        t.put(t.rect(1, 1, 3, 1), (255, 255, 255, 210)); t.put(t.rect(1, 2, 1, 2), (255, 255, 255, 210))
         return t
-    m.cube(root, (-3.0, -3.4, -3.0), (6.0, 6.0, 6.0), gel, alpha=True)
+    m.cube(root, (-3.2, -3.6, -3.2), (6.4, 6.4, 6.4), gel, alpha=True)
+    return root
+
+
+def axolotl(m, body, gill):
+    root = buddy_root(m, 1.1, 1.0)
+    m.cube(root, (-1.8, -1.6, -3.6), (3.6, 2.6, 5.0), box6(flat(body), flat(body), bottom=flat(lighten(body, 0.2))))
+    m.cube(root, (-2.6, -1.8, 1.2), (5.2, 3.6, 3.6), box6(eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.3, ew=2, eh=2, mouth=shades("#c2407a")[2]), flat(body)))
+    for sx in (1, -1):
+        for j, (y, rz) in enumerate([(1.6, 40), (0.4, 8), (-0.8, -25)]):
+            g = m.group((sx * 2.6, y, 2.6), parent=root, rot=[0, 0, sx * rz], osc=[osc("z", sx * 10, 1.6, j)])
+            m.cube(g, ((0 if sx > 0 else -2.0), -0.35, -0.35), (2.0, 0.7, 0.7), flat(gill))
+            m.cube(g, ((1.4 if sx > 0 else -2.0), 0.35, -0.35), (0.6, 0.6, 0.7), flat(lighten(gill, 0.2)))
+        m.cube(root, (sx * 1.4 - 0.5, -2.4, 0.4), (1.0, 0.8, 1.0), flat(body))
+        m.cube(root, (sx * 1.4 - 0.5, -2.4, -3.0), (1.0, 0.8, 1.0), flat(body))
+    tl = m.group((0, -0.4, -3.6), parent=root, osc=[osc("y", 20, 1.2)])
+    m.cube(tl, (-0.3, -1.2, -3.4), (0.6, 2.6, 3.4), flat(body))
+    return root
+
+
+def fox(m, fur, light, dark):
+    root = buddy_root(m, 1.0, 1.0)
+    m.cube(root, (-1.8, -2.6, -3.4), (3.6, 3.0, 4.6), box6(furry(fur), furry(fur), bottom=flat(light)))
+    head = m.group((0, 0.2, 0.8), parent=root, osc=[osc("z", 6, 0.9)])
+    m.cube(head, (-2.6, -0.2, -2.0), (5.2, 4.2, 4.2), box6(eyes_face(fur, eye=(26, 20, 20, 255), muzzle=light[4], nose=dark[1], eye_y=0.32, gap=0.24), furry(fur)))
+    m.cube(head, (-1.2, 0.0, 2.2), (2.4, 1.4, 1.2), box6(flat(light), flat(light), top=flat(light)))
+    m.cube(head, (-0.4, 0.9, 3.3), (0.8, 0.6, 0.3), flat(dark))
+    for sx in (1, -1):
+        eg = m.group((sx * 1.6, 4.0, -0.4), parent=head, rot=[0, 0, -sx * 8], osc=[osc("z", sx * 6, 1.4, sx)])
+        m.cube(eg, (-0.8, 0, -0.4), (1.6, 1.8, 0.8), flat(fur))
+        m.cube(eg, (-0.4, 1.8, -0.3), (0.8, 0.8, 0.6), flat(dark))
+    for sx in (1, -1):
+        for zz in (0.4, -2.8):
+            m.cube(root, (sx * 1.1 - 0.5, -3.6, zz), (1.0, 1.0, 1.0), flat(dark))
+    tg = m.group((0, -1.4, -3.4), parent=root, rot=[-30, 0, 0], osc=[osc("y", 22, 1.1)])
+    m.cube(tg, (-1.1, -1.1, -3.4), (2.2, 2.2, 3.4), furry(fur))
+    m.cube(tg, (-0.9, -0.9, -4.8), (1.8, 1.8, 1.4), furry(light))
+    return root
+
+
+def cat(m, fur, light, eye=(110, 220, 90, 255)):
+    root = buddy_root(m, 0.9, 1.0)
+    m.cube(root, (-1.6, -2.6, -3.4), (3.2, 2.8, 4.6), box6(furry(fur), furry(fur), bottom=flat(light)))
+    head = m.group((0, 0.0, 0.8), parent=root, osc=[osc("z", 7, 0.8)])
+    m.cube(head, (-2.4, -0.2, -1.8), (4.8, 4.0, 3.8), box6(eyes_face(fur, eye=eye, glow_eyes=False, nose=(255, 140, 170, 255), muzzle=light[4], eye_y=0.3, gap=0.24), furry(fur)))
+    for sx in (1, -1):
+        eg = m.group((sx * 1.5, 3.8, 0.4), parent=head, osc=[osc("z", sx * 8, 1.6, sx * 1.5)])
+        m.cube(eg, (-0.7, 0, -0.4), (1.4, 1.4, 0.8), flat(fur))
+        m.cube(eg, (-0.4, 0.2, 0.41), (0.8, 0.8, 0.01), {"f": flat(shades("#ff9ec0")), "b": None, "l": None, "r": None, "t": None, "d": None})
+        for zz in (0.4, -2.8):
+            m.cube(root, (sx * 0.9 - 0.45, -3.6, zz), (0.9, 1.0, 0.9), flat(light))
+    par = m.group((0, -0.6, -3.4), parent=root, rot=[-50, 0, 0], osc=[osc("y", 18, 1.0)])
+    for i in range(3):
+        g = m.group((0, 0, -2.0 if i else 0), parent=par, rot=[14 if i else 0, 0, 0], osc=[osc("y", 10, 1.0, -0.6 * (i + 1))] if i else None)
+        m.cube(g, (-0.5, -0.5, -2.0), (1.0, 1.0, 2.0), flat(fur if i < 2 else light))
+        par = g
     return root
 
 
@@ -438,19 +520,6 @@ def drone(m, body, light, rotor):
         rot = m.group((0, 0.5, 0), parent=arm, spin=1440 * (1 if k % 2 else -1))
         m.cube(rot, (-1.8, 0, -0.3), (3.6, 0.2, 0.6), flat(rotor))
         m.cube(rot, (-0.3, 0, -1.8), (0.6, 0.2, 3.6), flat(rotor))
-    return root
-
-
-def axolotl(m, body, gill):
-    root = buddy_root(m, 1.1, 1.0)
-    m.cube(root, (-2.0, -1.4, -3.4), (4.0, 2.8, 5.6), flat(body))
-    m.cube(root, (-2.4, -1.6, 2.0), (4.8, 3.2, 3.2), {"f": eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.32, ew=1, eh=2, mouth=shades("#c2407a")[3]), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(body)})
-    for sx in (1, -1):
-        for j, (y, rz) in enumerate([(1.4, 35), (0.2, 5), (-1.0, -25)]):
-            g = m.group((sx * 2.4, y, 3.2), parent=root, rot=[0, 0, sx * rz], osc=[osc("z", sx * 8, 1.6, j)])
-            m.cube(g, ((0 if sx > 0 else -1.8), -0.3, -0.3), (1.8, 0.6, 0.6), flat(gill))
-    tl = m.group((0, 0, -3.4), parent=root, osc=[osc("y", 18, 1.2)])
-    m.cube(tl, (-0.3, -1.2, -3.0), (0.6, 2.4, 3.0), flat(body))
     return root
 
 

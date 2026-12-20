@@ -428,7 +428,7 @@
    "key": "cosmetic:demon-wings",
    "type": "cosmetic",
    "id": "demon-wings",
-   "name": "Dämonenflügel",
+   "name": "Drachenflügel",
    "category": "Inferno",
    "rarity": "Legendär",
    "price": 800,
@@ -470,6 +470,194 @@
    "exclusive": false,
    "slot": "wings",
    "base": "cosmetic:demon-wings"
+  },
+  {
+   "key": "cosmetic:ember-dragon-wings",
+   "type": "cosmetic",
+   "id": "ember-dragon-wings",
+   "name": "Glutdrache",
+   "category": "Inferno",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:demon-wings"
+  },
+  {
+   "key": "cosmetic:monarch-wings",
+   "type": "cosmetic",
+   "id": "monarch-wings",
+   "name": "Monarchfalter",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:azure-wings",
+   "type": "cosmetic",
+   "id": "azure-wings",
+   "name": "Azurfalter",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:monarch-wings"
+  },
+  {
+   "key": "cosmetic:qeeker-butterfly",
+   "type": "cosmetic",
+   "id": "qeeker-butterfly",
+   "name": "qeeker Falter",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:monarch-wings"
+  },
+  {
+   "key": "cosmetic:sakura-wings",
+   "type": "cosmetic",
+   "id": "sakura-wings",
+   "name": "Sakura-Falter",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:monarch-wings"
+  },
+  {
+   "key": "cosmetic:mech-wings",
+   "type": "cosmetic",
+   "id": "mech-wings",
+   "name": "Mech-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:red-mech-wings",
+   "type": "cosmetic",
+   "id": "red-mech-wings",
+   "name": "Rote Mech-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:mech-wings"
+  },
+  {
+   "key": "cosmetic:gold-mech-wings",
+   "type": "cosmetic",
+   "id": "gold-mech-wings",
+   "name": "Gold-Mech-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:mech-wings"
+  },
+  {
+   "key": "cosmetic:qeeker-mech-wings",
+   "type": "cosmetic",
+   "id": "qeeker-mech-wings",
+   "name": "qeeker Mech",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:mech-wings"
+  },
+  {
+   "key": "cosmetic:crystal-wings",
+   "type": "cosmetic",
+   "id": "crystal-wings",
+   "name": "Kristallflügel",
+   "category": "Void",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:ice-crystal-wings",
+   "type": "cosmetic",
+   "id": "ice-crystal-wings",
+   "name": "Eiskristall-Flügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:crystal-wings"
+  },
+  {
+   "key": "cosmetic:emerald-crystal-wings",
+   "type": "cosmetic",
+   "id": "emerald-crystal-wings",
+   "name": "Smaragd-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:crystal-wings"
+  },
+  {
+   "key": "cosmetic:ruby-crystal-wings",
+   "type": "cosmetic",
+   "id": "ruby-crystal-wings",
+   "name": "Rubin-Flügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:crystal-wings"
+  },
+  {
+   "key": "cosmetic:fairy-wings",
+   "type": "cosmetic",
+   "id": "fairy-wings",
+   "name": "Feenflügel",
+   "category": "Himmel",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings"
+  },
+  {
+   "key": "cosmetic:rose-fairy-wings",
+   "type": "cosmetic",
+   "id": "rose-fairy-wings",
+   "name": "Rosenfee",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:fairy-wings"
+  },
+  {
+   "key": "cosmetic:emerald-fairy-wings",
+   "type": "cosmetic",
+   "id": "emerald-fairy-wings",
+   "name": "Waldfee",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:fairy-wings"
   },
   {
    "key": "cosmetic:royal-crown",
@@ -1127,6 +1315,52 @@
    "base": "cosmetic:qeeker-drone"
   },
   {
+   "key": "cosmetic:fox-buddy",
+   "type": "cosmetic",
+   "id": "fox-buddy",
+   "name": "Mini-Fuchs",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:arctic-fox-buddy",
+   "type": "cosmetic",
+   "id": "arctic-fox-buddy",
+   "name": "Mini-Polarfuchs",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "buddy",
+   "base": "cosmetic:fox-buddy"
+  },
+  {
+   "key": "cosmetic:cat-buddy",
+   "type": "cosmetic",
+   "id": "cat-buddy",
+   "name": "Katze",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "buddy"
+  },
+  {
+   "key": "cosmetic:orange-cat-buddy",
+   "type": "cosmetic",
+   "id": "orange-cat-buddy",
+   "name": "Orange Katze",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "buddy",
+   "base": "cosmetic:cat-buddy"
+  },
+  {
    "key": "cosmetic:axolotl",
    "type": "cosmetic",
    "id": "axolotl",
@@ -1603,6 +1837,8 @@
    "name": "qeeker Set",
    "set": "qeeker",
    "items": [
+    "cosmetic:qeeker-butterfly",
+    "cosmetic:qeeker-mech-wings",
     "cosmetic:qeeker-crown",
     "cosmetic:qeeker-top-hat",
     "cosmetic:qeeker-headphones",
@@ -1617,8 +1853,8 @@
     "cosmetic:aura-sparkle",
     "cosmetic:aura-stars"
    ],
-   "fullPrice": 8450,
-   "price": 6350
+   "fullPrice": 9700,
+   "price": 7300
   },
   {
    "id": "set-himmel",
@@ -1626,14 +1862,15 @@
    "set": "Himmel",
    "items": [
     "cosmetic:angel-wings",
+    "cosmetic:fairy-wings",
     "cosmetic:royal-crown",
     "cosmetic:gold-halo",
     "cosmetic:gold-shades",
     "cosmetic:magic-wand",
     "cosmetic:gold-rune-circle"
    ],
-   "fullPrice": 4100,
-   "price": 3100
+   "fullPrice": 4550,
+   "price": 3400
   },
   {
    "id": "set-inferno",
@@ -1642,6 +1879,7 @@
    "items": [
     "cosmetic:phoenix-wings",
     "cosmetic:demon-wings",
+    "cosmetic:ember-dragon-wings",
     "cosmetic:devil-horns",
     "cosmetic:dragon-tail",
     "cosmetic:ember-sword",
@@ -1650,8 +1888,8 @@
     "cosmetic:blood-rune-circle",
     "cosmetic:ember-sword-orbit"
    ],
-   "fullPrice": 6500,
-   "price": 4900
+   "fullPrice": 7300,
+   "price": 5500
   },
   {
    "id": "set-froststurm",
@@ -1660,6 +1898,7 @@
    "items": [
     "cosmetic:frost-angel-wings",
     "cosmetic:frost-dragon-wings",
+    "cosmetic:ice-crystal-wings",
     "cosmetic:frost-witch-hat",
     "cosmetic:frost-halo",
     "cosmetic:arctic-tail",
@@ -1672,8 +1911,8 @@
     "cosmetic:sword-orbit",
     "cosmetic:aura-butterflies"
    ],
-   "fullPrice": 9350,
-   "price": 7000
+   "fullPrice": 10150,
+   "price": 7600
   },
   {
    "id": "set-void",
@@ -1682,6 +1921,7 @@
    "items": [
     "cosmetic:fallen-wings",
     "cosmetic:void-dragon-wings",
+    "cosmetic:crystal-wings",
     "cosmetic:void-crown",
     "cosmetic:void-halo",
     "cosmetic:void-horns",
@@ -1692,8 +1932,8 @@
     "cosmetic:void-crystals",
     "cosmetic:aura-portal"
    ],
-   "fullPrice": 7200,
-   "price": 5400
+   "fullPrice": 8000,
+   "price": 6000
   }
  ]
 }

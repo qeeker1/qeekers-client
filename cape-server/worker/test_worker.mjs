@@ -39,8 +39,8 @@ r = await call('POST', '/shop/daily', { headers: A }); ok(r.s === 400, 'double d
 r = await call('PUT', '/capes/preset/qeeker', { headers: A }); ok(r.s === 402, 'paid preset locked: ' + r.s);
 r = await call('PUT', '/capes/preset/logo-white', { headers: A }); ok(r.s === 200, 'free preset ok: ' + JSON.stringify(r.b));
 r = await call('GET', '/capes/0123456789abcdef0123456789abcdef.png'); ok(r.s === 302 && r.h.get('Location').endsWith('/logo-white.png'), 'preset redirect ' + r.h.get('Location'));
-r = await call('POST', '/shop/buy', { headers: { ...A, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'cosmetic:beanie' }) }); ok(r.s === 200 || r.s === 402, 'buy beanie: ' + r.s + ' ' + JSON.stringify(r.b).slice(0, 80));
-r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 402, 'locked cosmetic rejected');
+r = await call('POST', '/shop/buy', { headers: { ...A, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'cosmetic:cat-ears' }) }); ok(r.s === 200 || r.s === 402, 'buy cat-ears: ' + r.s + ' ' + JSON.stringify(r.b).slice(0, 80));
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['angel-wings'] }) }); ok(r.s === 402, 'locked cosmetic rejected');
 r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'bad' }, body: '{}' }); ok(r.s === 403, 'admin bad key');
 r = await call('GET', '/admin/me', { headers: A }); ok(r.b.admin === false, 'normal player is not admin');
 r = await call('POST', '/admin/grant', { headers: A, body: JSON.stringify({ name: 'tester', coins: 999 }) }); ok(r.s === 403, 'normal player cannot grant');
@@ -54,9 +54,9 @@ r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ nam
 r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', bundles: ['set-void'] }) }); ok(r.b.owned.some((k) => k.includes('void')), 'admin gifts a whole set');
 r = await call('GET', '/admin/log', { headers: AD }); ok(Array.isArray(r.b) && r.b.length === 4 && r.b[0].by === 'qeeker', 'admin log written: ' + r.b.length);
 r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'adm' }, body: JSON.stringify({ uuid: '0123456789abcdef0123456789abcdef', coins: 5000 }) }); ok(r.s === 200, 'admin grant: ' + r.b.coins);
-r = await call('POST', '/shop/buy', { headers: A, body: JSON.stringify({ bundle: 'set-phoenix' }) }); ok(r.s === 200, 'bundle phoenix: ' + JSON.stringify(r.b).slice(0, 100));
-r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 200, 'equip owned cosmetic');
-r = await call('GET', '/cosmetics/0123456789abcdef0123456789abcdef.json'); ok(r.s === 200 && r.b.equipped[0] === 'phoenix-wings', 'get cosmetics');
+r = await call('POST', '/shop/buy', { headers: A, body: JSON.stringify({ bundle: 'set-himmel' }) }); ok(r.s === 200, 'bundle himmel: ' + JSON.stringify(r.b).slice(0, 100));
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['angel-wings'] }) }); ok(r.s === 200, 'equip owned cosmetic');
+r = await call('GET', '/cosmetics/0123456789abcdef0123456789abcdef.json'); ok(r.s === 200 && r.b.equipped[0] === 'angel-wings', 'get cosmetics');
 // cape upload
 const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'ascii'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
 r = await call('PUT', '/capes', { headers: A, body: png(64, 33) }); ok(r.s === 400, 'bad cape size rejected');

@@ -135,26 +135,55 @@ def top_hat(m, cloth, band, accent=None):
     return root
 
 
+def _hex(c):
+    return "#%02x%02x%02x" % tuple(c[:3])
+
+
 def ears(m, fur, inner, tip=None, h=5.5, w=4.2, fox=False):
-    root = m.group((0, 7.8, 0))
-    pw, ph = int(w * m.density), int(h * m.density)
+    """Große Tierohren: weiche Form, Fell-Rand mit Büscheln, Innenohr mit Verlauf und Flaum."""
+    root = m.group((0, 7.6, 0))
+    D = 4                                   # feinere Textur als das Modell
+    W = w * (1.25 if not fox else 1.2)
+    H = h * (1.12 if not fox else 1.38)
+    pw, ph = int(W * D), int(H * D)
     t = Tex(pw, ph)
-    outer = t.poly([(0, ph), (pw * 0.15 if not fox else 0, ph * 0.45), (pw * 0.62, 0), (pw, ph)])
-    t.bevel(outer, fur, outline=True, grad=2)
-    inn = t.poly([(pw * 0.25, ph - 1), (pw * 0.35, ph * 0.5), (pw * 0.6, ph * 0.25), (pw * 0.8, ph - 1)])
-    t.bevel(inn & erode(outer), inner, outline=False)
+    yy, xx = np.mgrid[0:ph, 0:pw].astype(float)
+    v = yy / (ph - 1)                       # 0 oben .. 1 unten
+    cx = pw * (0.56 if not fox else 0.52)   # Spitze leicht nach außen
+    # Halbbreite wächst nach unten mit Bauch (konvexe Seiten)
+    half = (pw / 2) * (v ** (0.62 if not fox else 0.78)) * (1 + 0.10 * np.sin(v * np.pi))
+    centre = cx + (pw / 2 - cx) * v
+    outer = (np.abs(xx + 0.5 - centre) <= half + 0.3) & (yy >= 1)
+    # Fell-Büschel am Rand
+    rs = np.random.RandomState(7)
+    tuft = dilate(outer) & ~outer & (rs.rand(ph, pw) < 0.35) & (v > 0.25) & (v < 0.92)
+    outer = outer | tuft
+    t.bevel(outer, fur, outline=True, grad=2, noise=0.12, seed=3)
+    # Fell-Strähnen (hellere Striche) außen
+    strand = outer & erode(outer) & (((xx + yy * 0.5).astype(int) % 5) == 0) & (rs.rand(ph, pw) < 0.55)
+    t.put(strand, fur[5])
+    # Innenohr: kleinere, nach unten versetzte Kopie
+    ih = half * 0.58
+    inn = (np.abs(xx + 0.5 - centre) <= ih) & (v > (0.2 if not fox else 0.3)) & (v < 0.97)
+    inn &= erode(erode(outer))
+    t.bevel(inn, inner, outline="soft", grad=2, light=(1, -1))
+    deep = (np.abs(xx + 0.5 - centre) <= ih * 0.45) & (v > 0.45) & inn
+    t.put(deep, inner[2])
+    # Flaum unten im Innenohr
+    fluff = inn & (v > 0.72) & (rs.rand(ph, pw) < 0.45)
+    t.put(fluff, (inner[6] if fox else mix(inner[6], (255, 255, 255, 255), 0.5)))
     if tip is not None:
-        yy = np.arange(ph)[:, None] * np.ones((1, pw))
-        tm = outer & (yy < ph * 0.32)
-        t.bevel(tm, tip, outline=False)
-        t.put(tm & ~erode(outer), tip[1])
+        tm = outer & (v < 0.36 - 0.05 * np.sin(xx * 1.3))
+        t.bevel(tm, tip, outline=False, noise=0.15, seed=5)
+        t.put(tm & ~erode(outer), tip[0])
     for side in (1, -1):
         tt = t if side == 1 else Tex(pw, ph)
         if side == -1: tt.c = t.c[:, ::-1].copy(); tt.e = t.e[:, ::-1].copy()
-        g = m.group((side * 2.6, 0, 0.5), parent=root, rot=[-8, 0, side * 12],
-                    osc=[osc("z", side * 7, 1.1, 0 if side == 1 else 2.3, shape="noise"), osc("x", 5, 0.7, 1 + side, shape="noise", move=1.5)],
-                    moveRot=[16, 0, -side * 6])
-        m.sprite(g, tt, (-w / 2, h, 0), 1 / m.density, 0.9)
+        g = m.group((side * 2.5, 0, 0.3), parent=root, rot=[-10, 0, -side * 10],
+                    osc=[osc("z", side * 6, 1.1, 0 if side == 1 else 2.3, shape="noise"),
+                         osc("x", 5, 0.7, 1 + side, shape="noise", move=1.5)],
+                    moveRot=[16, 0, side * 5])
+        m.sprite(g, tt, (-W / 2, H, 0), 1 / D, 0.8)
     return root
 
 
@@ -194,14 +223,27 @@ def halo(m, ring, y=11.5, r=4.4, spin=40):
                    osc=[osc("x", 7, 0.35, 0, shape="noise"), osc("z", 6, 0.3, 1.9, shape="noise")], moveRot=[-10, 0, 0])
     rot_g = m.group((0, 0, 0), parent=root, spin=spin * 0.7)
     flat_g = m.group((0, 0, 0), parent=rot_g, rot=[90, 0, 0])
-    n = int(r * 2 * m.density) + 2
+    D = 5
+    n = int(r * 2 * D) + 2
     t = Tex(n, n)
-    o = t.ellipse(n / 2, n / 2, n / 2 - 0.2, n / 2 - 0.2)
-    i = t.ellipse(n / 2, n / 2, n / 2 - 2.6, n / 2 - 2.6)
+    o = t.ellipse(n / 2, n / 2, n / 2 - 0.3, n / 2 - 0.3)
+    i = t.ellipse(n / 2, n / 2, n / 2 - 1.15 * D, n / 2 - 1.15 * D)
     ringm = o & ~i
-    t.bevel(ringm, ring, outline=False, glow=True, light=(-1, -1))
-    t.put(ringm & ~erode(ringm), ring[-2], glow=True)
-    m.sprite(flat_g, t, (-n / 2 / m.density, n / 2 / m.density, 0), 1 / m.density, 0.8)
+    yy, xx = np.mgrid[0:n, 0:n]
+    ang = np.arctan2(yy - n / 2, xx - n / 2)
+    rad = np.hypot(yy - n / 2 + 0.5, xx - n / 2 + 0.5)
+    rmid = (n / 2 - 0.3 + n / 2 - 1.15 * D) / 2
+    k = len(ring)
+    # runder Querschnitt: Mitte hell, Ränder dunkler, Licht von oben links
+    idx = np.clip(np.round(k // 2 + 1.6 - np.abs(rad - rmid) * 0.9 - 0.8 * np.sin(ang + 0.8)), 1, k - 1).astype(int)
+    pal = np.array(ring, np.uint8)
+    t.c[ringm] = pal[idx[ringm]]
+    t.put(ringm & ~erode(ringm), ring[len(ring) // 2])
+    hl = ringm & (np.abs(rad - rmid) < 0.8) & (np.cos(ang + 2.3) > 0.55)
+    t.put(hl, ring[-1], glow=True)
+    t.put(ringm & (np.abs(rad - rmid) < 0.6) & (np.cos(ang * 5) > 0.985), WHITE, glow=True)
+    t.e[ringm & (idx >= k - 2)] = True
+    m.sprite(flat_g, t, (-n / 2 / D, n / 2 / D, 0), 1 / D, 0.9)
     return root
 
 
@@ -251,15 +293,28 @@ def santa(m, red, fur):
 
 
 def horns(m, horn, tipc, glow=True):
-    root = m.group((0, 7.0, 0))
+    """Geschwungene Hörner aus vielen Gliedern: dunkel an der Basis, leuchtend an der Spitze, nach hinten-oben gebogen."""
+    root = m.group((0, 7.7, 0), pulse=1.6)
+    n = 8
     for side in (1, -1):
-        h0 = m.group((side * 2.6, 0.5, 1.2), parent=root, rot=[-10, 0, -side * 10])
-        segs = [(2.0, 2.4), (1.6, 2.2), (1.2, 2.0), (0.8, 1.8)]
-        par = h0; prev = 0
-        for i, (w, ln) in enumerate(segs):
-            g = m.group((0, prev, 0), parent=par, rot=[-22, 0, side * 10])
-            m.cube(g, (-w / 2, 0, -w / 2), (w, ln, w), flat(horn if i < 2 else tipc, noise=0.1, seed=i, glow=glow and i >= 2))
-            par = g; prev = ln
+        base = m.group((side * 2.3, 0, 0.9), parent=root, rot=[-6, 0, -side * 30])
+        m.cube(base, (-1.45, -0.35, -1.45), (2.9, 0.6, 2.9), face_flat(shades(_hex(horn[1])), noise=0.1, seed=2))
+        par, prev = base, 0.2
+        for i in range(n):
+            k = i / (n - 1)
+            wd = 2.4 * (1 - k) + 0.5 * k
+            ln = 1.25 - 0.06 * i
+            col = mix(horn[2], tipc[4], k ** 1.5)
+            sh = shades(_hex(col))
+            rx = [-2, -4, -7, -10, -12, -12, -8, 0][i]
+            rz = side * [1, 2, 3, 5, 6, 6, 5, 3][i]
+            g = m.group((0, prev, 0), parent=par, rot=[rx, 0, rz])
+            m.cube(g, (-wd / 2, 0, -wd / 2), (wd, ln + 0.12, wd),
+                   face_flat(sh, noise=0.08, seed=i, glow=glow and i >= n - 2, grad=1))
+            if 0 < i < n - 2 and i % 2 == 1:   # Rillen
+                rw = wd + 0.18
+                m.cube(g, (-rw / 2, 0.05, -rw / 2), (rw, 0.28, rw), face_flat(shades(_hex(mix(col, (0, 0, 0, 255), 0.35))), noise=0, border=False))
+            par, prev = g, ln
     return root
 
 

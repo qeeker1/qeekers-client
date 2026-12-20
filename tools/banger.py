@@ -581,7 +581,7 @@ def build_all(outdir):
     au("aura-pink-butterflies", "Rosa Schmetterlinge", "Legendär", ["#3a0f24", "#ff9ec8"], "butterfly", [S("#ff9ec8", light=0.6)], n=6, spin=55, sparkle=(255, 210, 230, 255), tumble=False, base="aura-ice-butterflies")
     au("aura-abyss-pearls", "Abgrund-Perlen", "Legendär", ["#06143d", "#46a4ff"], "cube", [S("#1f3f9c", light=0.6)], n=5, spin=35, sparkle=(120, 240, 255, 255), size=0.7)
     au("aura-void-pearls", "Void-Perlen", "Legendär", ["#0d0418", "#a05cff"], "cube", [S("#5a1fb0", light=0.6)], n=5, spin=35, sparkle=(230, 150, 255, 255), size=0.7, base="aura-abyss-pearls", set_="Void")
-    au("aura-twins", "Polarlicht-Zwillinge", "Legendär", ["#062a2a", "#7effc8"], "orb", [S("#7effc8"), S("#c99bff")], n=2, r=(7, 8), ys=(-8, -2), spin=90, sparkle=(200, 255, 230, 255), tumble=False)
+    au("aura-twins", "Polarlicht-Zwillinge", "Legendär", ["#062a2a", "#7effc8"], "orb", [S("#7effc8"), S("#c99bff")], n=2, r=(9, 10), ys=(-10, -2), spin=110, sparkle=(200, 255, 230, 255), tumble=False)
     au("aura-binary-stars", "Doppelsterne", "Legendär", ["#2a2410", "#ffd228"], "star", [WR.obj_star((255, 210, 40, 255)), WR.obj_star((120, 200, 255, 255))], n=4, spin=70, sparkle=(255, 240, 160, 255), tumble=False, set_="Himmel")
     au("aura-blaze-rods", "Lohenruten", "Legendär", ["#2a1205", "#ffb02e"], "rod", [S("#ffb02e", light=0.6)], n=6, r=(8, 10), ys=(-18, -4), spin=30, sparkle=(255, 200, 120, 255), tumble=False, set_="Inferno")
     au("aura-blue-chip", "Blue Chip", "Legendär", ["#06243d", "#46a4ff"], "chip", [S("#2a74ff")], n=6, spin=40, sparkle=(200, 230, 255, 255))

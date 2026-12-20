@@ -2,7 +2,7 @@
 Knochen: head (x -4..4, y 0..8, z -4..4), body (x -4..4, y 0..-12, z -2..2), armL/armR + legL/legR (x -2..2, y 0..-12, z -2..2)."""
 import math
 import numpy as np
-from qtex import Tex, Model, shades, rgb, mix, erode, dilate, face_flat, nb
+from qtex import Tex, Model, shades, rgb, mix, erode, dilate, face_flat, face_tex, nb
 from wingart import capsule_mask, lerp
 
 WHITE = (255, 255, 255, 255)
@@ -341,55 +341,229 @@ def spr(rows, pal):
     return t
 
 
+def _pal(col):
+    """Aus einer Farbe: Umriss, dunkel, Grund, hell, weiß."""
+    col = tuple(col[:3]) + (255,)
+    return {"O": mix(col, (10, 8, 14, 255), 0.62), "D": mix(col, (10, 8, 14, 255), 0.28), "B": col,
+            "L": mix(col, WHITE, 0.45), "W": WHITE}
+
+
+def _tpl(rows, pal, glow=True, outline_glow=False):
+    p = {k: (v, glow if k != "O" else outline_glow) for k, v in pal.items()}
+    return spr(rows, p)
+
+
 def obj_snowflake(col):
-    return spr(["..X.X..", "X..X..X", ".X.X.X.", "XXXOXXX", ".X.X.X.", "X..X..X", "..X.X.."], {"X": (col, True), "O": (WHITE, True)})
+    pal = {"O": (110, 170, 230, 255), "D": (150, 205, 245, 255), "B": (200, 235, 255, 255), "L": (235, 250, 255, 255), "W": WHITE}
+    return _tpl([".....W.....",
+                 "..W..L..W..",
+                 "...L.B.L...",
+                 "....LBL....",
+                 ".L..BBB..L.",
+                 "WLBBBWBBBLW",
+                 ".L..BBB..L.",
+                 "....LBL....",
+                 "...L.B.L...",
+                 "..W..L..W..",
+                 ".....W....."], pal, glow=True, outline_glow=True)
 
 
 def obj_heart(col):
-    return spr([".XX.XX.", "XWXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."], {"X": (col, True), "W": (WHITE, True)})
+    return _tpl([".OOO.OOO.",
+                 "OLLBOBBBO",
+                 "OLWBBBBDO",
+                 "OBBBBBBDO",
+                 ".OBBBBDO.",
+                 "..OBBDO..",
+                 "...ODO...",
+                 "....O...."], _pal(col))
 
 
 def obj_star(col):
-    return spr(["...X...", "...X...", "..XXX..", "XXXWXXX", "..XXX..", "...X...", "...X..."], {"X": (col, True), "W": (WHITE, True)})
+    return _tpl(["....O....",
+                 "...OLO...",
+                 "...OLO...",
+                 "OOOLWBOOO",
+                 "OLLWWBBDO",
+                 ".OBBBBDO.",
+                 ".OBBOBDO.",
+                 "OBDO.ODBO",
+                 "OOO...OOO"], _pal(col))
 
 
 def obj_note(col):
-    return spr(["...XXX", "...X.X", "...X.X", "...X..", ".XXX..", "XXXX..", ".XX..."], {"X": (col, True)})
+    return _tpl(["...OOOO",
+                 "...OBLO",
+                 "...OBOO",
+                 "...OB..",
+                 "...OB..",
+                 ".OOOB..",
+                 "OLLBBO.",
+                 "OLBBDO.",
+                 ".OOOO.."], _pal(col))
 
 
 def obj_bolt(col):
-    return spr(["...XX", "..XX.", ".XXX.", "XXXX.", "..XX.", ".XX..", ".X...", "X...."], {"X": (col, True)})
+    return _tpl(["...OOOO",
+                 "..OLBO.",
+                 "..OLO..",
+                 ".OLBO..",
+                 "OLWBOOO",
+                 "OOOBBDO",
+                 "..OBDO.",
+                 "..OBO..",
+                 ".OBO...",
+                 ".OO...."], _pal(col))
 
 
 def obj_leaf(a, b):
-    return spr(["....XX", "..XXYX", ".XXYXX", "XXYXX.", "XYXX..", "Y....."], {"X": (a, False), "Y": (b, False)})
+    pa = _pal(a)
+    pal = {"O": (pa["O"], False), "A": (tuple(a[:3]) + (255,), False), "L": (pa["L"], False), "Y": (tuple(b[:3]) + (255,), False)}
+    return spr(["......OOO",
+                "....OOLAO",
+                "..OOLAYAO",
+                ".OLAAYAAO",
+                "OLAAYAAO.",
+                "OAAYAAO..",
+                "OAYOOO...",
+                "Y........"], pal)
 
 
 def obj_petal(a, b):
-    return spr([".XX.", "XYYX", "XYYX", ".XX.", "..X."], {"X": (a, False), "Y": (b, False)})
+    pa = _pal(a)
+    pal = {"O": (pa["O"], False), "A": (tuple(a[:3]) + (255,), False), "Y": (pa["D"], False), "W": ((255, 240, 150, 255), True),
+           "L": (tuple(b[:3]) + (255,), False)}
+    return spr(["..O.O..",
+                ".OLOLO.",
+                "OALYLAO",
+                ".OYWYO.",
+                "OALYLAO",
+                ".OAOAO.",
+                "..O.O.."], pal)
 
 
 def obj_gem(a, b):
-    return spr(["..X..", ".XYX.", "XYYYX", ".XYX.", "..X.."], {"X": (a, True), "Y": (b, True)})
+    pa = _pal(a)
+    pal = {"O": (pa["O"], False), "D": (pa["D"], True), "B": (tuple(a[:3]) + (255,), True), "L": (tuple(b[:3]) + (255,), True), "W": (WHITE, True)}
+    return spr([".OOOOOO.",
+                "OLWLBBDO",
+                "OOOOOOOO",
+                "OLBBBBDO",
+                ".OLBBDO.",
+                "..OLDO..",
+                "...OO..."], pal)
 
 
 def obj_bill(a, b):
-    return spr(["XXXXXXXXX", "XYYYXYYYX", "XYXYYYXYX", "XYYYXYYYX", "XXXXXXXXX"], {"X": (a, False), "Y": (b, False)})
+    pa = _pal(a)
+    pal = {"O": (pa["O"], False), "A": (tuple(a[:3]) + (255,), False), "Y": (tuple(b[:3]) + (255,), False), "W": (pa["L"], False)}
+    return spr(["OOOOOOOOOOOOO",
+                "OAAAAAAAAAAAO",
+                "OAYYAAOAAYYAO",
+                "OAYAAOWOAAYAO",
+                "OAYYAAOAAYYAO",
+                "OAAAAAAAAAAAO",
+                "OOOOOOOOOOOOO"], pal)
 
 
 def obj_rune(col):
-    return spr(["XXX.X", "X...X", "XXXXX", "X...X", "X.XXX"], {"X": (col, True)})
+    pa = _pal(col)
+    pal = {"O": (pa["D"], True), "B": (pa["L"], True), "W": (WHITE, True)}
+    return spr(["OOOOOOO",
+                "OBBBOBO",
+                "OBOOOBO",
+                "OBBWBBO",
+                "OBOOOBO",
+                "OBOBBBO",
+                "OOOOOOO"], pal)
+
+
+def obj_sparkle(col):
+    pa = _pal(col)
+    pal = {"B": (pa["L"], True), "W": (WHITE, True), "D": (tuple(col[:3]) + (255,), True)}
+    return spr(["..D..", "..B..", "DBWBD", "..B..", "..D.."], pal)
+
+
+def obj_pearl(col):
+    """Runde Perle mit Glanzpunkt."""
+    return _tpl(["..OOOO..",
+                 ".OLLBBO.",
+                 "OLWLBBDO",
+                 "OLLBBBDO",
+                 "OBBBBDDO",
+                 "OBBBDDDO",
+                 ".ODDDDO.",
+                 "..OOOO.."], _pal(col))
+
+
+def obj_chip(col):
+    pa = _pal(col)
+    pal = {"O": (pa["O"], False), "B": (pa["B"], False), "D": (pa["D"], False), "W": (WHITE, False), "L": (pa["L"], False)}
+    return spr(["...OOOO...",
+                "..OWBBWO..",
+                ".OBBDDBBO.",
+                "OWBDLLDBWO",
+                "OBDLWLLDBO",
+                "OBDLLLLDBO",
+                "OWBDLLDBWO",
+                ".OBBDDBBO.",
+                "..OWBBWO..",
+                "...OOOO..."], pal)
+
+
+def obj_orb(col):
+    return _tpl(["...OOO...",
+                 ".OOLLLOO.",
+                 ".OLWWLBO.",
+                 "OLWWLBBDO",
+                 "OLLLBBBDO",
+                 "OBBBBBDDO",
+                 ".OBBBDDO.",
+                 ".OODDDOO.",
+                 "...OOO..."], _pal(col))
+
+
+def obj_rod(col):
+    pa = _pal(col)
+    pal = {"O": (pa["O"], True), "B": (pa["B"], True), "L": (pa["L"], True), "W": (WHITE, True), "D": (pa["D"], True)}
+    return spr(["OOO",
+                "OWO",
+                "LBD",
+                "OOO",
+                "LBD",
+                "LWD",
+                "OOO",
+                "LBD",
+                "LBD",
+                "OOO",
+                "LWD",
+                "LBD",
+                "OOO"], pal)
+
+
+def obj_wing(col, edge):
+    pa = _pal(col)
+    pal = {"O": (tuple(edge[:3]) + (255,), True), "B": (tuple(col[:3]) + (255,), True), "L": (pa["L"], True), "W": (WHITE, True), "D": (pa["D"], True)}
+    return spr(["OOOO...",
+                "OLWBOO.",
+                "OLBBBBO",
+                "OBBDBBO",
+                ".OBBDO.",
+                ".OBBO..",
+                "OBBDO..",
+                "OBDO...",
+                ".OO...."], pal)
 
 
 def butterfly_pair(m, parent, col, edge, speed=5.5, phase=0.0):
     """Echter Flügelschlag: schneller Abschlag, langsamer Aufschlag."""
-    w = spr(["XXX.", "XYYX", "XYYX", ".XX.", "XX.."], {"X": (edge, True), "Y": (col, True)})
-    m.cube(parent, (-0.15, -0.9, -0.15), (0.3, 1.8, 0.3), flat([edge] * 7))
+    w = obj_wing(col, edge)
+    m.cube(parent, (-0.2, -1.8, -0.2), (0.4, 3.0, 0.4), flat([tuple(edge[:3]) + (255,)] * 7))
     for sx in (1, -1):
         tt = w if sx == 1 else Tex(w.w, w.h)
         if sx == -1: tt.c = w.c[:, ::-1].copy(); tt.e = w.e[:, ::-1].copy()
         g = m.group((0, 0, 0), parent=parent, rot=[0, sx * -20, 0], osc=[osc("y", sx * 55, speed, phase, shape="flap")])
-        m.sprite(g, tt, ((-2.0 if sx == 1 else 0), 1.25, 0), 0.5, 0, edges=False)
+        m.sprite(g, tt, ((-w.w * 0.5 if sx == 1 else 0), 2.0, 0), 0.5, 0, edges=False)
 
 
 FALLING = ("flake", "leaf", "petal", "bill")   # rieseln von oben herab
@@ -402,34 +576,52 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
     root = m.group((0, 0, 0))
     field = m.group((0, 0, 0), parent=root, spin=spin * 0.18 if kind in FALLING + RISING else 0)
 
+    # größer, näher am Körper, vom Kopf bis zu den Knien verteilt, nicht zu viele
+    if r[1] > 10: r = (7.5, 10.0)
+    if tuple(ys) == (-20, 2): ys = (-17, 5)
+    firefly = kind == "cube" and size < 0.4
+    if not firefly: n = min(n, 8)
+
+    def cross(g, t, px, planes=2, thick=0.0):
+        for j in range(planes):
+            g2 = m.group((0, 0, 0), parent=g, rot=[0, 180 / planes * j, 0])
+            m.sprite(g2, t, (-t.w * px / 2, t.h * px / 2, 0), px, thick, edges=thick > 0)
+
     def content(g1, k, c):
-        if kind == "cube":
-            s = 1.6 * size / 0.6
-            m.cube(g1, (-s / 2, -s / 2, -s / 2), (s, s, s), flat(c, glow=True, noise=0.1, seed=k))
+        if firefly:
+            col = c[3]
+            m.cube(g1, (-0.35, -0.35, -0.35), (0.7, 0.7, 0.7), flat([col] * 7, glow=True))
+            m.cube(g1, (-0.8, -0.8, -0.8), (1.6, 1.6, 1.6), {s_: (lambda pw, ph, s__, col=col: _glowface(pw, ph, col)) for s_ in "fblrtd"}, alpha=True)
+        elif kind == "cube":
+            cross(g1, obj_pearl(c[3]), 0.42, planes=3)
         elif kind == "rod":
-            m.cube(g1, (-0.5, -3.0, -0.5), (1.0, 6.0, 1.0), flat(c, glow=True, noise=0.2, seed=k))
+            rt = obj_rod(c[4])
+            m.cube(g1, (-0.6, -3.6, -0.6), (1.2, 7.2, 1.2), {s_: (face_tex(rt) if s_ in "fblr" else flat(c, glow=True)) for s_ in "fblrtd"})
         elif kind == "chip":
-            def chip(pw, ph, s, c=c):
-                t = Tex(pw, ph); t.c[:] = c[4]
-                yy, xx = np.mgrid[0:ph, 0:pw]
-                if s in "td":
-                    t.c[((xx + yy) % 3 == 0)] = WHITE
-                    t.c[1:-1, 1:-1][erode(np.ones((ph - 2, pw - 2), bool))] = c[3]
-                else:
-                    t.c[(xx % 3 == 0)] = WHITE
-                return t
-            m.cube(g1, (-1.6, -0.3, -1.6), (3.2, 0.6, 3.2), chip)
+            g2 = m.group((0, 0, 0), parent=g1)
+            t = obj_chip(c[3])
+            m.sprite(g2, t, (-t.w * 0.2, t.h * 0.2, 0), 0.4, 0.7)
         elif kind == "butterfly":
-            butterfly_pair(m, g1, c[4], c[2], speed=rng.uniform(4.5, 6.5), phase=rng.uniform(0, 6))
+            butterfly_pair(m, g1, c[4], c[1], speed=rng.uniform(4.5, 6.5), phase=rng.uniform(0, 6))
         elif kind == "orb":
-            m.cube(g1, (-0.9, -0.9, -0.9), (1.8, 1.8, 1.8), flat([mix(x, WHITE, 0.4) for x in c], glow=True))
-            m.cube(g1, (-1.4, -1.4, -1.4), (2.8, 2.8, 2.8), {s: (lambda pw, ph, s_, c=c: _halo(pw, ph, c)) for s in "fblrtd"}, alpha=True)
+            # leuchtender Kern + weicher Schein + Schweif aus kleiner werdenden Kugeln
+            def core(pw, ph, s_, c=c):
+                t = Tex(pw, ph); t.c[:] = c[4]; t.e[:] = True
+                t.c[1:-1, 1:-1] = c[6]
+                t.c[2:-2, 2:-2] = (255, 255, 255, 255)
+                return t
+            m.cube(g1, (-1.5, -1.5, -1.5), (3.0, 3.0, 3.0), core)
+            m.cube(g1, (-2.4, -2.4, -2.4), (4.8, 4.8, 4.8), {s_: (lambda pw, ph, s__, c=c: _halo(pw, ph, c)) for s_ in "fblrtd"}, alpha=True)
+            for j, (dz, sz) in enumerate([(3.0, 2.0), (5.2, 1.5), (7.0, 1.0), (8.4, 0.6)]):
+                m.cube(g1, (-sz / 2, -sz / 2, dz - sz / 2), (sz, sz, sz), flat([c[min(6, 5 - j // 2)]] * 7, glow=True, noise=0))
         else:
             t = c
-            sz = size * (0.55 if kind == "flake" else 1.0)
-            for j in range(2 if kind in ("flake", "gem", "star") else 1):
-                g2 = m.group((0, 0, 0), parent=g1, rot=[0, 90 * j, 0])
-                m.sprite(g2, t, (-t.w * sz / 2, t.h * sz / 2, 0), sz, 0.35 if kind not in ("flake",) else 0)
+            px = {"flake": 0.5, "bill": 0.42, "petal": 0.55, "leaf": 0.55, "rune": 0.6}.get(kind, 0.55)
+            if kind in ("flake", "gem", "star"):
+                cross(g1, t, px, planes=2)
+            else:
+                g2 = m.group((0, 0, 0), parent=g1)
+                m.sprite(g2, t, (-t.w * px / 2, t.h * px / 2, 0), px, 0.4)
 
     for k in range(n):
         c = cols[k % len(cols)]
@@ -483,20 +675,27 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
         g1 = m.group((0, 0, 0), parent=gr, osc=selfmove, spin=selfspin * float(rng.choice([-1, 1])), pulse=pulse)
         if kind == "butterfly":
             # Körper schaut in Flugrichtung und neigt sich in die Kurve
-            g1b = m.group((0, 0, 0), parent=g1, rot=[0, 0, -12 * direction], scale=1.6)
+            g1b = m.group((0, 0, 0), parent=g1, rot=[0, 0, -12 * direction], scale=1.35)
             content(g1b, k, c)
         else:
             content(g1, k, c)
     if sparkle is not None:
-        # Funken steigen langsam auf und funkeln (nicht zu viele, damit es clean bleibt)
-        for k in range(8):
-            g0 = m.group((0, rng.uniform(-24, -2), 0), parent=root, rot=[0, rng.uniform(0, 360), 0], spin=spin * rng.uniform(0.15, 0.4))
-            gf = m.group((rng.uniform(6, 12), 0, 0), parent=g0, fall={"dist": 10.0, "speed": round(float(-rng.uniform(0.8, 1.6)), 2),
-                                                                      "phase": round(float(rng.uniform(0, 1)), 3)},
-                         pulse=rng.uniform(3, 6))
-            s = float(rng.choice([0.45, 0.6]))
-            m.cube(gf, (-s / 2, -s / 2, -s / 2), (s, s, s), flat([sparkle] * 7, glow=True, noise=0))
+        # wenige, schöne Funkel-Sterne, die langsam aufsteigen und blinken
+        st = obj_sparkle(tuple(sparkle[:3]) + (255,))
+        for k in range(6):
+            g0 = m.group((0, rng.uniform(-20, 2), 0), parent=root, rot=[0, rng.uniform(0, 360), 0], spin=spin * rng.uniform(0.15, 0.4))
+            gf = m.group((rng.uniform(6, 10), 0, 0), parent=g0, fall={"dist": 10.0, "speed": round(float(-rng.uniform(0.8, 1.4)), 2),
+                                                                     "phase": round(float(rng.uniform(0, 1)), 3)},
+                         pulse=rng.uniform(3, 6), spin=float(rng.choice([-90, 90])))
+            cross(gf, st, 0.36, planes=2)
     return root
+
+
+def _glowface(pw, ph, col):
+    t = Tex(pw, ph); t.c[:] = (*col[:3], 60); t.e[:] = True
+    yy, xx = np.mgrid[0:ph, 0:pw]
+    t.c[((xx - pw / 2 + .5) ** 2 + (yy - ph / 2 + .5) ** 2) > (pw / 2) ** 2] = CLEAR
+    return t
 
 
 def _halo(pw, ph, c):

@@ -558,11 +558,12 @@ window.QViewer = (function () {
       if (onlyHead) view = { rot: -0.55, y: -9, zoom: 1.0, x: 0 };
       if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -1, zoom: 0.6, x: 0 };
       if (has('pet') && slots.length === 1) view = { rot: -0.75, y: -7, zoom: 0.95, x: 0 };
-      if (has('wings', 'back')) view = { rot: Math.PI * 0.86, y: -4, zoom: 0.6, x: 0 };
+      if (has('wings')) view = { rot: Math.PI * 0.9, y: -2, zoom: 0.5, x: 0 };
+      else if (has('back')) view = { rot: Math.PI * 0.8, y: -3, zoom: 0.62, x: 0 };
       if (has('shield')) view = { rot: -1.15, y: 0, zoom: 0.9, x: 0 };
       if (has('hand') && slots.length === 1) view = { rot: 1.05, y: 0, zoom: 0.85, x: 0 };
-      if (has('shoes') && slots.length === 1) view = { rot: -0.5, y: 9, zoom: 1.25, x: 0 };
-      if (has('buddy') && slots.length === 1) view = { rot: -1.05, y: 4, zoom: 0.56, x: 0 };
+      if (has('shoes') && slots.length === 1) view = { rot: -0.5, y: 6, zoom: 1.05, x: 0 };
+      if (has('buddy') && slots.length === 1) view = { rot: -0.95, y: 4, zoom: 0.6, x: -4 };
       v.playerObject.rotation.y = entry.rot ?? view.rot;
       v.playerObject.position.y = entry.y ?? view.y;
       v.playerObject.position.x = entry.x ?? view.x;

@@ -3,7 +3,7 @@
 //
 // Einstellungen im Cloudflare-Dashboard (Worker -> Settings):
 //   KV-Namespace-Binding:  QK              (Speicher für Coins, Capes, Cosmetics)
-//   Variable:              PRESET_BASE     (z. B. https://qeekers-capes.pages.dev – dort liegen die Shop-Capes)
+//   Variable:              PRESET_BASE     (z. B. https://qeekers-capes.qeekers.workers.dev – dort liegen die Shop-Capes)
 //   Secret:                TEBEX_SECRET    (Webhook-Secret aus Tebex)
 //   Variable (optional):   ADMIN_UUIDS     (weitere Admin-Accounts, kommagetrennt)
 //   Secret (optional):     ADMIN_KEY       (Notfall-Schlüssel für /admin/*)

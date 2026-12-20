@@ -398,5 +398,20 @@ def main():
     print(f"{len(manifest)} Capes (alle animiert) -> {OUT}  größte Datei: {big // 1024} KB")
 
 
+
+
+def shrink(folder):
+    """Capes auf 128 Farben verkleinern (ca. 4x kleiner, sieht gleich aus) – lädt im Launcher viel schneller."""
+    try:
+        import imagequant
+    except ImportError:
+        print("Hinweis: pip install imagequant für kleinere Capes"); return
+    for f in os.listdir(folder):
+        if f.endswith(".png"):
+            im = Image.open(os.path.join(folder, f)).convert("RGBA")
+            imagequant.quantize_pil_image(im, dithering_level=0.6, max_colors=128, min_quality=0, max_quality=90).save(os.path.join(folder, f), optimize=True)
+
+
 if __name__ == "__main__":
     main()
+    shrink(OUT)

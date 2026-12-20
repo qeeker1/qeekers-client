@@ -449,6 +449,22 @@ handle('cosmetics:defs', () => {
   defsCache = defs;
   return defs;
 });
+// Vorab erzeugte Kartenbilder (tools/make_cards.py): sofort da, kein Zeichnen im Launcher
+let cardsCache = null;
+handle('cards:get', () => {
+  if (cardsCache) return cardsCache;
+  const out = { cosmetic: {}, emote: {}, set: {} };
+  for (const kind of Object.keys(out)) {
+    const dir = path.join(RES, 'cards', kind);
+    try {
+      for (const f of fs.readdirSync(dir)) {
+        if (f.endsWith('.webp')) out[kind][f.slice(0, -5)] = 'data:image/webp;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64');
+      }
+    } catch { /* noch keine Bilder */ }
+  }
+  cardsCache = out;
+  return out;
+});
 handle('emotes:defs', () => readJson(path.join(RES, 'emotes.json'), { emotes: [] }).emotes);
 
 // Emote-Rad für die Mod: <Spielordner>/config/qeekers-emotes.json

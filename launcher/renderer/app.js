@@ -252,6 +252,8 @@ async function afterLogin() {
   const news = presets.find((p) => p.id === 'qeeker') || presets[0];
   if (news) drawCape($('news-cape'), news.image);
   S.emotes = await call('emotes:defs').catch(() => []);
+  const cards = await call('cards:get').catch(() => null);
+  if (cards) { Object.assign(S.shots, cards.cosmetic); Object.assign(S.emoteShots, cards.emote); Object.assign(S.setShots, cards.set); }
   S.shop = await call('shop:catalog').catch(() => null);
   await refreshMe();
   S.admin = await call('admin:me').catch(() => false);
@@ -827,9 +829,8 @@ function observeShots(root = document) {
 let shotScan = 0;
 new MutationObserver(() => { cancelAnimationFrame(shotScan); shotScan = requestAnimationFrame(() => observeShots()); })
   .observe(document.body, { childList: true, subtree: true });
-function makeSnapshots(force) {
-  if (force) { S.shots = {}; S.setShots = {}; S.emoteShots = {}; shotQueue.length = 0; }
-  observeShots();
+function makeSnapshots() {
+  observeShots();   // Kartenbilder sind vorab erzeugt; gezeichnet wird nur, was fehlt
 }
 
 // ---------- Emotes: Vorschau + Emote-Rad (8 Plätze, Taste B im Spiel) ----------

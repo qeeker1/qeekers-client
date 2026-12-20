@@ -78,6 +78,18 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
                 applyGroup(matrices, groups, gi, t); // inkl. Eltern-Gelenke (z.B. Handflügel am Oberflügel)
                 float glowK = g.pulse() == 0 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * g.pulse() * 2);
+                if (def.tex() != null && !g.cubes().isEmpty()) {
+                    Identifier tex = new Identifier("qeekers", "textures/cosmetics/" + def.tex() + ".png");
+                    VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(tex));
+                    for (CosmeticDefs.Cube c : g.cubes()) cube(matrices, vc, c, def.texW(), def.texH(), light, 1f);
+                    if (def.emissive()) {
+                        // Leuchtende Pixel: zweiter Durchgang wie Spinnenaugen (immer hell)
+                        Identifier etex = new Identifier("qeekers", "textures/cosmetics/" + def.tex() + "_e.png");
+                        VertexConsumer ev = vertexConsumers.getBuffer(RenderLayer.getEyes(etex));
+                        for (CosmeticDefs.Cube c : g.cubes()) cube(matrices, ev, c, def.texW(), def.texH(), LightmapTextureManager.MAX_LIGHT_COORDINATE, glowK);
+                    }
+                    solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));
+                }
                 for (CosmeticDefs.Part p : g.parts()) {
                     VertexConsumer vc = p.a() < 1f ? vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)) : solid;
                     box(matrices, vc, p, p.glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, p.glow() ? glowK : 1f);
@@ -115,6 +127,45 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rot[0]));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rot[1]));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot[2]));
+        if (g.scale() != 1f) matrices.scale(g.scale(), g.scale(), g.scale());
+    }
+
+    // Ecken je Seite (von außen gesehen: oben links, oben rechts, unten rechts, unten links) + Normale – wie viewer.js
+    private static final float[][][] FACE = {
+        {{0, 1, 1}, {1, 1, 1}, {1, 0, 1}, {0, 0, 1}, {0, 0, 1}},     // f
+        {{1, 1, 0}, {0, 1, 0}, {0, 0, 0}, {1, 0, 0}, {0, 0, -1}},    // b
+        {{1, 1, 1}, {1, 1, 0}, {1, 0, 0}, {1, 0, 1}, {1, 0, 0}},     // l
+        {{0, 1, 0}, {0, 1, 1}, {0, 0, 1}, {0, 0, 0}, {-1, 0, 0}},    // r
+        {{0, 1, 0}, {1, 1, 0}, {1, 1, 1}, {0, 1, 1}, {0, 1, 0}},     // t
+        {{0, 0, 1}, {1, 0, 1}, {1, 0, 0}, {0, 0, 0}, {0, -1, 0}},    // d
+    };
+
+    /** Texturierter Würfel (Koordinaten im Launcher-Raum, Drehung um die eigene Mitte). */
+    private static void cube(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Cube c, int tw, int th, int light, float k) {
+        matrices.push();
+        float cx = c.x() + c.w() / 2, cy = c.y() + c.h() / 2, cz = c.z() + c.d() / 2;
+        matrices.translate(cx, cy, cz);
+        if (c.rx() != 0) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(c.rx()));
+        if (c.ry() != 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(c.ry()));
+        if (c.rz() != 0) matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(c.rz()));
+        Matrix4f m = matrices.peek().getPositionMatrix();
+        Matrix3f n = matrices.peek().getNormalMatrix();
+        float[] size = {c.w(), c.h(), c.d()};
+        for (int s = 0; s < 6; s++) {
+            float[] uv = c.faces()[s];
+            if (uv == null) continue;
+            float u0 = uv[0] / tw, u1 = (uv[0] + uv[2]) / tw, v0 = uv[1] / th, v1 = (uv[1] + uv[3]) / th;
+            float[][] f = FACE[s];
+            float[][] tc = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
+            // gegen den Uhrzeigersinn wie im Launcher: TL, BL, BR, TR
+            int[] order = {0, 3, 2, 1};
+            for (int oi : order) {
+                float x = (f[oi][0] - 0.5f) * size[0], y = (f[oi][1] - 0.5f) * size[1], z = (f[oi][2] - 0.5f) * size[2];
+                vc.vertex(m, x, y, z).color(k, k, k, 1f).texture(tc[oi][0], tc[oi][1])
+                  .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n, f[4][0], f[4][1], f[4][2]).next();
+            }
+        }
+        matrices.pop();
     }
 
     private static void box(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Part p, int light, float k) {

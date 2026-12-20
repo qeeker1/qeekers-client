@@ -1,0 +1,548 @@
+"""Rücken, Gesicht, Hand, Begleiter, Effekte (Textur-Modelle)."""
+import json, math, os
+import numpy as np
+from qtex import Tex, Model, shades, rgb, mix, erode, dilate, face_flat, nb
+from wingart import capsule_mask, lerp, bez
+
+WHITE = (255, 255, 255, 255)
+CLEAR = (0, 0, 0, 0)
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def osc(axis, amp, speed, phase=0):
+    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+
+
+def flat(sh, **kw):
+    return face_flat(sh, **kw)
+
+
+def lighten(sh, k):
+    return [mix(c, WHITE, k) for c in sh]
+
+
+def solid(t):
+    return np.ones((t.h, t.w), bool)
+
+
+def from_ascii(rows, pal):
+    h, w = len(rows), max(len(r) for r in rows)
+    t = Tex(w, h)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in pal:
+                col = pal[ch]
+                glow = False
+                if isinstance(col, tuple) and len(col) == 2 and isinstance(col[1], bool):
+                    col, glow = col
+                t.c[y, x] = col if len(col) == 4 else tuple(col) + (255,)
+                t.e[y, x] = glow
+    return t
+
+
+def logo_tex(n, ring=WHITE, bolt=(255, 210, 40, 255), glow=True):
+    grid = json.load(open(os.path.join(HERE, "logo_grid40.json")))
+    t = Tex(n, n)
+    for y in range(n):
+        for x in range(n):
+            votes = {}
+            for yy in range(int(y * 40 / n), int((y + 1) * 40 / n)):
+                for xx in range(int(x * 40 / n), int((x + 1) * 40 / n)):
+                    ch = grid[yy][xx]
+                    if ch != ".": votes[ch] = votes.get(ch, 0) + 1
+            if votes:
+                ch, cnt = max(votes.items(), key=lambda kv: kv[1])
+                if cnt > (40 / n) ** 2 * 0.3:
+                    t.c[y, x] = ring if ch == "#" else bolt
+                    t.e[y, x] = glow and ch != "#"
+    return t
+
+
+# =====================================================================
+# Rücken
+# =====================================================================
+def tail(m, fur, tip, segs=7, glow_tip=False, fluffy=True):
+    root = m.group((0, -10.8, -1.8), rot=[-40, 0, 0], osc=[osc("y", 10, 1.1)])
+    par = root; prev = 0
+    sizes = [(2.4, 2.2), (3.4, 3.0), (4.4, 3.4), (4.8, 3.4), (4.4, 3.2), (3.4, 2.8), (2.2, 2.2)][:segs]
+    for i, (w, ln) in enumerate(sizes):
+        g = m.group((0, 0, -prev * 0.85), parent=par, rot=[(10 + i * 4) if i else 0, 0, 0],
+                    osc=[osc("y", 6 + i * 1.5, 1.1, -0.5 * (i + 1))] if i else None)
+        col = tip if i >= len(sizes) - 2 else fur
+        m.cube(g, (-w / 2, -w / 2, -ln), (w, w, ln), flat(col, noise=0.35 if fluffy else 0.12, seed=i, glow=glow_tip and col is tip))
+        par = g; prev = ln
+    return root
+
+
+def dragon_tail(m, scale, spike, tipc, glow=True):
+    root = m.group((0, -10.8, -2.0), rot=[-28, 0, 0], osc=[osc("y", 12, 1.0)])
+    par = root; prev = 0
+    sizes = [(3.4, 3.2), (3.0, 3.2), (2.6, 3.2), (2.2, 3.0), (1.8, 3.0), (1.4, 2.8), (1.0, 2.6)]
+    for i, (w, ln) in enumerate(sizes):
+        g = m.group((0, 0, -prev), parent=par, rot=[7 if i else 0, 0, 0], osc=[osc("y", 6 + i * 1.5, 1.0, -0.6 * (i + 1))] if i else None)
+        m.cube(g, (-w / 2, -w / 2, -ln), (w, w, ln), flat(scale, noise=0.2, seed=i))
+        m.cube(g, (-0.3, w / 2 - 0.2, -ln * 0.7), (0.6, 0.9 + w * 0.25, ln * 0.4), flat(spike, glow=glow), rot=[-25, 0, 0])
+        par = g; prev = ln
+    tipg = m.group((0, 0, -prev), parent=par)
+    t = Tex(12, 12)
+    sp = t.poly([(6, 0), (12, 6), (6, 12), (0, 6)]) & ~t.poly([(6, 9), (9, 12), (3, 12)])
+    t.bevel(sp, tipc, outline=True, glow=glow)
+    g2 = m.group((0, 0, -2.4), parent=tipg, rot=[90, 0, 0])
+    m.sprite(g2, t, (-3, 3, 0), 0.5, 0.6)
+    return root
+
+
+def katana_tex(blade, sheath, wrap, guard):
+    rows = []
+    L = 44
+    t = Tex(8, L)
+    # Griff
+    t.bevel(t.rect(3, 0, 3, 10), wrap, outline=True)
+    for y in range(1, 10, 2): t.put(t.rect(3, y, 3, 1), wrap[5])
+    t.bevel(t.rect(1, 10, 7, 2), guard, outline=True)
+    # Scheide
+    sh = t.poly([(3, 12), (6, 12), (6, L - 3), (4.5, L), (3, L - 3)])
+    t.bevel(sh, sheath, outline=True, grad=2)
+    for y in (16, 26, 36): t.put(t.rect(3, y, 3, 1), guard[4])
+    return t
+
+
+def katana_back(m, *cols):
+    g = m.group((0, -5.5, -2.6), rot=[0, 0, 40])
+    t = katana_tex(*cols)
+    m.sprite(g, t, (-2, 12, 0), 0.55, 0.8)
+    return g
+
+
+def flame_tex(core, mid, outer, w=10, h=14):
+    t = Tex(w, h)
+    o = t.poly([(w / 2, 0), (w * 0.85, h * 0.45), (w - 0.5, h * 0.75), (w / 2, h), (0.5, h * 0.75), (w * 0.15, h * 0.45)])
+    t.put(o, outer, glow=True)
+    mm = t.poly([(w / 2, h * 0.2), (w * 0.75, h * 0.55), (w * 0.72, h * 0.85), (w / 2, h - 1), (w * 0.28, h * 0.85), (w * 0.25, h * 0.55)])
+    t.put(mm, mid, glow=True)
+    c = t.ellipse(w / 2, h * 0.72, w * 0.16, h * 0.18)
+    t.put(c, core, glow=True)
+    return t
+
+
+def jetpack(m, metal, stripe, flame):
+    root = m.group((0, -2.0, -2.0))
+    def tank(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(solid(t), metal, outline=False, noise=0.08, grad=2, base=3 if s in "fb" else 2)
+        t.bevel(t.rect(0, ph // 2 - 1, pw, 3), stripe, outline=False)
+        t.put(t.rect(0, 1, pw, 1), metal[-1])
+        return t
+    for x in (-3.8, 0.6):
+        m.cube(root, (x, -8.5, -4.6), (3.2, 9.0, 3.2), {s: tank for s in "fblrtd"})
+        m.cube(root, (x + 0.5, -10.0, -4.1), (2.2, 1.5, 2.2), flat(shades("#3a3d46")))
+    m.cube(root, (-1.0, -7.0, -3.0), (2.0, 6.0, 1.2), flat(stripe))
+    for x in (-2.2, 2.2):
+        fg = m.group((x, -10.2, -3.0), parent=root, osc=[osc("x", 6, 7.0), osc("z", 4, 5.0, 1.0)], pulse=8.0)
+        ft = flame_tex(*flame)
+        ft.c = ft.c[::-1].copy(); ft.e = ft.e[::-1].copy()
+        for k in range(2):
+            g = m.group((0, 0, 0), parent=fg, rot=[0, 90 * k, 0])
+            m.sprite(g, ft, (-2.5, 0, 0), 0.5, 0, edges=False)
+    return root
+
+
+def backpack(m, body, accent):
+    root = m.group((0, -3.0, -2.0))
+    def back(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(solid(t), body, outline=False, noise=0.12, grad=1)
+        lg = logo_tex(min(pw, ph) - 4)
+        x0, y0 = (pw - lg.w) // 2, (ph - lg.h) // 2 + 1
+        a = lg.alpha()
+        t.c[y0:y0 + lg.h, x0:x0 + lg.w][a] = lg.c[a]
+        t.e[y0:y0 + lg.h, x0:x0 + lg.w][a] = lg.e[a]
+        t.put(t.rect(0, 0, pw, 2), accent[4])
+        return t
+    m.cube(root, (-3.4, -7.5, -5.4), (6.8, 7.6, 3.4), {"b": back, "f": flat(body), "l": flat(body), "r": flat(body), "t": flat(accent), "d": flat(body)})
+    m.cube(root, (-2.6, -7.3, -5.9), (5.2, 1.6, 0.5), flat(shades("#2a2a30"), noise=0.1))
+    for x in (-3.0, 2.0):
+        m.cube(root, (x, -6.5, -2.2), (1.0, 7.0, 0.4), flat(shades("#2a2a30")))
+    return root
+
+
+# =====================================================================
+# Gesicht
+# =====================================================================
+def shades_face(m, frame, lens, shine=WHITE, gold=False):
+    g = m.group((0, 0, 0))
+    rows = [
+        "LLLLLLLLLLLLLLLL",
+        "L.ssBBBLLsBBBB.L",
+        "..sBBBBLLsBBBB..",
+        "..BBBBB..BBBBB..",
+        "...BBB....BBB...",
+    ]
+    t = from_ascii(rows, {"L": frame, "B": lens, "s": shine})
+    t2 = Tex(t.w * 2, t.h * 2)
+    t2.c = np.repeat(np.repeat(t.c, 2, 0), 2, 1); t2.e = np.repeat(np.repeat(t.e, 2, 0), 2, 1)
+    m.sprite(g, t, (-4.0, 5.6, 4.45), 0.5, 0.5)
+    for side in (1, -1):
+        m.cube(g, ((3.95 if side > 0 else -4.45), 5.0, 0.6), (0.5, 0.6, 3.9), flat(shades("#%02x%02x%02x" % frame[:3])))
+    return g
+
+
+def visor(m, body, light):
+    g = m.group((0, 0, 0), pulse=2.4)
+    def front(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(solid(t), body, outline=True)
+        band = t.rect(2, 1, pw - 4, ph - 2)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        t.c[band] = light[3]
+        t.e[band] = True
+        sc = band & (xx % 4 == 0)
+        t.c[sc] = light[5]
+        t.put(t.rect(2, 1, pw - 4, 1), light[6], glow=True)
+        return t
+    def side(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(solid(t), body, outline=True)
+        t.put(t.rect(1, ph // 2, pw - 2, 1), light[4], glow=True)
+        return t
+    m.cube(g, (-4.6, 3.6, -4.6), (9.2, 2.6, 9.2), {"f": front, "l": side, "r": side, "b": side, "t": None, "d": None})
+    return g
+
+
+def gentleman(m):
+    g = m.group((0, 0, 0))
+    must = from_ascii([
+        "..MMMM....MMMM..",
+        ".MMMMMM..MMMMMM.",
+        "MMM..MMMMMM..MMM",
+        "MM............MM",
+    ], {"M": (58, 36, 24, 255)})
+    m.sprite(g, must, (-4.0, 2.4, 4.4), 0.5, 0.5)
+    mono = Tex(9, 9)
+    ring = mono.ellipse(4.5, 4.5, 4.3, 4.3) & ~mono.ellipse(4.5, 4.5, 3.1, 3.1)
+    mono.bevel(ring, shades("#f0c14b", light=0.6), outline=False)
+    glass = mono.ellipse(4.5, 4.5, 3.1, 3.1)
+    mono.put(glass, (200, 230, 255, 110))
+    mono.put(mono.rect(3, 2, 1, 2) & glass, (255, 255, 255, 200))
+    m.sprite(g, mono, (-3.4, 5.9, 4.45), 0.5, 0.4)
+    chain = m.group((-1.4, 3.6, 4.5), parent=g, rot=[0, 0, -15])
+    m.cube(chain, (-0.15, -3.0, -0.1), (0.3, 3.0, 0.2), flat(shades("#f0c14b")))
+    return g
+
+
+def ninja_mask(m, cloth, trim):
+    g = m.group((0, 0, 0))
+    def f(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(solid(t), cloth, outline=False, noise=0.15, grad=1)
+        t.put(t.rect(0, 0, pw, 1), trim[4]); return t
+    m.cube(g, (-4.4, -0.2, -4.4), (8.8, 3.6, 8.8), {"f": f, "l": f, "r": f, "b": f, "t": None, "d": flat(cloth)})
+    knot = m.group((0, 2.0, -4.6), parent=g, osc=[osc("x", 10, 1.4)])
+    for side in (1, -1):
+        m.cube(knot, (side * 0.4 - 0.4, -3.5, -0.6), (0.8, 3.5, 0.3), flat(trim), rot=[0, 0, side * 14])
+    return g
+
+
+def clown_nose(m):
+    g = m.group((0, 2.6, 4.2), bob={"amp": 0.15, "speed": 2.0})
+    m.cube(g, (-1.0, 0, 0), (2.0, 2.0, 1.6), flat(shades("#ff2b3a", light=0.5), noise=0.05))
+    return g
+
+
+# =====================================================================
+# Hand (rechter Arm: x -2..2, y 0..-12, Hand bei y -10..-12, vorne z+)
+# =====================================================================
+def held(m, tex, px=0.5, grip=3, tilt=50, bone="armR"):
+    """Bild wird wie ein Minecraft-Item gehalten: Seitenansicht, Spitze nach vorne oben."""
+    g = m.group((0, -10.6, 0.4), bone=bone, rot=[tilt, 0, 0])
+    g2 = m.group((0, 0, 0), parent=g, rot=[0, 90, 0])
+    m.sprite(g2, tex, (-tex.w * px / 2, (tex.h - grip) * px, 0), px, 0.7)
+    return g
+
+
+def sword_tex(blade, edge, guard, grip, pommel, L=26, glow=False, wide=3):
+    t = Tex(9, L)
+    cx = 4
+    bl = t.poly([(cx - wide / 2 - 0.5, 7), (cx + wide / 2 + 0.5, 7), (cx + wide / 2 + 0.5, L - 4), (cx, L - 0.5), (cx - wide / 2 - 0.5, L - 4)])
+    t.bevel(bl, blade, outline=True, glow=glow, grad=0)
+    t.put(t.line([(cx, 8), (cx, L - 3)], 1) & erode(bl), edge[-1], glow=glow)
+    t.bevel(t.rect(0, 5, 9, 2), guard, outline=True)
+    t.bevel(t.rect(3, 1, 3, 4), grip, outline=True)
+    for y in (2, 4): t.put(t.rect(3, y, 3, 1), grip[1])
+    t.bevel(t.rect(3, 0, 3, 1), pommel, outline=False)
+    t.c = t.c[::-1].copy(); t.e = t.e[::-1].copy()   # Spitze oben
+    return t
+
+
+def wand_tex(wood, star):
+    t = Tex(9, 22)
+    t.bevel(t.rect(3, 7, 3, 15), wood, outline=True, grad=0)
+    for y in (10, 14, 18): t.put(t.rect(3, y, 3, 1), wood[5])
+    st = t.poly([(4.5, 0), (5.7, 3), (9, 3.4), (6.4, 5.4), (7.3, 8.6), (4.5, 6.8), (1.7, 8.6), (2.6, 5.4), (0, 3.4), (3.3, 3)])
+    t.bevel(st, star, outline=True, glow=True)
+    return t
+
+
+def lollipop_tex(a, b):
+    t = Tex(12, 24)
+    t.bevel(t.rect(5, 11, 2, 13), shades("#f4f4f8", light=0.5), outline=True)
+    yy, xx = np.mgrid[0:12, 0:12]
+    disc = t.ellipse(6, 6, 6, 6)
+    ang = np.arctan2(yy[..., None].squeeze() + .5 - 6, xx + .5 - 6) if False else None
+    sub = Tex(12, 12)
+    d = sub.ellipse(6, 6, 6, 6)
+    r = np.hypot(xx + .5 - 6, yy + .5 - 6); th = np.arctan2(yy + .5 - 6, xx + .5 - 6)
+    sw = ((th + r * 0.9) % (math.pi / 2)) < math.pi / 4
+    sub.bevel(d & sw, a, outline=False); sub.bevel(d & ~sw, b, outline=False)
+    o = d & ~erode(d); sub.put(o, a[1])
+    sub.put(sub.rect(3, 3, 2, 1) & d, WHITE)
+    t.c[0:12] = np.where(sub.c[..., 3:4] > 0, sub.c, t.c[0:12])
+    return t
+
+
+def hammer_tex(head, handle, glow_c):
+    t = Tex(14, 22)
+    t.bevel(t.rect(6, 6, 2, 16), handle, outline=True)
+    for y in (12, 16, 20): t.put(t.rect(6, y, 2, 1), handle[1])
+    hm = t.rect(0, 0, 14, 7)
+    t.bevel(hm, head, outline=True, grad=1)
+    bolt = t.poly([(8, 1), (5, 4), (7, 4), (5.5, 6.5), (9.5, 2.8), (7.5, 2.8)])
+    t.put(bolt & erode(hm), glow_c, glow=True)
+    return t
+
+
+# =====================================================================
+# Begleiter (am Körper, schweben neben der Schulter)
+# =====================================================================
+BUDDY = (13.0, -2.0, -2.5)
+
+
+def eyes_face(base, eye=(20, 20, 26, 255), blush=None, shine=True, mouth=None, eye_y=0.42, gap=0.24, ew=2, eh=2, glow_eyes=False):
+    def paint(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(solid(t), base, outline=False, noise=0.12, grad=1)
+        for sx in (-1, 1):
+            cx = pw / 2 + sx * pw * gap
+            ex, ey = int(round(cx - ew / 2)), int(round(ph * eye_y))
+            t.put(t.rect(ex, ey, ew, eh), eye, glow=glow_eyes)
+            if shine: t.put(t.rect(ex, ey, 1, 1), WHITE, glow=glow_eyes)
+            if blush is not None: t.put(t.rect(int(cx - 1), ey + eh + 1, 2, 1), blush)
+        if mouth is not None:
+            my = int(round(ph * eye_y)) + eh + 1
+            t.put(t.rect(int(pw / 2) - 1, my, 2, 1), mouth)
+        return t
+    return paint
+
+
+def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.55):
+    return m.group(BUDDY, rot=[0, -20, 0], scale=scale, bob={"amp": bob, "speed": speed}, osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
+
+
+def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
+    root = buddy_root(m, 1.4, 1.1)
+    m.cube(root, (-2.0, -2.0, -3.0), (4.0, 3.6, 5.0), {"f": flat(body), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
+    head = m.group((0, 1.2, 1.8), parent=root, osc=[osc("x", 6, 1.1, 1.0)])
+    m.cube(head, (-2.2, 0, -1.2), (4.4, 3.6, 3.8), {"f": eyes_face(body, eye=eye, eye_y=0.3, gap=0.26, glow_eyes=True), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
+    m.cube(head, (-1.3, 0.2, 2.6), (2.6, 1.8, 1.8), {"f": eyes_face(belly, eye=(40, 20, 20, 255), eye_y=0.3, gap=0.25, ew=1, eh=1, shine=False), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(belly)})
+    for sx in (1, -1):
+        m.cube(head, (sx * 1.3 - 0.4, 3.6, -0.8), (0.8, 1.6, 0.8), flat(shades("#f0e6d6")), rot=[-25, 0, 0])
+    # Flügel
+    wt = Tex(16, 14)
+    sk = wt.poly([(16, 1), (9, 0), (1, 2), (3, 8), (6, 6), (8, 11), (11, 8), (14, 13), (16, 9)])
+    wt.bevel(sk, wing_m, outline=True, grad=2)
+    for tp in [(3, 8), (8, 11), (14, 13)]:
+        wt.put(wt.line([(15, 1), tp], 1) & sk, wing_b[2])
+    wt.bevel(capsule_mask(wt, (16, 1.5), (1, 2), 2.2, 1.6, round_tip=0), wing_b, outline=True)
+    for sx in (1, -1):
+        tt = wt if sx == 1 else Tex(16, 14)
+        if sx == -1: tt.c = wt.c[:, ::-1].copy()
+        g = m.group((sx * -1.6 if False else -sx * 1.4, 1.4, -0.6), parent=root, rot=[0, sx * 20, 0], osc=[osc("z", -sx * 35, 3.0)])
+        m.sprite(g, tt, ((-8 if sx == 1 else 0), 1.0, 0), 0.5, 0.4)
+    # Schwanz
+    par = root; prev = 3.0
+    for i, w in enumerate([1.8, 1.4, 1.0, 0.7]):
+        g = m.group((0, -0.4 if i == 0 else 0, -prev if i else -3.0), parent=par, rot=[10, 0, 0], osc=[osc("y", 14, 1.2, -0.6 * i)])
+        m.cube(g, (-w / 2, -w / 2, -2.0), (w, w, 2.0), flat(body))
+        par = g; prev = 2.0
+    return root
+
+
+def ghost(m, body, cheek, op=215):
+    root = buddy_root(m, 1.6, 0.9)
+    def front(pw, ph, s):
+        t = eyes_face(body, blush=cheek, eye_y=0.3, gap=0.2, eh=3)(pw, ph, s)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        cut = (yy >= ph - 2) & ((xx // 2) % 2 == 0)
+        t.c[cut] = CLEAR
+        t.c[..., 3] = np.where(t.c[..., 3] > 0, op, 0)
+        return t
+    def side(pw, ph, s):
+        t = flat(body)(pw, ph, s)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        t.c[(yy >= ph - 2) & ((xx // 2) % 2 == 1)] = CLEAR
+        t.c[..., 3] = np.where(t.c[..., 3] > 0, op, 0)
+        return t
+    m.cube(root, (-2.8, -3.2, -2.8), (5.6, 6.4, 5.6), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None}, alpha=True)
+    for sx in (1, -1):
+        g = m.group((sx * 2.8, -0.8, 0), parent=root, osc=[osc("z", sx * 20, 1.8)])
+        m.cube(g, ((0 if sx > 0 else -1.4), -0.7, -0.7), (1.4, 1.4, 1.4), side, alpha=True)
+    return root
+
+
+def bee(m):
+    root = buddy_root(m, 1.0, 1.6, osc_z=8)
+    Y, B = shades("#ffc21a", light=0.5), shades("#2a2420")
+    def stripes(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(solid(t), Y, outline=False, noise=0.1, grad=1)
+        if s in "lrtd":
+            for k in range(2):
+                x0 = int(pw * (0.3 + k * 0.32))
+                t.put(t.rect(x0, 0, max(2, pw // 6), ph) if s in "td" else t.rect(x0, 0, max(2, pw // 6), ph), B[3])
+        return t
+    face = eyes_face(Y, eye=(20, 20, 26, 255), eye_y=0.3, gap=0.22, eh=3, blush=(255, 140, 160, 255))
+    m.cube(root, (-2.4, -2.2, -3.4), (4.8, 4.4, 6.0), {"f": face, "b": flat(B), "l": stripes, "r": stripes, "t": stripes, "d": stripes})
+    m.cube(root, (-0.4, -0.6, -4.4), (0.8, 0.8, 1.0), flat(B))
+    for sx in (1, -1):
+        m.cube(root, (sx * 1.2 - 0.25, 2.2, 1.8), (0.5, 1.6, 0.5), flat(B), rot=[-25, 0, sx * 15])
+        wt = Tex(8, 10)
+        wm = wt.ellipse(4, 5, 4, 5)
+        wt.put(wm, (220, 240, 255, 150)); wt.put(wm & ~erode(wm), (255, 255, 255, 220))
+        g = m.group((sx * 0.8, 2.2, -0.6), parent=root, rot=[0, 0, -sx * 20], osc=[osc("z", -sx * 30, 12.0)])
+        m.sprite(g, wt, ((0 if sx > 0 else -4), 5, 0), 0.5, 0, edges=False)
+    return root
+
+
+def slime(m, inner, outer):
+    root = buddy_root(m, 1.8, 1.4, osc_z=3)
+    m.cube(root, (-1.6, -2.4, -1.6), (3.2, 3.2, 3.2), {"f": eyes_face(inner, eye=(16, 40, 16, 255), eye_y=0.2, gap=0.25, ew=1, eh=1, mouth=(16, 40, 16, 255)), "b": flat(inner), "l": flat(inner), "r": flat(inner), "t": flat(inner), "d": flat(inner)})
+    def gel(pw, ph, s):
+        t = flat(outer, noise=0.05)(pw, ph, s)
+        t.c[..., 3] = 140
+        t.put(t.rect(1, 1, 2, 1), (255, 255, 255, 200))
+        return t
+    m.cube(root, (-3.0, -3.4, -3.0), (6.0, 6.0, 6.0), gel, alpha=True)
+    return root
+
+
+def drone(m, body, light, rotor):
+    root = buddy_root(m, 1.0, 1.2, osc_z=4)
+    def face(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(solid(t), body, outline=True)
+        ring = t.ellipse(pw / 2, ph / 2, pw * 0.32, ph * 0.32)
+        t.put(ring, (16, 16, 20, 255))
+        t.put(t.ellipse(pw / 2, ph / 2, pw * 0.18, ph * 0.18), light[4], glow=True)
+        t.put(t.rect(int(pw / 2) - 1, int(ph / 2) - 1, 1, 1), WHITE, glow=True)
+        return t
+    m.cube(root, (-2.2, -1.6, -2.2), (4.4, 3.2, 4.4), {"f": face, "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(light, glow=True)})
+    for k, (dx, dz) in enumerate([(1, 1), (-1, 1), (1, -1), (-1, -1)]):
+        arm = m.group((dx * 2.2, 0.6, dz * 2.2), parent=root, rot=[0, 45 * (1 if dx * dz > 0 else -1), 0])
+        m.cube(arm, (-0.4, -0.3, -0.4), (0.8, 0.6, 0.8), flat(body))
+        rot = m.group((0, 0.5, 0), parent=arm, spin=1440 * (1 if k % 2 else -1))
+        m.cube(rot, (-1.8, 0, -0.3), (3.6, 0.2, 0.6), flat(rotor))
+        m.cube(rot, (-0.3, 0, -1.8), (0.6, 0.2, 3.6), flat(rotor))
+    return root
+
+
+def axolotl(m, body, gill):
+    root = buddy_root(m, 1.1, 1.0)
+    m.cube(root, (-2.0, -1.4, -3.4), (4.0, 2.8, 5.6), flat(body))
+    m.cube(root, (-2.4, -1.6, 2.0), (4.8, 3.2, 3.2), {"f": eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.32, ew=1, eh=2, mouth=shades("#c2407a")[3]), "b": flat(body), "l": flat(body), "r": flat(body), "t": flat(body), "d": flat(body)})
+    for sx in (1, -1):
+        for j, (y, rz) in enumerate([(1.4, 35), (0.2, 5), (-1.0, -25)]):
+            g = m.group((sx * 2.4, y, 3.2), parent=root, rot=[0, 0, sx * rz], osc=[osc("z", sx * 8, 1.6, j)])
+            m.cube(g, ((0 if sx > 0 else -1.8), -0.3, -0.3), (1.8, 0.6, 0.6), flat(gill))
+    tl = m.group((0, 0, -3.4), parent=root, osc=[osc("y", 18, 1.2)])
+    m.cube(tl, (-0.3, -1.2, -3.0), (0.6, 2.4, 3.0), flat(body))
+    return root
+
+
+def mini_qeeker(m, skin_c=None):
+    """Kleiner Würfel-qeeker: weißer Kopf mit Smiley (wie sein Skin)."""
+    root = buddy_root(m, 1.2, 1.0)
+    Wt = shades("#f4f4f8", light=0.5)
+    def face(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(solid(t), Wt, outline=False, noise=0.05)
+        e = (18, 18, 22, 255)
+        t.put(t.rect(int(pw * 0.28), int(ph * 0.3), 2, 2), e)
+        t.put(t.rect(int(pw * 0.62), int(ph * 0.3), 2, 2), e)
+        for x, y in [(0.25, 0.6), (0.33, 0.68), (0.42, 0.72), (0.5, 0.72), (0.58, 0.72), (0.66, 0.68), (0.73, 0.6)]:
+            t.put(t.rect(int(pw * x), int(ph * y), 1, 1), e)
+        return t
+    m.cube(root, (-2.5, -0.5, -2.5), (5, 5, 5), {"f": face, "b": flat(Wt), "l": flat(Wt), "r": flat(Wt), "t": flat(Wt), "d": flat(Wt)})
+    bd = shades("#ffd228")
+    m.cube(root, (-1.6, -3.5, -1.0), (3.2, 3.0, 2.0), flat(shades("#1c1c22")))
+    lg = logo_tex(6)
+    g = m.group((0, 0, 0), parent=root)
+    m.sprite(g, lg, (-0.75, -1.2, 1.05), 0.25, 0.1, edges=False)
+    return root
+
+
+# =====================================================================
+# Effekte
+# =====================================================================
+def rune_circle(m, col, col2, R=13.0, n=None):
+    """Leuchtender Runenkreis unter den Füßen (dreht sich)."""
+    root = m.group((0, -23.7, 0), pulse=1.2)
+    sp = m.group((0, 0, 0), parent=root, spin=24)
+    fl = m.group((0, 0, 0), parent=sp, rot=[-90, 0, 0])
+    N = n or 64
+    t = Tex(N, N)
+    c = N / 2
+    yy, xx = np.mgrid[0:N, 0:N]
+    r = np.hypot(xx + .5 - c, yy + .5 - c); th = np.arctan2(yy + .5 - c, xx + .5 - c)
+    a1 = (r > c - 2) & (r <= c - 0.5)
+    a2 = (r > c - 7) & (r <= c - 6)
+    a3 = (r > c * 0.42) & (r <= c * 0.42 + 1)
+    t.put(a1 | a2 | a3, col, glow=True)
+    # Runen zwischen den Ringen
+    rng = np.random.RandomState(7)
+    for k in range(12):
+        ang = k / 12 * 2 * math.pi
+        rx, ry = c + math.cos(ang) * (c - 4), c + math.sin(ang) * (c - 4)
+        pat = rng.rand(3, 3) > 0.45
+        for i in range(3):
+            for j in range(3):
+                if pat[j, i]: t.put(t.rect(int(rx - 1 + i), int(ry - 1 + j), 1, 1), col2, glow=True)
+    # Stern (Hexagramm)
+    pts = [(c + math.cos(k * math.pi / 3 - math.pi / 2) * (c - 7), c + math.sin(k * math.pi / 3 - math.pi / 2) * (c - 7)) for k in range(6)]
+    for tri in (pts[0::2], pts[1::2]):
+        for a, b in zip(tri, tri[1:] + tri[:1]):
+            t.put(t.line([a, b], 1), col2, glow=True)
+    t.c[..., 3] = np.where(t.c[..., 3] > 0, 235, 0)
+    px = R * 2 / N
+    m.sprite(fl, t, (-R, R, 0), px, 0, edges=False)
+    return root
+
+
+def crystal_tex(sh):
+    t = Tex(8, 16)
+    m_ = t.poly([(4, 0), (8, 5), (6, 16), (2, 16), (0, 5)])
+    t.bevel(m_, sh, outline=True, glow=True)
+    t.put(t.line([(4, 1), (4, 14)], 1) & m_, sh[-1], glow=True)
+    return t
+
+
+def orbit_crystals(m, sh, n=3, r=10, y=-5.0):
+    root = m.group((0, y, 0), spin=50, pulse=1.6)
+    t = crystal_tex(sh)
+    for k in range(n):
+        g = m.group((0, 0, 0), parent=root, rot=[0, 360 / n * k, 0])
+        g2 = m.group((r, 0, 0), parent=g, bob={"amp": 1.2, "speed": 1.4 + k * 0.2}, spin=-140)
+        for j in range(2):
+            g3 = m.group((0, 0, 0), parent=g2, rot=[0, 90 * j, 0])
+            m.sprite(g3, t, (-2, 4, 0), 0.5, 0.6)
+    return root
+
+
+def orbit_swords(m, tex, n=4, r=9, y=-3.0):
+    root = m.group((0, y, 0), spin=-40)
+    for k in range(n):
+        g = m.group((0, 0, 0), parent=root, rot=[0, 360 / n * k, 0])
+        g2 = m.group((0, 0, r), parent=g, rot=[180, 90, 0], bob={"amp": 0.8, "speed": 1.2 + k * 0.15})
+        m.sprite(g2, tex, (-tex.w * 0.25, tex.h * 0.25, 0), 0.5, 0.6)
+    return root
+
+
+def floating_logo(m, y=13.5):
+    root = m.group((0, y, 0), bone="head", bob={"amp": 0.6, "speed": 1.0}, spin=60, pulse=1.5)
+    t = logo_tex(20)
+    m.sprite(root, t, (-5, 5, 0), 0.5, 1.0)
+    return root

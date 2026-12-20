@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.normpath(os.path.join(HERE, "..", "launcher", "resources"))
 capes = json.load(open(os.path.join(RES, "capes", "capes.json")))["capes"]
 cosmetics = json.load(open(os.path.join(RES, "cosmetics.json")))["cosmetics"]
+emotes = json.load(open(os.path.join(RES, "emotes.json")))["emotes"]
 
 COSMETIC_PRICE = {"Normal": 0, "Selten": 250, "Episch": 450, "Legendär": 800}
 # Varianten kosten gleich viel wie das Original
@@ -27,10 +28,14 @@ for d in cosmetics:
                   "rarity": d["rarity"], "price": COSMETIC_PRICE[d["rarity"]], "exclusive": False, "slot": d["slot"],
                   **({"base": f"cosmetic:{d['base']}"} if d.get("base") else {})})
 
-# Sets als Bundles: alle kostenpflichtigen Teile eines Sets mit 25 % Rabatt
+for e in emotes:
+    items.append({"key": f"emote:{e['id']}", "type": "emote", "id": e["id"], "name": e["name"], "category": "Emote",
+                  "rarity": e["rarity"], "price": e["price"], "exclusive": False})
+
+# Sets als Bundles: alle kostenpflichtigen Teile eines Sets (inkl. Varianten) mit 25 % Rabatt
 bundles = []
-for set_name in ["qeeker", "Winterzauber", "Froststurm", "Lebkuchen", "Phönix", "Donner", "Void"]:
-    keys = [i["key"] for i in items if i["type"] == "cosmetic" and i["category"] == set_name and i["price"] and not i.get("base")]
+for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void"]:
+    keys = [i["key"] for i in items if i["type"] == "cosmetic" and i["category"] == set_name and i["price"]]
     full = sum(i["price"] for i in items if i["key"] in keys)
     bundles.append({"id": f"set-{set_name.lower().replace('ö', 'oe')}", "name": f"{set_name} Set", "set": set_name,
                     "items": keys, "fullPrice": full, "price": int(round(full * 0.75 / 50) * 50)})
@@ -38,7 +43,7 @@ for set_name in ["qeeker", "Winterzauber", "Froststurm", "Lebkuchen", "Phönix",
 shop = {
     "currency": {"name": "Q-Coins", "daily": 50, "start": 200},
     "daily": {"count": 6, "discounted": 2, "discount": 0.3},  # Tages-Shop: 6 Items, 2 davon 30 % günstiger
-    "featured": ["set-froststurm", "set-qeeker", "set-winterzauber", "set-lebkuchen", "set-phoenix"],
+    "featured": ["set-qeeker", "set-inferno", "set-froststurm", "set-himmel", "set-void"],
     "items": items,
     "bundles": bundles,
 }

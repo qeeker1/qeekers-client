@@ -35,6 +35,7 @@ const DEFAULT_CONFIG = {
   height: 720,
   fullscreen: false,
   thinCape: true,
+  emoteWheel: ['wave', 'clap', 'point', 'salute', 'tpose', '', '', ''],
   // Launcher
   afterLaunch: 'keep', // keep | minimize | close
   showSnapshots: false,
@@ -433,7 +434,30 @@ handle('cape:mojang', async ({ id }) => {
 });
 
 // ---------- IPC: Cosmetics ----------
-handle('cosmetics:defs', () => readJson(path.join(RES, 'cosmetics.json'), { cosmetics: [] }).cosmetics);
+// Cosmetics inkl. Texturen (als data-URL, damit der Viewer keine Dateipfade braucht)
+let defsCache = null;
+handle('cosmetics:defs', () => {
+  if (defsCache) return defsCache;
+  const defs = readJson(path.join(RES, 'cosmetics.json'), { cosmetics: [] }).cosmetics;
+  const texDir = path.join(RES, 'cosmetics', 'tex');
+  const url = (f) => { try { return 'data:image/png;base64,' + fs.readFileSync(path.join(texDir, f)).toString('base64'); } catch { return null; } };
+  for (const d of defs) {
+    if (!d.tex) continue;
+    d.texImg = url(`${d.tex}.png`);
+    if (d.emissive) d.texEmi = url(`${d.tex}_e.png`);
+  }
+  defsCache = defs;
+  return defs;
+});
+handle('emotes:defs', () => readJson(path.join(RES, 'emotes.json'), { emotes: [] }).emotes);
+
+// Emote-Rad für die Mod: <Spielordner>/config/qeekers-emotes.json
+function writeEmoteWheel(dir) {
+  try {
+    fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'config', 'qeekers-emotes.json'), JSON.stringify({ wheel: (config.emoteWheel || []).slice(0, 8) }, null, 1));
+  } catch (e) { log('Emote-Rad konnte nicht gespeichert werden: ' + e.message); }
+}
 
 handle('cosmetics:get', async () => {
   const p = profile();
@@ -585,6 +609,7 @@ handle('game:launch', async ({ profileId, server }) => {
     }
     fs.mkdirSync(profileDir(p), { recursive: true });
     const modCount = installQeekersMod(p);
+    writeEmoteWheel(profileDir(p));
     if (hasQeekersMod(p) && !modCount) send('launch:status', 'Hinweis: Qeekers-Mod fehlt – Capes & Cosmetics sind deaktiviert');
 
     const mem = Math.max(1, Number(config.memory) || 4);

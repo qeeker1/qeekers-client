@@ -1,0 +1,424 @@
+"""Banger-Cosmetics: texturierte Modelle im NoRisk-Stil (Qeekers-Optik).
+
+Koordinaten (Modell-Pixel): Ursprung am Hals, y hoch, z nach vorne (Gesicht).
+  Kopf: x -4..4, y 0..8, z -4..4     Körper: x -4..4, y 0..-12, z -2..2 (Rücken bei z = -2)
+Jede Funktion liefert (groups, img, emi) über ein Model.
+"""
+import math, os
+import numpy as np
+from wingart import angel as angel_art, demon as demon_art, split as wsplit, butterfly as bfly_art, mech_blade, crystal_shard, fairy as fairy_art
+import hats, items as IT
+from qtex import Tex, Model, shades, rgb, mix, nb, erode, dilate, dist_inside, face_flat, save_tex, R3
+
+
+def osc(axis, amp, speed, phase=0):
+    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+
+
+def S(c, **kw):
+    return shades(c, **kw)
+
+
+# =====================================================================
+# Malhilfen
+# =====================================================================
+def capsule(t, p0, p1, w0, w1, tip_round=True, n=18):
+    """Feder-/Blattform von p0 (Wurzel, Breite w0) nach p1 (Spitze, Breite w1)."""
+    (x0, y0), (x1, y1) = p0, p1
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy) or 1
+    nx, ny = -dy / L, dx / L
+    left, right = [], []
+    for i in range(n + 1):
+        s = i / n
+        wid = w0 + (w1 - w0) * s
+        if tip_round and s > 0.75:
+            wid *= math.sqrt(max(0.0, 1 - ((s - 0.75) / 0.25) ** 2)) * 0.9 + 0.1
+        cx, cy = x0 + dx * s, y0 + dy * s
+        left.append((cx + nx * wid / 2, cy + ny * wid / 2))
+        right.append((cx - nx * wid / 2, cy - ny * wid / 2))
+    return t.poly(left + right[::-1])
+
+
+def feather(t, p0, p1, w0, w1, sh, shaft=None, tip=None, tip_len=0.0, tip_glow=False, seed=1):
+    m = capsule(t, p0, p1, w0, w1)
+    t.bevel(m, sh, outline=True, light=(-1, -1), grad=2, seed=seed)
+    if shaft is not None:
+        (x0, y0), (x1, y1) = p0, p1
+        sl = t.line([(x0, y0), (x0 + (x1 - x0) * 0.78, y0 + (y1 - y0) * 0.78)], 1) & erode(m)
+        t.put(sl, shaft)
+    if tip is not None and tip_len > 0:
+        (x0, y0), (x1, y1) = p0, p1
+        L = math.hypot(x1 - x0, y1 - y0)
+        yy, xx = np.mgrid[0:t.h, 0:t.w]
+        proj = ((xx + .5 - x0) * (x1 - x0) + (yy + .5 - y0) * (y1 - y0)) / (L * L)
+        tm = m & (proj > 1 - tip_len)
+        sub = Tex(t.w, t.h); sub.c = t.c.copy()
+        t.bevel(tm, tip, outline=False, light=(-1, -1), glow=tip_glow, seed=seed + 3)
+        t.put(tm & ~erode(m), tip[0] if not tip_glow else tip[1], glow=tip_glow)
+    return m
+
+
+def gem(t, cx, cy, r, sh, glow=True):
+    """Geschliffener Edelstein (Raute) mit Glanzpunkt."""
+    m = t.poly([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)])
+    t.bevel(m, sh, outline=True, light=(-1, -1), glow=glow)
+    if r >= 2:
+        t.put(t.rect(int(cx - r / 2), int(cy - r / 2), 1, 1) & m, (255, 255, 255, 255), glow=glow)
+    return m
+
+
+def outline_dark(t, col):
+    a = t.alpha()
+    o = dilate(a, diag=False) & ~a
+    t.c[o] = col
+
+
+# =====================================================================
+# Flügel
+# =====================================================================
+def angel_wing_tex(sh, tip, shaft, glow_tip=False, w=26, h=40, outer=False, seed=0):
+    """Ein Flügelsegment. Wurzel rechts oben (zum Körper hin), Federn hängen nach unten/außen."""
+    t = Tex(w, h)
+    if not outer:
+        # Armschwingen (Secondaries), von außen nach innen gezeichnet
+        n = 6
+        for i in range(n):
+            s = i / (n - 1)
+            rx = 2 + s * (w - 6)
+            feather(t, (rx + 2, 9), (rx - 1 - (1 - s) * 2, h - 2 - s * 6), 6, 5.5, sh, shaft, tip, 0.22, glow_tip, seed + i)
+        # Deckfedern: zwei Reihen kurzer, runder Federn
+        for row, (y0, ln, wd) in enumerate([(6, 13, 6), (2, 9, 5.5)]):
+            k = 7 - row
+            for i in range(k):
+                s = i / (k - 1)
+                rx = 1 + s * (w - 3)
+                sh2 = sh if row else [mix(c, (255, 255, 255, 255), 0.12) for c in sh]
+                feather(t, (rx + 1, y0), (rx - 1, y0 + ln - s * 3), wd, wd * 0.9, sh2, None, None, 0, False, seed + 20 + row * 10 + i)
+        # Flügelknochen oben
+        bone = capsule(t, (w - 1, 3), (0.5, 2.5), 4.5, 3.5, tip_round=False)
+        t.bevel(bone, [mix(c, (255, 255, 255, 255), 0.25) for c in sh], outline=True, grad=0)
+    else:
+        # Handschwingen (Primaries): lang, fächern nach außen-unten
+        n = 7
+        for i in range(n):
+            s = i / (n - 1)
+            root = (w - 4 - s * 7, 6 + s * 2)
+            tipp = (1.5 + s * 9, h - 1.5 - s * 9) if i else (1.5, h - 1.5)
+            tipp = (2 + (1 - s) * 0 + s * 11, h - 2 - s * 10)
+            feather(t, root, tipp, 5.5, 5, sh, shaft, tip, 0.25, glow_tip, seed + 40 + i)
+        for i in range(5):
+            s = i / 4
+            feather(t, (w - 2 - s * 10, 3), (w - 6 - s * 12, 13 - s * 2), 5.5, 5, [mix(c, (255, 255, 255, 255), 0.1) for c in sh], None, None, 0, False, seed + 60 + i)
+        bone = capsule(t, (w - 0.5, 3), (w - 14, 2.5), 4.5, 3, tip_round=True)
+        t.bevel(bone, [mix(c, (255, 255, 255, 255), 0.25) for c in sh], outline=True, grad=0)
+    return t
+
+
+def mirror_tex(t):
+    m = Tex(t.w, t.h); m.c = t.c[:, ::-1].copy(); m.e = t.e[:, ::-1].copy()
+    return m
+
+
+def articulated_wings(model, tex_in, tex_out, px=0.5, root=(-1.2, -1.0, -2.3), spread=-24, fold=16, speed=1.2,
+                      tilt=-6, thick=0.7, pulse=None, top=5.4):
+    """Zwei Segmente je Seite: Oberflügel am Rücken, Handflügel am Gelenk (schlägt nachgezogen).
+    top = wie weit die Bild-Oberkante über dem Drehpunkt liegt (Wurzelzeile des Bildes)."""
+    win = tex_in.w * px
+    for side in (1, -1):                         # 1 = rechte Seite (x-), -1 = linke Seite (x+)
+        ti, to = (tex_in, tex_out) if side == 1 else (mirror_tex(tex_in), mirror_tex(tex_out))
+        g0 = model.group((root[0] * side, root[1], root[2]), rot=[0, -spread * side, -tilt * side],
+                         osc=[osc("y", -fold * side, speed), osc("x", 2, speed, 0.5)], pulse=pulse)
+        model.sprite(g0, ti, ((-win if side == 1 else 0), top, 0), px, thick)
+        jx = -win if side == 1 else win
+        g1 = model.group((jx, 0, 0), parent=g0, rot=[0, -10 * side, 0],
+                         osc=[osc("y", -fold * 0.9 * side, speed, -0.8)], pulse=pulse)
+        wout = to.w * px
+        model.sprite(g1, to, ((-wout + px if side == 1 else -px), top, 0), px, thick)
+
+
+def demon_wing_tex(mem, bone, claw, w=28, h=36, outer=False, glow_veins=None, seed=0):
+    """Drachen-/Dämonenflügel: Knochenfinger mit Haut dazwischen, gezackter Rand."""
+    t = Tex(w, h)
+    if not outer:
+        pts = [(w, 2), (w, 18), (w - 6, 24), (w - 10, 21), (w - 14, 30), (w - 19, 26), (w - 23, h - 2), (0, h - 8), (0, 2)]
+        skin = t.poly(pts)
+        t.bevel(skin, mem, outline=True, grad=3, noise=0.12, seed=seed)
+        if glow_veins:
+            for (a, b) in [((w - 2, 5), (w - 9, 20)), ((w - 4, 5), (w - 17, 26)), ((w - 6, 4), (w - 24, 31))]:
+                t.put(t.line([a, b], 1) & erode(skin), glow_veins, glow=True)
+        arm = capsule(t, (w - 0.5, 4), (0, 3.5), 5, 4, tip_round=False)
+        t.bevel(arm, bone, outline=True)
+        for i, (fx, fy) in enumerate([(w - 10, 21), (w - 19, 26)]):
+            f = capsule(t, (w - 8 - i * 9, 4), (fx, fy), 2.6, 1.8)
+            t.bevel(f, bone, outline=True)
+    else:
+        pts = [(w, 2), (w - 2, 24), (w - 7, 20), (w - 11, 31), (w - 16, 26), (w - 20, h - 1), (w - 24, 27), (3, 20), (0, 6), (2, 2)]
+        skin = t.poly(pts)
+        t.bevel(skin, mem, outline=True, grad=3, noise=0.12, seed=seed + 5)
+        if glow_veins:
+            for (a, b) in [((w - 3, 5), (w - 7, 20)), ((w - 6, 5), (w - 15, 26)), ((w - 9, 5), (w - 24, 27))]:
+                t.put(t.line([a, b], 1) & erode(skin), glow_veins, glow=True)
+        arm = capsule(t, (w, 4), (3, 3), 4.5, 3.2)
+        t.bevel(arm, bone, outline=True)
+        for (rx, fx, fy) in [(w - 3, w - 7, 20), (w - 8, w - 16, 26), (w - 13, w - 24, 27), (w - 18, 4, 18)]:
+            f = capsule(t, (rx, 4), (fx, fy), 2.4, 1.6)
+            t.bevel(f, bone, outline=True)
+        c = t.poly([(2, 1), (-1, 5), (4, 4)])
+        t.bevel(c | t.poly([(3, 0), (0, 3), (5, 3)]), claw, outline=True)
+    return t
+
+
+# =====================================================================
+# Kopf: Krone
+# =====================================================================
+def crown(model, gold, gemc, gem2, glow_gems=True, h=5.0, r=4.45, n=4):
+    root = model.group((0, 8.0, 0))
+    pw = int(r * 2 * model.density); ph = int(h * model.density)
+    t = Tex(pw, ph)
+    band = t.rect(0, ph - 5, pw, 5)
+    spk = t.mask()
+    for i in range(n):
+        cx = (i + 0.5) * pw / n
+        spk |= t.poly([(cx - 3.3, ph - 4), (cx, 0.5), (cx + 3.3, ph - 4)])
+    body = band | spk
+    t.bevel(body, gold, outline=True, grad=2)
+    t.put(t.rect(1, ph - 5, pw - 2, 1), gold[-1])
+    for i in range(n):
+        cx = (i + 0.5) * pw / n
+        gem(t, cx - 0.5, ph - 3, 1.6, gemc if i % 2 == 0 else gem2, glow_gems)
+        t.put(t.rect(int(cx) - 1, 1, 2, 2), gold[-1], glow=glow_gems)
+    for k in range(4):
+        g = model.group((0, 0, 0), parent=root, rot=[0, 90 * k, 0])
+        model.sprite(g, t, (-r, h, r - 0.3), 1 / model.density, 0.6)
+    return root
+
+
+# =====================================================================
+# Katalog
+# =====================================================================
+def build_all(outdir):
+    os.makedirs(outdir, exist_ok=True)
+    items = []
+
+    def emit(id_, name, slot, rarity, set_, card, model, base=None, extra=None):
+        img, emi = model.build()
+        has = save_tex(img, emi, os.path.join(outdir, id_))
+        d = {"id": id_, "name": name, "slot": slot, "rarity": rarity, "set": set_, "card": card,
+             "tex": id_, "texSize": [int(img.shape[1]), int(img.shape[0])], "groups": model.groups}
+        if has: d["emissive"] = True
+        if base: d["base"] = base
+        if extra: d.update(extra)
+        items.append(d)
+
+    # ---- Engelsflügel ----
+    for vid, name, main, tipc, glow, card in [
+        ("angel-wings", "Engelsflügel", "#f2f3f8", "#ffd228", True, ["#2a2410", "#ffe27a"]),
+        ("fallen-wings", "Gefallener Engel", "#2d2a36", "#b06cff", True, ["#0d0418", "#a05cff"]),
+        ("frost-angel-wings", "Frostengel", "#d6efff", "#5cc8ff", True, ["#06243d", "#5cc8ff"]),
+        ("phoenix-wings", "Phönixflügel", "#ff6a1a", "#ffe27a", True, ["#2a0705", "#ff6a1a"]),
+    ]:
+        m = Model(density=2)
+        art = angel_art(S(main, dark=0.45, light=0.6), S(tipc), glow, shaft=(255, 255, 255, 255) if main > "#b" else None)
+        ti, to = wsplit(art, 20)
+        articulated_wings(m, ti, to, px=0.58, root=(-1.0, 0.5, -2.3), spread=-16, fold=14, tilt=-12, top=6.5, pulse=1.2 if glow else None)
+        emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "angel-wings" else "angel-wings")
+
+    # ---- Dämonenflügel ----
+    for vid, name, memc, bonec, vein, card in [
+        ("demon-wings", "Dämonenflügel", "#7a1424", "#4a3438", "#ff5a2a", ["#2a0508", "#e0304a"]),
+        ("void-dragon-wings", "Void-Drache", "#3a1470", "#1e1428", "#d59cff", ["#0d0418", "#a05cff"]),
+        ("frost-dragon-wings", "Frostdrache", "#2a64b0", "#dff2ff", "#b8f6ff", ["#06243d", "#5cc8ff"]),
+        ("thunder-dragon-wings", "Donnerdrache", "#2a2c36", "#15161c", "#ffd228", ["#14151c", "#ffd228"]),
+    ]:
+        m = Model(density=2)
+        art = demon_art(S(memc), S(bonec, light=0.5), S("#efe6d6"), vein=rgb(vein) + (255,))
+        ti, to = wsplit(art, 20)
+        articulated_wings(m, ti, to, px=0.58, root=(-1.0, 0.5, -2.3), spread=-18, fold=18, speed=1.0, tilt=-10, top=5.5, thick=0.6, pulse=1.6)
+        emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "demon-wings" else "demon-wings")
+
+
+    # ---- Schmetterling ----
+    for vid, name, base, acc, edge, card in [
+        ("monarch-wings", "Monarchfalter", "#ff7a1a", "#ffd228", "#1a0e06", ["#2a1206", "#ff8a3d"]),
+        ("azure-wings", "Azurfalter", "#2a74ff", "#5cf0ff", "#081226", ["#061a3d", "#46a4ff"]),
+        ("qeeker-butterfly", "qeeker Falter", "#ffd228", "#ffffff", "#101012", ["#101012", "#ffd228"]),
+        ("sakura-wings", "Sakura-Falter", "#ff9ec8", "#ffffff", "#a8103f", ["#3a0f24", "#ff9ec8"]),
+    ]:
+        m = Model(density=2)
+        up = bfly_art(S(base, light=0.55), S(acc, light=0.6), S(edge), lower=False, seed=1)
+        lo = bfly_art(S(base, light=0.55), S(acc, light=0.6), S(edge), lower=True, seed=2)
+        for side in (1, -1):
+            u, l_ = (up, lo) if side == 1 else (mirror_tex(up), mirror_tex(lo))
+            g = m.group((side * -0.6, -1.5, -2.4), rot=[0, side * 18, side * 8], osc=[osc("y", side * 38, 3.2)], pulse=1.6)
+            ox = -up.w * 0.5 if side == 1 else 0
+            m.sprite(g, u, (ox * 1.3, 12.0, 0), 0.65, 0.45)
+            ox2 = -lo.w * 0.65 if side == 1 else 0
+            g2 = m.group((0, -0.5, 0.1), parent=g, osc=[osc("y", side * 8, 3.2, -0.6)])
+            m.sprite(g2, l_, (ox2, 0.5, 0), 0.65, 0.45)
+        emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "monarch-wings" else "monarch-wings")
+
+    # ---- Mech ----
+    for vid, name, metal, light, card in [
+        ("mech-wings", "Mech-Flügel", "#3a3d48", "#2ef2ff", ["#06243d", "#2ef2ff"]),
+        ("red-mech-wings", "Rote Mech-Flügel", "#2a2a30", "#ff3a4a", ["#2a0508", "#ff3a4a"]),
+        ("gold-mech-wings", "Gold-Mech-Flügel", "#d9a441", "#fff1a8", ["#2a1d05", "#f0c14b"]),
+        ("qeeker-mech-wings", "qeeker Mech", "#f0f0f4", "#ffd228", ["#101012", "#ffd228"]),
+    ]:
+        m = Model(density=2)
+        hub = m.group((0, -3.0, -2.6))
+        m.cube(hub, (-2.0, -2.0, -1.2), (4.0, 4.0, 1.2), hats.flat(S(metal)))
+        for side in (1, -1):
+            root = m.group((side * 1.4, 0, -0.6), parent=hub, osc=[osc("y", side * -10, 1.0)])
+            for k in range(4):
+                ang = 30 + k * 22
+                g = m.group((0, 0, 0), parent=root, rot=[0, side * -12, side * -ang],
+                            osc=[osc("z", side * -(6 + k * 3), 1.0, -k * 0.25)], pulse=2.0 + k * 0.3)
+                b = mech_blade(S(metal, light=0.5), S(light, light=0.6), L=30 + k * 4, seed=k)
+                if side == -1: b = mirror_tex(b)
+                m.sprite(g, b, (-b.w * 0.3, b.h * 0.6, 0), 0.6, 0.9)
+        emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "mech-wings" else "mech-wings")
+
+    # ---- Kristall ----
+    for vid, name, col, card in [
+        ("crystal-wings", "Kristallflügel", "#7b2fe0", ["#0d0418", "#a05cff"]),
+        ("ice-crystal-wings", "Eiskristall-Flügel", "#5cc8ff", ["#06243d", "#5cc8ff"]),
+        ("emerald-crystal-wings", "Smaragd-Flügel", "#21c46b", ["#062a17", "#3ad06b"]),
+        ("ruby-crystal-wings", "Rubin-Flügel", "#e0306a", ["#2a0510", "#ff4a7a"]),
+    ]:
+        m = Model(density=2)
+        root = m.group((0, -2.0, -4.2), bob={"amp": 0.6, "speed": 1.0}, pulse=1.4)
+        for side in (1, -1):
+            sg = m.group((side * 1.5, 0, 0), parent=root, osc=[osc("y", side * -8, 0.9)])
+            for k in range(5):
+                ang = 18 + k * 21
+                L = [30, 34, 30, 24, 18][k]
+                g = m.group((side * -(0.8 + k * 0.5), 1.0 - k * 0.6, -k * 0.15), parent=sg, rot=[0, side * 12, side * ang],
+                            osc=[osc("z", side * 5, 0.9, -k * 0.35)])
+                sh = crystal_shard(S(col, light=0.65), L=L)
+                m.sprite(g, sh, (-sh.w * 0.3, L * 0.6, 0), 0.6, 0.8)
+        emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "crystal-wings" else "crystal-wings")
+
+    # ---- Fee ----
+    for vid, name, col, spark, card in [
+        ("fairy-wings", "Feenflügel", "#bfefff", (255, 255, 255, 255), ["#06243d", "#bfefff"]),
+        ("rose-fairy-wings", "Rosenfee", "#ffc2d9", (255, 240, 120, 255), ["#3a0f24", "#ff9ec8"]),
+        ("emerald-fairy-wings", "Waldfee", "#bff5d6", (255, 255, 200, 255), ["#062a17", "#3ad06b"]),
+    ]:
+        m = Model(density=2)
+        art = fairy_art(S(col, light=0.6), spark, seed=3)
+        for side in (1, -1):
+            a = art if side == 1 else mirror_tex(art)
+            g = m.group((side * -0.5, -1.0, -2.3), rot=[0, side * 22, side * 4], osc=[osc("y", side * 28, 4.0)], pulse=2.0)
+            m.sprite(g, a, ((-a.w * 0.62 if side == 1 else 0), 13.0, 0), 0.62, 0.3)
+        emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "fairy-wings" else "fairy-wings")
+
+    # ---- Hüte ----
+    def hat(id_, name, rar, card, fn, *args, base=None, slot="hat", set_=None, **kw):
+        m = Model(density=2); fn(m, *args, **kw); emit(id_, name, slot, rar, set_, card, m, base=base)
+
+    hat("royal-crown", "Königskrone", "Legendär", ["#2a1d05", "#f0c14b"], hats.royal_crown, S("#f0c14b", light=0.55), S("#e8283c"), S("#2a74ff"))
+    hat("diamond-crown", "Diamantkrone", "Legendär", ["#06243d", "#9ef0ff"], hats.royal_crown, S("#d8dde8", light=0.6), S("#5cf0ff"), S("#ffffff"), base="royal-crown")
+    hat("void-crown", "Void-Krone", "Legendär", ["#0d0418", "#a05cff"], hats.royal_crown, S("#2a2236"), S("#c77dff"), S("#ff5fd2"), base="royal-crown")
+    hat("qeeker-crown", "qeeker Krone", "Legendär", ["#101012", "#ffd228"], hats.royal_crown, S("#f4f4f8", light=0.6), S("#ffd228"), S("#18181b"), base="royal-crown", set_="qeeker")
+    hat("witch-hat", "Hexenhut", "Episch", ["#140a20", "#a05cff"], hats.witch_hat, S("#2a1a3e"), S("#7b2fe0"), S("#ffd228"))
+    hat("frost-witch-hat", "Frosthexe", "Episch", ["#06243d", "#5cc8ff"], hats.witch_hat, S("#1d3f73"), S("#bfeaff"), S("#e8fbff"), base="witch-hat")
+    hat("top-hat", "Zylinder", "Selten", ["#18181b", "#e8283c"], hats.top_hat, S("#232329"), S("#c81e3a"))
+    hat("qeeker-top-hat", "qeeker Zylinder", "Episch", ["#101012", "#ffd228"], hats.top_hat, S("#18181d"), S("#ffd228"), S("#ffd228"), base="top-hat")
+    hat("cat-ears", "Katzenohren", "Selten", ["#2a1a22", "#ffb3c8"], hats.ears, S("#2a2a30"), S("#ff9ec0"))
+    hat("white-cat-ears", "Weiße Katzenohren", "Selten", ["#2a2a33", "#ffffff"], hats.ears, S("#f0f0f5", light=0.5), S("#ffb3c8"), base="cat-ears")
+    hat("fox-ears", "Fuchsohren", "Episch", ["#2a1206", "#ff8a3d"], hats.ears, S("#e8742a"), S("#fff1e6"), S("#2a1a14"), fox=True, base="cat-ears")
+    hat("propeller-cap", "Propellermütze", "Episch", ["#06243d", "#ffd228"], hats.propeller_cap, S("#e8283c"), S("#2a74ff"), S("#ffd228"), S("#3ad06b"))
+    hat("gold-halo", "Heiligenschein", "Episch", ["#2a2410", "#ffe27a"], hats.halo, S("#ffd228", light=0.7))
+    hat("void-halo", "Void-Heiligenschein", "Episch", ["#0d0418", "#a05cff"], hats.halo, S("#b06cff", light=0.6), base="gold-halo")
+    hat("frost-halo", "Frost-Heiligenschein", "Episch", ["#06243d", "#5cc8ff"], hats.halo, S("#7fdcff", light=0.7), base="gold-halo")
+    hat("viking-helmet", "Wikingerhelm", "Legendär", ["#1d1d22", "#c9c9d1"], hats.viking, S("#8e939e", light=0.5), S("#f0e6cf"), S("#d9a441"))
+    hat("santa-hat", "Weihnachtsmütze", "Selten", ["#3a0a0e", "#ff4a5c"], hats.santa, S("#d8283a"), S("#f6f6f8", light=0.6), set_="Winterzauber")
+    hat("devil-horns", "Teufelshörner", "Episch", ["#2a0508", "#e0304a"], hats.horns, S("#b0182e"), S("#ff5a2a"))
+    hat("void-horns", "Void-Hörner", "Episch", ["#0d0418", "#a05cff"], hats.horns, S("#2a1a3e"), S("#c77dff"), base="devil-horns")
+    hat("neon-headphones", "Neon-Kopfhörer", "Episch", ["#14141a", "#5cf0ff"], hats.headphones, S("#22232a"), S("#16161a"), S("#5cf0ff"))
+    hat("qeeker-headphones", "qeeker Kopfhörer", "Episch", ["#101012", "#ffd228"], hats.headphones, S("#f0f0f4", light=0.5), S("#16161a"), S("#ffd228"), base="neon-headphones")
+
+    # ---- Rücken ----
+    def mk(id_, name, slot, rar, card, fn, *args, base=None, set_=None, **kw):
+        m = Model(density=2); fn(m, *args, **kw); emit(id_, name, slot, rar, set_, card, m, base=base)
+
+    mk("fox-tail", "Fuchsschweif", "back", "Episch", ["#2a1206", "#ff8a3d"], IT.tail, S("#e8742a"), S("#f8f4ee", light=0.5))
+    mk("arctic-tail", "Polarfuchs-Schweif", "back", "Episch", ["#06243d", "#bfeaff"], IT.tail, S("#e8f2fb", light=0.5), S("#8fd6ff"), base="fox-tail")
+    mk("void-tail", "Void-Schweif", "back", "Episch", ["#0d0418", "#a05cff"], IT.tail, S("#2a1a3e"), S("#c77dff"), glow_tip=True, base="fox-tail")
+    mk("dragon-tail", "Drachenschwanz", "back", "Legendär", ["#2a0508", "#e0304a"], IT.dragon_tail, S("#8a1424"), S("#ff5a2a"), S("#ff5a2a"))
+    mk("frost-dragon-tail", "Frostdrachen-Schwanz", "back", "Legendär", ["#06243d", "#5cc8ff"], IT.dragon_tail, S("#2a64b0"), S("#9ef0ff"), S("#9ef0ff"), base="dragon-tail")
+    mk("katana", "Katana", "back", "Episch", ["#18181b", "#e8283c"], IT.katana_back, S("#d0d4dc"), S("#1c1c22"), S("#c81e3a"), S("#d9a441"))
+    mk("qeeker-katana", "qeeker Katana", "back", "Legendär", ["#101012", "#ffd228"], IT.katana_back, S("#ffffff"), S("#f0f0f4", light=0.5), S("#18181b"), S("#ffd228"), base="katana", set_="qeeker")
+    mk("jetpack", "Jetpack", "back", "Legendär", ["#14141a", "#ff8a1c"], IT.jetpack, S("#9aa0ab", light=0.5), S("#e8283c"), ((255, 250, 220, 255), (255, 190, 40, 255), (255, 90, 20, 255)))
+    mk("frost-jetpack", "Frost-Jetpack", "back", "Legendär", ["#06243d", "#5cc8ff"], IT.jetpack, S("#e8f2fb", light=0.5), S("#2a74cc"), ((255, 255, 255, 255), (150, 230, 255, 255), (60, 140, 255, 255)), base="jetpack")
+    mk("qeeker-jetpack", "qeeker Jetpack", "back", "Legendär", ["#101012", "#ffd228"], IT.jetpack, S("#26262c"), S("#ffd228"), ((255, 255, 255, 255), (255, 230, 120, 255), (255, 200, 40, 255)), base="jetpack", set_="qeeker")
+    mk("qeeker-backpack", "qeeker Rucksack", "back", "Episch", ["#101012", "#ffffff"], IT.backpack, S("#1c1c22"), S("#ffd228"), set_="qeeker")
+
+    # ---- Gesicht ----
+    mk("pixel-shades", "Deal-With-It-Brille", "face", "Episch", ["#18181b", "#ffffff"], IT.shades_face, (16, 16, 18, 255), (16, 16, 18, 255))
+    mk("gold-shades", "Gold-Brille", "face", "Legendär", ["#2a1d05", "#f0c14b"], IT.shades_face, (240, 193, 75, 255), (24, 20, 14, 255), base="pixel-shades")
+    mk("cyber-visor", "Cyber-Visier", "face", "Legendär", ["#06243d", "#5cf0ff"], IT.visor, S("#1c1d24"), S("#2ef2ff"))
+    mk("qeeker-visor", "qeeker Visier", "face", "Legendär", ["#101012", "#ffd228"], IT.visor, S("#f0f0f4", light=0.5), S("#ffd228"), base="cyber-visor", set_="qeeker")
+    mk("red-visor", "Rotes Visier", "face", "Legendär", ["#2a0508", "#ff3a3a"], IT.visor, S("#1c1d24"), S("#ff3a4a"), base="cyber-visor")
+    mk("gentleman", "Gentleman", "face", "Episch", ["#2a1d05", "#f0c14b"], IT.gentleman)
+    mk("ninja-mask", "Ninja-Maske", "face", "Selten", ["#14141a", "#e8283c"], IT.ninja_mask, S("#1c1c22"), S("#e8283c"))
+    mk("clown-nose", "Clownsnase", "face", "Normal", ["#2a0508", "#ff2b3a"], IT.clown_nose)
+
+    # ---- Hand ----
+    mk("frost-sword", "Frostschwert", "hand", "Legendär", ["#06243d", "#5cc8ff"], IT.held, IT.sword_tex(S("#9fe2ff", light=0.6), S("#ffffff"), S("#2a74cc"), S("#1d2a44"), S("#bfeaff"), glow=True))
+    mk("ember-sword", "Glutklinge", "hand", "Legendär", ["#2a0705", "#ff6a1a"], IT.held, IT.sword_tex(S("#ff7a2a", light=0.6), S("#ffe27a"), S("#2a1208"), S("#3a1a10"), S("#ffb02e"), glow=True), base="frost-sword")
+    mk("void-sword", "Void-Klinge", "hand", "Legendär", ["#0d0418", "#a05cff"], IT.held, IT.sword_tex(S("#a05cff", light=0.6), S("#f1d6ff"), S("#140a20"), S("#1e1428"), S("#ff5fd2"), glow=True), base="frost-sword")
+    mk("qeeker-sword", "qeeker Klinge", "hand", "Legendär", ["#101012", "#ffd228"], IT.held, IT.sword_tex(S("#f4f4f8", light=0.6), S("#ffd228"), S("#ffd228"), S("#18181b"), S("#ffd228")), base="frost-sword", set_="qeeker")
+    mk("magic-wand", "Zauberstab", "hand", "Episch", ["#2a2410", "#ffe27a"], IT.held, IT.wand_tex(S("#7a4a26"), S("#ffd228", light=0.6)), tilt=45)
+    mk("lollipop", "Riesenlolli", "hand", "Selten", ["#3a0f24", "#ff4f86"], IT.held, IT.lollipop_tex(S("#ff4f86"), S("#ffffff", light=0.3)), tilt=30)
+    mk("thunder-hammer", "Donnerhammer", "hand", "Legendär", ["#14151c", "#ffd228"], IT.held, IT.hammer_tex(S("#9aa0ab", light=0.5), S("#5a3a22"), (255, 210, 40, 255)), tilt=40)
+
+    # ---- Begleiter ----
+    mk("mini-dragon", "Mini-Drache", "buddy", "Legendär", ["#2a0508", "#e0304a"], IT.mini_dragon, S("#c8283a"), S("#ffc76b"), S("#8a1424"), S("#4a1018"))
+    mk("frost-mini-dragon", "Mini-Frostdrache", "buddy", "Legendär", ["#06243d", "#5cc8ff"], IT.mini_dragon, S("#4aa8ff"), S("#e8fbff", light=0.5), S("#2a64b0"), S("#1d3f73"), eye=(190, 250, 255, 255), base="mini-dragon")
+    mk("void-mini-dragon", "Mini-Void-Drache", "buddy", "Legendär", ["#0d0418", "#a05cff"], IT.mini_dragon, S("#4a1c8a"), S("#c77dff"), S("#2c0f52"), S("#14081f"), eye=(255, 95, 210, 255), base="mini-dragon")
+    mk("ghost", "Geistchen", "buddy", "Episch", ["#1a1a22", "#f0f0ff"], IT.ghost, S("#f4f6ff", light=0.5), (255, 160, 190, 255))
+    mk("pink-ghost", "Rosa Geistchen", "buddy", "Episch", ["#3a0f24", "#ffb3d1"], IT.ghost, S("#ffc6dc", light=0.5), (255, 110, 150, 255), base="ghost")
+    mk("bee", "Biene", "buddy", "Episch", ["#2a2206", "#ffc21a"], IT.bee)
+    mk("slime", "Schleimi", "buddy", "Selten", ["#0a2a10", "#7ee05a"], IT.slime, S("#4cc23a"), S("#8af06a"))
+    mk("magma-slime", "Magma-Schleimi", "buddy", "Episch", ["#2a0705", "#ff6a1a"], IT.slime, S("#c8381a"), S("#ff8a3d"), base="slime")
+    mk("qeeker-drone", "qeeker Drohne", "buddy", "Legendär", ["#101012", "#ffd228"], IT.drone, S("#26262c"), S("#ffd228"), S("#9aa0ab"), set_="qeeker")
+    mk("cyber-drone", "Cyber-Drohne", "buddy", "Legendär", ["#06243d", "#5cf0ff"], IT.drone, S("#e8ecf4", light=0.5), S("#2ef2ff"), S("#3a3d46"), base="qeeker-drone")
+    mk("axolotl", "Axolotl", "buddy", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
+    mk("blue-axolotl", "Blauer Axolotl", "buddy", "Legendär", ["#06243d", "#7fb0ff"], IT.axolotl, S("#7f9cff"), S("#3a4fd0"), base="axolotl")
+    mk("mini-qeeker", "Mini-qeeker", "buddy", "Legendär", ["#101012", "#ffffff"], IT.mini_qeeker, set_="qeeker")
+
+    # ---- Effekte ----
+    mk("rune-circle", "Runenkreis", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.rune_circle, (180, 110, 255, 255), (255, 140, 230, 255))
+    mk("frost-rune-circle", "Frost-Runenkreis", "effect", "Legendär", ["#06243d", "#5cc8ff"], IT.rune_circle, (120, 220, 255, 255), (230, 250, 255, 255), base="rune-circle")
+    mk("gold-rune-circle", "Gold-Runenkreis", "effect", "Legendär", ["#2a2410", "#ffe27a"], IT.rune_circle, (255, 210, 40, 255), (255, 250, 200, 255), base="rune-circle")
+    mk("blood-rune-circle", "Blut-Runenkreis", "effect", "Legendär", ["#2a0508", "#ff3a3a"], IT.rune_circle, (255, 50, 60, 255), (255, 170, 120, 255), base="rune-circle")
+    mk("orbit-crystals", "Kristall-Orbit", "effect", "Legendär", ["#062a17", "#3ad06b"], IT.orbit_crystals, S("#3ad06b", light=0.6))
+    mk("void-crystals", "Void-Kristalle", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.orbit_crystals, S("#a05cff", light=0.6), base="orbit-crystals")
+    mk("frost-crystals", "Eiskristalle", "effect", "Legendär", ["#06243d", "#5cc8ff"], IT.orbit_crystals, S("#7fdcff", light=0.7), base="orbit-crystals")
+    mk("sword-orbit", "Schwerterkreis", "effect", "Legendär", ["#06243d", "#9fe2ff"], IT.orbit_swords, IT.sword_tex(S("#9fe2ff", light=0.6), S("#ffffff"), S("#2a74cc"), S("#1d2a44"), S("#bfeaff"), glow=True))
+    mk("ember-sword-orbit", "Glut-Schwerterkreis", "effect", "Legendär", ["#2a0705", "#ff6a1a"], IT.orbit_swords, IT.sword_tex(S("#ff7a2a", light=0.6), S("#ffe27a"), S("#2a1208"), S("#3a1a10"), S("#ffb02e"), glow=True), base="sword-orbit")
+    mk("qeeker-logo-float", "Schwebendes qeeker-Logo", "effect", "Legendär", ["#101012", "#ffd228"], IT.floating_logo, set_="qeeker")
+    SETS = {
+        "qeeker": ["qeeker-crown", "qeeker-mech-wings", "qeeker-butterfly", "qeeker-top-hat", "qeeker-headphones", "qeeker-katana", "qeeker-jetpack", "qeeker-backpack",
+                   "qeeker-visor", "qeeker-sword", "qeeker-drone", "mini-qeeker", "qeeker-logo-float"],
+        "Himmel": ["angel-wings", "fairy-wings", "gold-halo", "royal-crown", "gold-rune-circle", "magic-wand", "gold-shades"],
+        "Inferno": ["demon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "mini-dragon", "blood-rune-circle",
+                    "magma-slime", "ember-sword-orbit"],
+        "Froststurm": ["frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "frost-witch-hat", "arctic-tail", "frost-dragon-tail",
+                       "frost-jetpack", "frost-sword", "frost-mini-dragon", "frost-rune-circle", "frost-crystals", "sword-orbit"],
+        "Void": ["fallen-wings", "crystal-wings", "void-dragon-wings", "void-crown", "void-halo", "void-horns", "void-tail", "void-sword",
+                 "void-mini-dragon", "rune-circle", "void-crystals"],
+    }
+    where = {i: k for k, ids in SETS.items() for i in ids}
+    for d in items:
+        d["set"] = where.get(d["id"])
+    return items
+
+
+if __name__ == "__main__":
+    import json, sys
+    out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/banger"
+    items = build_all(out)
+    print(len(items), "items")

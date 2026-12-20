@@ -1,0 +1,122 @@
+[
+ {
+  "id": "aura-sparkle",
+  "name": "qeeker Glanz",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": "qeeker",
+  "card": [
+   "#101012",
+   "#ffffff"
+  ],
+  "particle": "sparkle"
+ },
+ {
+  "id": "aura-snow",
+  "name": "Schneefall",
+  "slot": "aura",
+  "rarity": "Episch",
+  "set": "Winterzauber",
+  "card": [
+   "#0f2a3d",
+   "#ffffff"
+  ],
+  "particle": "snow"
+ },
+ {
+  "id": "aura-flame",
+  "name": "Phönixfeuer",
+  "slot": "aura",
+  "rarity": "Episch",
+  "set": "Phönix",
+  "card": [
+   "#2a0705",
+   "#ff6a1a"
+  ],
+  "particle": "flame"
+ },
+ {
+  "id": "aura-spark",
+  "name": "Funkenflug",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": "Donner",
+  "card": [
+   "#14151c",
+   "#ffd228"
+  ],
+  "particle": "spark"
+ },
+ {
+  "id": "aura-portal",
+  "name": "Void-Aura",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": "Void",
+  "card": [
+   "#0d0418",
+   "#a05cff"
+  ],
+  "particle": "portal"
+ },
+ {
+  "id": "aura-cherry",
+  "name": "Kirschblüten",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": null,
+  "card": [
+   "#3a0f24",
+   "#ff9ec8"
+  ],
+  "particle": "cherry"
+ },
+ {
+  "id": "aura-butterflies",
+  "name": "Eisfalter",
+  "slot": "aura",
+  "rarity": "Legendär",
+  "set": "Froststurm",
+  "card": [
+   "#06243d",
+   "#5cc8ff"
+  ],
+  "particle": "butterfly"
+ },
+ {
+  "id": "aura-hearts",
+  "name": "Herzchen",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": null,
+  "card": [
+   "#3a0f24",
+   "#ff4f86"
+  ],
+  "particle": "heart"
+ },
+ {
+  "id": "aura-notes",
+  "name": "Musiknoten",
+  "slot": "aura",
+  "rarity": "Selten",
+  "set": null,
+  "card": [
+   "#14141a",
+   "#5cc8ff"
+  ],
+  "particle": "note"
+ },
+ {
+  "id": "aura-stars",
+  "name": "Sternenstaub",
+  "slot": "aura",
+  "rarity": "Episch",
+  "set": "qeeker",
+  "card": [
+   "#101012",
+   "#ffffff"
+  ],
+  "particle": "star"
+ }
+]

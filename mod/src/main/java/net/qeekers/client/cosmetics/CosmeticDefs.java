@@ -22,11 +22,18 @@ public final class CosmeticDefs {
     /** Schwingen um eine Achse (0 = x, 1 = y, 2 = z). */
     public record Osc(int axis, float amp, float speed, float phase) {}
 
+    /** Texturierter Würfel. faces: Seite (f b l r t d) -> {u, v, w, h} in Texeln; fehlende Seite = null. */
+    public record Cube(float x, float y, float z, float w, float h, float d, float rx, float ry, float rz, float[][] faces) {}
+
     /** bone: head | body | armL | armR | legL | legR (null = nach Slot) */
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
-                        List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone, List<Part> parts) {}
+                        List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone,
+                        List<Part> parts, List<Cube> cubes, float scale) {}
 
-    public record Def(String id, String slot, String particle, List<Group> groups) {}
+    /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). */
+    public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive) {}
+
+    public static final String SIDES = "fblrtd";
 
     private static final Map<String, Def> DEFS = new HashMap<>();
 
@@ -43,7 +50,11 @@ public final class CosmeticDefs {
                 List<Group> groups = new ArrayList<>();
                 if (o.has("groups")) for (JsonElement ge : o.getAsJsonArray("groups")) groups.add(group(ge.getAsJsonObject()));
                 String particle = o.has("particle") ? o.get("particle").getAsString() : null;
-                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups));
+                String tex = o.has("tex") ? o.get("tex").getAsString() : null;
+                int tw = 1, th = 1;
+                if (o.has("texSize")) { tw = o.getAsJsonArray("texSize").get(0).getAsInt(); th = o.getAsJsonArray("texSize").get(1).getAsInt(); }
+                boolean emi = o.has("emissive") && o.get("emissive").getAsBoolean();
+                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi));
             }
             QeekersClient.LOGGER.info("{} Cosmetics geladen", DEFS.size());
         } catch (Exception ex) {
@@ -70,7 +81,7 @@ public final class CosmeticDefs {
             osc.add(new Osc(Math.max(0, axis), o.get("amp").getAsFloat(), o.get("speed").getAsFloat(), o.has("phase") ? o.get("phase").getAsFloat() : 0));
         }
         List<Part> parts = new ArrayList<>();
-        for (JsonElement pe : g.getAsJsonArray("parts")) {
+        if (g.has("parts")) for (JsonElement pe : g.getAsJsonArray("parts")) {
             JsonObject o = pe.getAsJsonObject();
             float[] f = vec(o, "from", 0), s = vec(o, "size", 0), rot = vec(o, "rot", 0);
             int rgb = Integer.parseInt(o.get("color").getAsString().substring(1), 16);
@@ -79,8 +90,24 @@ public final class CosmeticDefs {
             parts.add(new Part(f[0], f[1], f[2], s[0], s[1], s[2],
                     ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha, glow, rot[0], rot[1], rot[2]));
         }
+        List<Cube> cubes = new ArrayList<>();
+        if (g.has("cubes")) for (JsonElement ce : g.getAsJsonArray("cubes")) {
+            JsonObject o = ce.getAsJsonObject();
+            float[] f = vec(o, "from", 0), s = vec(o, "size", 0), rot = vec(o, "rot", 0);
+            float[][] faces = new float[6][];
+            JsonObject fo = o.getAsJsonObject("faces");
+            for (int i = 0; i < 6; i++) {
+                String k = String.valueOf(SIDES.charAt(i));
+                if (fo != null && fo.has(k)) {
+                    JsonArray a = fo.getAsJsonArray(k);
+                    faces[i] = new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()};
+                }
+            }
+            cubes.add(new Cube(f[0], f[1], f[2], s[0], s[1], s[2], rot[0], rot[1], rot[2], faces));
+        }
         int parent = g.has("parent") ? g.get("parent").getAsInt() : -1;
         String bone = g.has("bone") ? g.get("bone").getAsString() : null;
-        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts);
+        float scale = g.has("scale") ? g.get("scale").getAsFloat() : 1f;
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts, cubes, scale);
     }
 }

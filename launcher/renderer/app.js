@@ -12,7 +12,7 @@ const S = {
   presets: [], mine: [], current: null, capeSel: null, capeTab: 'all', capeCat: 'Alle', elytra: false,
   defs: [], equipped: [], draft: [], cosFilter: 'Alle', shots: {},
   versions: null, ping: {}, modsProfile: null,
-  shop: null, me: null, shopTab: 'all', shopCat: 'Alle', heroIdx: 0, setShots: {},
+  shop: null, me: null, shopTab: 'all', shopCat: 'Alle', heroIdx: 0, setShots: {}, emotes: [], emoteShots: {}, wheelSel: null,
 };
 
 // ---------- Logo & Akzentfarbe ----------
@@ -222,12 +222,14 @@ async function afterLogin() {
   drawHead($('avatar'), activeSkin());
   const news = presets.find((p) => p.id === 'qeeker') || presets[0];
   if (news) drawCape($('news-cape'), news.image);
+  S.emotes = await call('emotes:defs').catch(() => []);
   S.shop = await call('shop:catalog').catch(() => null);
   await refreshMe();
   S.admin = await call('admin:me').catch(() => false);
   $('nav-admin').classList.toggle('hidden', !S.admin);
   movePill();
   makeSnapshots();
+  makeEmoteShots();
   if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) showPage(S.page);
 }
 
@@ -665,9 +667,9 @@ $('btn-cape-upload').addEventListener('click', async () => {
 });
 
 // ---------- Cosmetics ----------
-const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Accessoires', neck: 'Hals', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', buddy: 'Begleiter', aura: 'Auren' };
-const BACK_SLOTS = ['wings', 'back', 'buddy']; // verdecken das Cape bzw. stehen hinter dem Spieler
-const SET_ORDER = ['qeeker', 'Winterzauber', 'Froststurm', 'Phönix', 'Donner', 'Void', null];
+const SLOTS = { hat: 'Hüte', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', hand: 'Hand', buddy: 'Begleiter', effect: 'Effekte', aura: 'Auren' };
+const BACK_SLOTS = ['wings', 'back']; // verdecken das Cape
+const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', null];
 const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
 
 function openCosmetics() {
@@ -679,9 +681,10 @@ function openCosmetics() {
 }
 
 function renderCosmetics() {
-  const filters = ['Alle', ...Object.values(SLOTS)];
+  const filters = ['Alle', ...Object.values(SLOTS), 'Emotes'];
   $('cos-chips').innerHTML = filters.map((f) => `<button class="${f === S.cosFilter ? 'on' : ''}" data-f="${f}">${f}</button>`).join('');
-  $$('#cos-chips button').forEach((b) => b.addEventListener('click', () => { S.cosFilter = b.dataset.f; renderCosmetics(); }));
+  $$('#cos-chips button').forEach((b) => b.addEventListener('click', () => { S.cosFilter = b.dataset.f; if (b.dataset.f !== 'Emotes') QViewer.stopEmote(false); renderCosmetics(); }));
+  if (S.cosFilter === 'Emotes') return renderEmotes();
   const list = S.defs.filter((d) => S.cosFilter === 'Alle' || SLOTS[d.slot] === S.cosFilter);
   let n = 0;
   $('cos-list').innerHTML = SET_ORDER.map((set) => {
@@ -750,6 +753,69 @@ async function makeSnapshots(force) {
   }
 }
 
+// ---------- Emotes: Vorschau + Emote-Rad (8 Plätze, Taste B im Spiel) ----------
+const emoteOf = (id) => (S.emotes || []).find((e) => e.id === id);
+const EMOTE_CARD = { Normal: ['#18181b', '#c9c9d1'], Selten: ['#0f1824', '#5cc8ff'], Episch: ['#1a0b2e', '#a05cff'], Legendär: ['#1a1405', '#ffc62e'] };
+function renderEmotes() {
+  const wheel = (S.config.emoteWheel || []).concat(Array(8).fill('')).slice(0, 8);
+  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
+  const list = [...(S.emotes || [])].sort((a, b) => (owned(`emote:${a.id}`) ? 0 : 1) - (owned(`emote:${b.id}`) ? 0 : 1) || R[a.rarity] - R[b.rarity]);
+  const seg = wheel.map((id, i) => {
+    const e = emoteOf(id);
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    return `<button class="wheel-slot${S.wheelSel === i ? ' sel' : ''}${e ? '' : ' empty'}" data-i="${i}" style="left:${50 + Math.cos(a) * 38}%;top:${50 + Math.sin(a) * 38}%">
+      ${e && S.emoteShots[e.id] ? `<img src="${S.emoteShots[e.id]}" alt="">` : ''}<span>${e ? esc(e.name) : '+'}</span></button>`;
+  }).join('');
+  $('cos-list').innerHTML = `
+    <div class="emote-wrap">
+      <div class="emote-wheel"><div class="wheel-ring"></div>${seg}<div class="wheel-hub"><b>B</b><small>im Spiel</small></div></div>
+      <p class="muted small" style="text-align:center">Platz im Rad antippen, dann ein Emote wählen. Im Spiel <b>B</b> gedrückt halten, mit der Maus wählen, loslassen.</p>
+    </div>
+    <div class="cos-set"><h4><b>Emotes</b> <span>· ${list.length}</span></h4><div class="cos-grid">${list.map((e, n) => {
+      const locked = !owned(`emote:${e.id}`);
+      const [c1, c2] = EMOTE_CARD[e.rarity] || EMOTE_CARD.Normal;
+      const shot = S.emoteShots[e.id];
+      return `<button class="cos-card tilt emote-card rar-${esc(e.rarity)}${wheel.includes(e.id) ? ' on' : ''}${locked ? ' locked' : ''}" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(n, 24) * 22}ms" data-emote="${esc(e.id)}">
+        <div class="cos-name">${esc(e.name)}</div>
+        <div class="cos-shot">${shot ? `<img src="${shot}" alt="">` : '<div class="loading"></div>'}<span class="play">▶</span></div>
+        <div class="cos-foot"><span class="rarity" data-r="${esc(e.rarity)}">${esc(e.rarity)}</span>${locked ? priceTag(entryOf(itemByKey(`emote:${e.id}`))) : '<span class="slot-tag">Emote</span>'}</div>
+        <span class="worn">RAD</span>${locked ? '<span class="lock">🔒</span>' : ''}</button>`;
+    }).join('')}</div></div>`;
+  $$('.wheel-slot', $('cos-list')).forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.i);
+    S.wheelSel = S.wheelSel === i ? null : i;
+    renderEmotes();
+  }));
+  $$('.emote-card', $('cos-list')).forEach((card) => card.addEventListener('click', async () => {
+    const e = emoteOf(card.dataset.emote);
+    QViewer.playEmote(e, { forever: true });
+    if (!owned(`emote:${e.id}`)) { if (S.wheelSel !== null && S.wheelSel !== undefined) toast(`${e.name} gibt es im Shop`); return; }
+    if (S.wheelSel === null || S.wheelSel === undefined) return;
+    const next = wheel.map((x) => (x === e.id ? '' : x));
+    next[S.wheelSel] = e.id;
+    S.wheelSel = null;
+    S.config = await call('config:set', { emoteWheel: next });
+    toast(`${e.name} liegt jetzt im Emote-Rad`, 'ok');
+    renderEmotes();
+  }));
+  $('cos-sel').textContent = 'Emote-Rad';
+  $('cos-sel-sub').textContent = 'Wird beim Spielstart an die Mod übergeben';
+  $('btn-cos-save').disabled = true;
+}
+
+async function makeEmoteShots() {
+  if (!S.emotes || !S.emotes.length || !window.skinview3d) return;
+  const todo = S.emotes.filter((e) => !S.emoteShots[e.id]).map((e) => ({ key: e.id, ids: [], emote: e }));
+  for (let i = 0; i < todo.length; i += 6) {
+    const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, todo.slice(i, i + 6)).catch(() => ({}));
+    Object.assign(S.emoteShots, shots);
+    for (const [id, url] of Object.entries(shots)) {
+      $$(`.emote-card[data-emote="${id}"] .cos-shot, .shop-card[data-key="emote:${id}"] .cos-shot`).forEach((box) => { box.innerHTML = `<img src="${url}" alt=""><span class="play">▶</span>`; });
+    }
+    await new Promise((r) => setTimeout(r, 30));
+  }
+}
+
 
 // ---------- Shop & Q-Coins ----------
 const CAPE_CARD = { Animiert: ['#1a1405', '#ffc62e'], qeeker: ['#101012', '#ffffff'], Logo: ['#121214', '#d9d9de'], Muster: ['#0f1824', '#5cc8ff'],
@@ -808,7 +874,7 @@ function entryOf(item) {
   const preset = item.type === 'cape' ? S.presets.find((p) => p.id === item.id) : null;
   return {
     kind: 'item', key: item.key, type: item.type, id: item.id, name: item.name, rarity: item.rarity, category: item.category,
-    card: def ? def.card : CAPE_CARD[item.category] || ['#141416', '#ffffff'], image: preset ? preset.image : null,
+    card: def ? def.card : item.type === 'emote' ? (EMOTE_CARD[item.rarity] || EMOTE_CARD.Normal) : CAPE_CARD[item.category] || ['#141416', '#ffffff'], image: preset ? preset.image : null,
     price: tp.price, old: own ? null : tp.old, owned: own, exclusive: item.exclusive && !own,
   };
 }
@@ -824,11 +890,12 @@ function shopCard(e, i = 0) {
   let shot;
   if (e.type === 'cape') shot = '<canvas width="160" height="256"></canvas>';
   else if (e.kind === 'bundle') shot = S.setShots[e.key] ? `<img src="${S.setShots[e.key]}" alt="">` : '<div class="loading"></div>';
+  else if (e.type === 'emote') shot = (S.emoteShots[e.id] ? `<img src="${S.emoteShots[e.id]}" alt="">` : '<div class="loading"></div>') + '<span class="play">▶</span>';
   else shot = S.shots[e.id] ? `<img src="${S.shots[e.id]}" alt="">` : '<div class="loading"></div>';
   const sale = e.old && !e.owned ? `<span class="sale">-${Math.round((1 - e.price / e.old) * 100)}%</span>` : '';
   const vars = e.kind === 'item' ? variantsOf(e.key).length : 0;
   const badge = e.owned ? '<span class="card-badge own">✓ Besitzt</span>' : vars ? `<span class="card-badge">+${vars} ${vars === 1 ? 'Variante' : 'Varianten'}</span>` : '';
-  const label = e.kind === 'bundle' ? `${e.items.length} Teile` : e.type === 'cape' ? 'Cape' : (SLOTS[(defOf(e.id) || {}).slot] || '');
+  const label = e.kind === 'bundle' ? `${e.items.length} Teile` : e.type === 'cape' ? 'Cape' : e.type === 'emote' ? 'Emote' : (SLOTS[(defOf(e.id) || {}).slot] || '');
   return `<div class="cos-card shop-card tilt rar-${esc(e.rarity)}" role="button" tabindex="0" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(i, 24) * 22}ms" data-key="${esc(e.key)}" data-kind="${e.kind}">
     ${sale}${badge}<button class="wish${isWished(e.key) ? ' on' : ''}" data-wish="${esc(e.key)}" title="Merken"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
     <div class="cos-shot">${shot}</div>
@@ -907,20 +974,16 @@ const SHOP_CATS = [
   ['all', 'Alle', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
   ['wish', 'Merkliste', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
   ['sets', 'Sets', 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4'],
+  ['emotes', 'Emotes', 'M12 4a2 2 0 1 0 0 .1M12 7v6M12 9l-5-3M12 9l5 3M12 13l-3 7M12 13l3 7'],
   ['capes', 'Capes', 'M7 3h10l-.6 2.5L19 21l-3.5-1.6L12 21l-3.5-1.6L5 21 7.6 5.5z'],
-  ['hat', 'Hüte', 'M4 16h16M6 16c0-5 2.5-9 6-9s6 4 6 9'],
-  ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
   ['wings', 'Flügel', 'M12 8c-3-4-8-4-9 0 2 0 3 2 4 4-1 2 0 4 2 4 1-2 2-5 3-8zM12 8c3-4 8-4 9 0-2 0-3 2-4 4 1 2 0 4-2 4-1-2-2-5-3-8z'],
-  ['hand', 'Accessoires', 'M14 3l7 7-9 9-4 1 1-4zM6 18l-3 3'],
-  ['buddy', 'Begleiter', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
-  ['face', 'Gesicht', 'M4 10h16v4H4zM9 10v4M15 10v4'],
-  ['shoes', 'Schuhe', 'M4 15V9l5 1 3 4 8 1v3H4z'],
+  ['hat', 'Hüte', 'M4 16h16M6 16c0-5 2.5-9 6-9s6 4 6 9'],
   ['back', 'Rücken', 'M8 6h8l1 14H7zM10 6V4h4v2'],
-  ['suit', 'Anzüge', 'M8 4l4 2 4-2 4 4-3 2v10H7V10L4 8z'],
-  ['shield', 'Schilde', 'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z'],
-  ['overlay', 'Overlays', 'M8 3h8v18H8zM5 7l3 1M19 7l-3 1M5 17l3-1M19 17l-3-1'],
-  ['bandana', 'Bandanas', 'M4 10h16v3H4zM18 13l2 5M16 13l1 5'],
-  ['neck', 'Hals', 'M6 8c3 3 9 3 12 0M8 10v8M16 10v7'],
+  ['buddy', 'Begleiter', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
+  ['effect', 'Effekte', 'M12 3l2 6 6 .5-4.6 3.8 1.6 6L12 16l-5 3.3 1.6-6L4 9.5 10 9z'],
+  ['hand', 'Hand', 'M14 3l7 7-9 9-4 1 1-4zM6 18l-3 3'],
+  ['face', 'Gesicht', 'M4 10h16v4H4zM9 10v4M15 10v4'],
+  ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
 ];
 const isWished = (key) => (S.config.wishlist || []).includes(key);
 async function toggleWish(key) {
@@ -936,6 +999,7 @@ function shopEntries(cat) {
     if (i.base) return false;                                  // Varianten zeigt die Detailansicht
     if (cat === 'all') return true;
     if (cat === 'capes') return i.type === 'cape';
+    if (cat === 'emotes') return i.type === 'emote';
     return i.type === 'cosmetic' && i.slot === cat;
   });
   const list = items.map(entryOf);
@@ -952,7 +1016,7 @@ function renderShopSide() {
   $$('#shop-side .side-cat').forEach((b) => b.addEventListener('click', () => { S.shopTab = b.dataset.k; renderShopList(); $('shop-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
 }
 function renderShopList() {
-  if (!['all', 'wish', 'sets', 'capes', ...Object.keys(SLOTS)].includes(S.shopTab)) S.shopTab = 'all';
+  if (!['all', 'wish', 'sets', 'capes', 'emotes', ...Object.keys(SLOTS)].includes(S.shopTab)) S.shopTab = 'all';
   renderShopSide();
   $('shop-cat-title').textContent = (SHOP_CATS.find((c) => c[0] === S.shopTab) || [0, 'Alle'])[1];
   const q = ($('shop-search').value || '').trim().toLowerCase();
@@ -986,6 +1050,7 @@ function openModal(html, cls = '') {
   $('modal').classList.add('open');
 }
 function closeModal() {
+  QViewer.stopEmote(false);
   $('modal').classList.add('hidden');
   $('modal').classList.remove('open');
   $('modal-card').className = 'modal-card glass';
@@ -1002,7 +1067,8 @@ function openDetail(e) {
   }).join('') : '';
   const baseKey = e.kind === 'item' ? ((itemByKey(e.key) || {}).base || e.key) : null;
   const fam = baseKey ? [itemByKey(baseKey), ...variantsOf(baseKey)].filter(Boolean) : [];
-  const sub = e.kind === 'bundle' ? `Set · spare ${(e.old - e.price).toLocaleString('de-DE')} Q-Coins` : isCape ? `Cape · ${e.category}` : `${SLOTS[(defOf(e.id) || {}).slot] || ''} · ${e.category}`;
+  const isEmote = e.type === 'emote';
+  const sub = e.kind === 'bundle' ? `Set · spare ${(e.old - e.price).toLocaleString('de-DE')} Q-Coins` : isCape ? `Cape · ${e.category}` : isEmote ? 'Emote · im Spiel mit B' : `${SLOTS[(defOf(e.id) || {}).slot] || ''} · ${e.category}`;
   openModal(`
     <div class="detail-stage" style="--hero-c:${e.card[1]}"><div class="viewer-slot"></div></div>
     <div class="detail-info">
@@ -1013,15 +1079,16 @@ function openDetail(e) {
       ${fam.length > 1 ? `<div class="variants"><span class="muted small">Varianten</span><div>${fam.map((it) => { const d = defOf(it.id) || {}; const c = d.card || ['#222', '#fff']; return `<button class="var-dot${it.key === e.key ? ' on' : ''}" data-vkey="${esc(it.key)}" title="${esc(it.name)}" style="--a:${c[0]};--b:${c[1]}">${owned(it.key) ? '<i>✓</i>' : ''}</button>`; }).join('')}</div></div>` : ''}
       <div class="row">${priceTag(e)}</div>
       <div class="row end"><button class="btn ghost" id="det-close">Schließen</button>
-        ${e.owned ? `<button class="btn primary" id="det-wear">Anziehen</button>` : e.exclusive ? '' : `<button class="btn primary" id="det-buy">${e.price ? 'Kaufen' : 'Holen'}</button>`}</div>
+        ${e.owned ? `<button class="btn primary" id="det-wear">${isEmote ? 'Zum Emote-Rad' : 'Anziehen'}</button>` : e.exclusive ? '' : `<button class="btn primary" id="det-buy">${e.price ? 'Kaufen' : 'Holen'}</button>`}</div>
     </div>`, 'detail');
   const slot = document.querySelector('#modal-card .viewer-slot');
   QViewer.mount(slot);
   QViewer.setAutoRotate(true);
   const show = (elytra) => QViewer.update({ skin: activeSkin(), slim: S.account.slim, cape: isCape ? e.image : null, elytra, defs: S.defs, cosmetics: ids, thinCape: S.config.thinCape !== false });
   show(false);
+  if (isEmote) { QViewer.setAutoRotate(false); QViewer.turn(-0.45); QViewer.playEmote(emoteOf(e.id), { forever: true }); }
   const sl = ids.map((id) => (defOf(id) || {}).slot);
-  QViewer.turn(isCape || sl.some((x) => ['wings', 'back'].includes(x)) ? Math.PI * 0.82 : sl.includes('shield') ? -1.0 : sl.includes('hand') ? 0.9 : -0.5);
+  if (!isEmote) QViewer.turn(isCape || sl.some((x) => ['wings', 'back'].includes(x)) ? Math.PI * 0.82 : sl.includes('hand') ? 0.9 : -0.5);
   if (isCape) $('det-mode').addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     $$('#det-mode button').forEach((x) => x.classList.toggle('on', x === b));
@@ -1055,6 +1122,7 @@ async function buy(e, btn) {
 }
 
 async function wearEntry(e) {
+  if (e.type === 'emote') { closeModal(); S.cosFilter = 'Emotes'; showPage('cosmetics'); return; }
   try {
     if (e.type === 'cape') {
       await call('cape:apply', { preset: e.id });

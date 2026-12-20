@@ -12,7 +12,13 @@ window.QViewer = (function () {
 
   function grabCtors(v) {
     const headMesh = v.playerObject.skin.head.children[0];
-    return { Mesh: headMesh.constructor, Box: headMesh.geometry.constructor, Mat: v.playerObject.skin.layer1Material.constructor };
+    const Box = headMesh.geometry.constructor;
+    const map = v.playerObject.skin.layer1Material.map;
+    return {
+      Mesh: headMesh.constructor, Box, Mat: v.playerObject.skin.layer1Material.constructor,
+      Geo: Object.getPrototypeOf(Box.prototype).constructor, Attr: headMesh.geometry.attributes.position.constructor,
+      Tex: map ? map.constructor : null, colorSpace: map ? map.colorSpace : undefined,
+    };
   }
 
   function create(host, opts = {}) {
@@ -45,6 +51,105 @@ window.QViewer = (function () {
     if (p.rot) m.rotation.set(p.rot[0] * DEG, p.rot[1] * DEG, p.rot[2] * DEG);
     meshes.push(m);
     return m;
+  }
+
+
+  // ---------- Textur-Modelle (Würfel/Flächen mit Pixel-Texturen, siehe tools/qtex.py) ----------
+  const texCache = {};
+  function grabTex(v) {
+    const t = v && (v.skinTexture || v.capeTexture);
+    if (t && !C.Tex) { C.Tex = t.constructor; C.colorSpace = t.colorSpace; }
+  }
+  function loadTex(url) {
+    grabTex(viewer);
+    const img = new Image();
+    const tex = new C.Tex(img);
+    tex.magFilter = 1003; tex.minFilter = 1003; tex.generateMipmaps = false; // NearestFilter
+    if (C.colorSpace) tex.colorSpace = C.colorSpace;
+    const ready = new Promise((res) => { img.onload = () => { tex.needsUpdate = true; res(); }; img.onerror = () => res(); });
+    img.src = url;
+    return { tex, ready };
+  }
+  function texFor(def) {
+    if (!def.texImg) return null;
+    if (!texCache[def.id]) {
+      const c = loadTex(def.texImg);
+      const e = def.texEmi ? loadTex(def.texEmi) : null;
+      texCache[def.id] = { tex: c.tex, etex: e && e.tex, ready: Promise.all([c.ready, e ? e.ready : null]) };
+    }
+    return texCache[def.id];
+  }
+  function texReady(defs, ids) {
+    return Promise.all(ids.map((id) => defs.find((d) => d.id === id)).filter(Boolean).map((d) => (texFor(d) || {}).ready));
+  }
+  // Ecken je Seite (von außen gesehen: oben links, oben rechts, unten rechts, unten links)
+  const FACE = {
+    f: [[0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 0, 1], [0, 0, 1]],
+    b: [[1, 1, 0], [0, 1, 0], [0, 0, 0], [1, 0, 0], [0, 0, -1]],
+    l: [[1, 1, 1], [1, 1, 0], [1, 0, 0], [1, 0, 1], [1, 0, 0]],
+    r: [[0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0], [-1, 0, 0]],
+    t: [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], [0, 1, 0]],
+    d: [[0, 0, 1], [1, 0, 1], [1, 0, 0], [0, 0, 0], [0, -1, 0]],
+  };
+  function rotMat(r) {
+    const [a, b, c] = r.map((x) => x * DEG);
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+    // R = Rx * Ry * Rz (wie three.js 'XYZ' und die Mod)
+    return [
+      [cb * cc, -cb * sc, sb],
+      [ca * sc + sa * sb * cc, ca * cc - sa * sb * sc, -sa * cb],
+      [sa * sc - ca * sb * cc, sa * cc + ca * sb * sc, ca * cb],
+    ];
+  }
+  const mul = (m, v) => [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]];
+  function cubeGeo(cubes, W, H) {
+    const pos = [], nor = [], uv = [], idx = [];
+    for (const c of cubes) {
+      const [x, y, z] = c.from, [w, h, d] = c.size;
+      const ctr = [x + w / 2, y + h / 2, z + d / 2];
+      const R = c.rot ? rotMat(c.rot) : null;
+      for (const side in c.faces) {
+        const f = FACE[side], [u, v, uw, vh] = c.faces[side];
+        const u0 = u / W, u1 = (u + uw) / W, v0 = 1 - v / H, v1 = 1 - (v + vh) / H;
+        const uvs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        const base = pos.length / 3;
+        let n = f[4];
+        if (R) n = mul(R, n);
+        for (let k = 0; k < 4; k++) {
+          let p = [x + f[k][0] * w, y + f[k][1] * h, z + f[k][2] * d];
+          if (R) { const q = mul(R, [p[0] - ctr[0], p[1] - ctr[1], p[2] - ctr[2]]); p = [q[0] + ctr[0], q[1] + ctr[1], q[2] + ctr[2]]; }
+          pos.push(...p); nor.push(...n); uv.push(...uvs[k]);
+        }
+        idx.push(base, base + 3, base + 2, base, base + 2, base + 1);
+      }
+    }
+    const g = new C.Geo();
+    g.setAttribute('position', new C.Attr(new Float32Array(pos), 3));
+    g.setAttribute('normal', new C.Attr(new Float32Array(nor), 3));
+    g.setAttribute('uv', new C.Attr(new Float32Array(uv), 2));
+    g.setIndex(idx);
+    return g;
+  }
+  function texMaterial(t, translucent) {
+    const opts = { map: t.tex, roughness: 1, metalness: 0, side: 2, alphaTest: translucent ? 0.02 : 0.5 };
+    if (translucent) { opts.transparent = true; opts.depthWrite = false; }
+    if (t.etex) { opts.emissive = 0xffffff; opts.emissiveMap = t.etex; opts.emissiveIntensity = 1; }
+    return new C.Mat(opts);
+  }
+  function addCubes(node, def, g, glows) {
+    const t = texFor(def);
+    if (!t || !g.cubes || !g.cubes.length) return;
+    const [W, H] = def.texSize;
+    for (const translucent of [false, true]) {
+      const list = g.cubes.filter((c) => !!c.alpha === translucent);
+      if (!list.length) continue;
+      const mat = texMaterial(t, translucent);
+      const m = new C.Mesh(cubeGeo(list, W, H), mat);
+      if (translucent) m.renderOrder = 2;
+      meshes.push(m);
+      node.add(m);
+      if (t.etex) glows.push(mat);
+    }
   }
 
   function clear() {
@@ -85,7 +190,8 @@ window.QViewer = (function () {
         node.position.set(g.pivot[0] + o[0], base, g.pivot[2] + o[2]);
         nodes.push(node);
         const glows = [];
-        for (const p of g.parts) {
+        addCubes(node, def, g, glows);
+        for (const p of g.parts || []) {
           const m = box(p);
           if (p.glow) glows.push(m.material);
           node.add(m);
@@ -105,6 +211,7 @@ window.QViewer = (function () {
       for (const o of spec.osc || []) rot['xyz'.indexOf(o.axis)] += Math.sin(t * o.speed * 2 + (o.phase || 0)) * o.amp;
       if (spec.spin) rot[1] += t * spec.spin;
       node.rotation.set(rot[0] * DEG, rot[1] * DEG, rot[2] * DEG);
+      if (spec.scale) node.scale.setScalar(spec.scale);
       node.position.y = base + (spec.bob ? Math.sin(t * spec.bob.speed * 2) * spec.bob.amp : 0);
       if (spec.pulse) {
         const k = 0.55 + 0.45 * Math.sin(t * spec.pulse * 2);
@@ -198,11 +305,67 @@ window.QViewer = (function () {
     });
   }
 
+
+  // ---------- Emotes (Keyframes aus resources/emotes.json) ----------
+  const EBONES = { head: 'head', body: 'body', armL: 'leftArm', armR: 'rightArm', legL: 'leftLeg', legR: 'rightLeg' };
+  let emote = null; // { def, start, prevAnim, onEnd }
+  function emotePose(def, t) {
+    const fr = def.frames;
+    if (def.loop) t = t % def.duration;
+    t = Math.min(t, def.duration);
+    let i = 0;
+    while (i < fr.length - 2 && fr[i + 1].t <= t) i++;
+    const a = fr[i], b = fr[Math.min(i + 1, fr.length - 1)];
+    let k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+    k = def.step ? (k < 0.85 ? 0 : (k - 0.85) / 0.15) : 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, k)));
+    const pose = {};
+    for (const bn in EBONES) {
+      const va = a[bn] || [0, 0, 0], vb = b[bn] || [0, 0, 0];
+      pose[bn] = [0, 1, 2].map((j) => va[j] + (vb[j] - va[j]) * k);
+    }
+    pose.y = (a.y || 0) + ((b.y || 0) - (a.y || 0)) * k;
+    return pose;
+  }
+  function applyPose(v, pose) {
+    const skin = v.playerObject.skin;
+    for (const bn in EBONES) {
+      const part = skin[EBONES[bn]];
+      if (!part) continue;
+      part.rotation.order = 'ZYX'; // wie Minecraft
+      const r = pose ? pose[bn] : [0, 0, 0];
+      part.rotation.set(r[0] * DEG, r[1] * DEG, r[2] * DEG);
+    }
+    if (skin.userData.baseY === undefined) skin.userData.baseY = skin.position.y;
+    skin.position.y = skin.userData.baseY + (pose ? pose.y : 0);
+  }
+  function playEmote(def, opts = {}) {
+    if (!viewer || !def) return;
+    if (emote) stopEmote(false);
+    emote = { def, start: time, prevAnim: viewer.animation, forever: !!opts.forever, onEnd: opts.onEnd };
+    viewer.animation = null;
+  }
+  function stopEmote(callEnd = true) {
+    if (!emote || !viewer) return;
+    const e = emote; emote = null;
+    applyPose(viewer, null);
+    for (const bn in EBONES) { const p = viewer.playerObject.skin[EBONES[bn]]; if (p) p.rotation.order = 'XYZ'; }
+    viewer.animation = e.prevAnim;
+    if (callEnd && e.onEnd) e.onEnd();
+  }
+  function stepEmote() {
+    if (!emote || !viewer) return;
+    const t = time - emote.start;
+    if (!emote.def.loop && !emote.forever && t > emote.def.duration) { stopEmote(); return; }
+    const dur = emote.def.duration;
+    applyPose(viewer, emotePose(emote.def, emote.forever && !emote.def.loop ? t % (dur + 0.6) : t));
+  }
+
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
     poseGroups(time);
+    stepEmote();
     stepParticles(dt);
     requestAnimationFrame(loop);
   }
@@ -298,6 +461,7 @@ window.QViewer = (function () {
     if ('skin' in next || 'slim' in next) {
       if (state.skin) await viewer.loadSkin(state.skin, { model: state.slim ? 'slim' : 'default' });
       else viewer.resetSkin();
+      grabTex(viewer);
     }
     if ('cape' in next || 'elytra' in next) await setCape(state.cape, state.elytra);
     applyThin();
@@ -317,6 +481,7 @@ window.QViewer = (function () {
   const setAutoRotate = (on) => { if (viewer) { viewer.autoRotate = on; viewer.autoRotateSpeed = 1.2; } };
   const turn = (angle) => { if (viewer) viewer.playerObject.rotation.y = angle; };
   const setZoom = (z) => { if (viewer) viewer.zoom = z; };
+  const setOffset = (y) => { if (viewer) viewer.playerObject.position.y = y; };
 
   // Vorschaubilder für Karten. list: ['id', …] oder [{ key, ids: [...] }, …] (z. B. ganze Sets)
   async function snapshots(defs, skin, slim, list, size = 220) {
@@ -328,14 +493,24 @@ window.QViewer = (function () {
     v.setSize(size, Math.round(size * 1.15));
     if (!C) C = grabCtors(v);
     if (skin) await v.loadSkin(skin, { model: slim ? 'slim' : 'default' });
+    grabTex(v);
     const out = {};
     const saved = { meshes, groups, particles, auras };
     for (const entry of list) {
       const key = typeof entry === 'string' ? entry : entry.key;
       const ids = typeof entry === 'string' ? [entry] : entry.ids;
       const slots = ids.map((id) => (defs.find((d) => d.id === id) || {}).slot).filter(Boolean);
+      if (entry.emote) {
+        applyPose(v, emotePose(entry.emote, entry.emoteT ?? entry.emote.duration * 0.45));
+        v.playerObject.rotation.y = entry.rot ?? -0.45; v.playerObject.position.y = entry.y ?? -3; v.zoom = entry.zoom ?? 0.7;
+        v.render();
+        out[key] = v.canvas.toDataURL('image/png');
+        applyPose(v, null);
+        continue;
+      }
       if (!slots.length) continue;
       meshes = []; groups = []; particles = []; auras = [];
+      await texReady(defs, ids);
       build(v, ids, defs);
       // Kamera je nach Slot: Kopfteile nah, Flügel von hinten, Schild von links, Schuhe unten …
       const has = (...xs) => slots.some((sl) => xs.includes(sl));
@@ -385,5 +560,5 @@ window.QViewer = (function () {
     requestAnimationFrame(step);
   }
 
-  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, snapshots, pop, get state() { return state; } };
+  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, snapshots, playEmote, stopEmote, emotePose, pop, get state() { return state; } };
 })();

@@ -9,3 +9,4 @@ cape-server/cosmetics/
 cape-server/accounts/
 cape-server/tebex.json
 *.zip
+__pycache__/

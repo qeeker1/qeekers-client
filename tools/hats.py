@@ -1,0 +1,276 @@
+"""Kopf-Cosmetics (Textur-Modelle). Kopf: x -4..4, y 0..8, z -4..4 (vorne z+)."""
+import math
+import numpy as np
+from qtex import Tex, Model, shades, rgb, mix, erode, dilate, face_flat
+from wingart import capsule_mask, lerp
+
+WHITE = (255, 255, 255, 255)
+
+
+def osc(axis, amp, speed, phase=0):
+    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+
+
+def lighten(sh, k):
+    return [mix(c, WHITE, k) for c in sh]
+
+
+def flat(sh, **kw):
+    return face_flat(sh, **kw)
+
+
+def painter(fn, sh=None, other=None):
+    """Seiten-Dict: Vorderseite eigener Maler, Rest flach."""
+    o = other or flat(sh)
+    return {s: (fn if s == "f" else o) for s in "fblrtd"}
+
+
+def gem(t, cx, cy, r, sh, glow=True):
+    m = t.poly([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)])
+    t.bevel(m, sh, outline=True, glow=glow)
+    if r >= 1.8:
+        t.put(t.rect(int(cx - r * 0.45), int(cy - r * 0.45), 1, 1) & m, WHITE, glow=glow)
+    return m
+
+
+def circle_face(sh, r_frac=1.0, ring=None, noise=0.1, inner=None):
+    """Runde Oberseite (Krempe): außerhalb des Kreises transparent."""
+    def paint(w, h, side):
+        t = Tex(w, h)
+        m = t.ellipse(w / 2, h / 2, w / 2 * r_frac, h / 2 * r_frac)
+        t.bevel(m, sh, outline=True, noise=noise, light=(-1, -1) if side == "t" else (1, 1))
+        if inner is not None:
+            t.put(t.ellipse(w / 2, h / 2, inner[0], inner[1]), (0, 0, 0, 0))
+        return t
+    return paint
+
+
+# =====================================================================
+def royal_crown(m, gold, gemA, gemB, glow=True):
+    root = m.group((0, 7.8, 0))
+    r, h = 4.7, 5.5
+    pw, ph = int(r * 2 * m.density), int(h * m.density)
+    t = Tex(pw, ph)
+    band_h = 5
+    band = t.rect(0, ph - band_h, pw, band_h)
+    spk = t.mask(); balls = t.mask()
+    n = 3
+    for i in range(n + 1):
+        cx = i * pw / n
+        tall = 3.5 if i % 3 else 0
+        spk |= t.poly([(cx - 3.2, ph - band_h + 1), (cx, 3.5 + tall), (cx + 3.2, ph - band_h + 1)])
+        balls |= t.ellipse(cx, 2.6 + tall, 1.8, 1.8)
+    for i in range(n):
+        cx = (i + 0.5) * pw / n
+        spk |= t.poly([(cx - 2.2, ph - band_h + 1), (cx, ph - band_h - 4), (cx + 2.2, ph - band_h + 1)])
+    t.bevel(spk, gold, outline=True, grad=2)
+    t.bevel(balls, lighten(gold, 0.15), outline=True)
+    t.bevel(band, gold, outline=True, grad=0)
+    t.put(t.rect(0, ph - band_h, pw, 1), gold[-1])
+    t.put(t.rect(0, ph - 1, pw, 1), gold[1])
+    for i in range(n):
+        cx = (i + 0.5) * pw / n
+        if i == 1: gem(t, cx - 0.5, ph - 2.6, 2.2, gemA, glow)
+        else: t.put(t.rect(int(cx) - 1, ph - 3, 2, 2), gemB[4], glow=glow)
+    for k in range(4):
+        g = m.group((0, 0, 0), parent=root, rot=[0, 90 * k, 0])
+        g2 = m.group((0, 0, r - 0.3), parent=g, rot=[-6, 0, 0])
+        m.sprite(g2, t, (-r, h, 0), 1 / m.density, 0.7)
+    # Samtkissen innen
+    m.cube(root, (-r + 0.6, 0.2, -r + 0.6), (2 * r - 1.2, 2.2, 2 * r - 1.2), flat(shades("#9c1530")), sides="t")
+    return root
+
+
+def witch_hat(m, cloth, band, buckle):
+    root = m.group((0, 7.6, 0), rot=[-6, 0, 0])
+    m.cube(root, (-7, 0, -7), (14, 0.8, 14), {"t": circle_face(cloth), "d": circle_face(cloth), "f": None, "b": None, "l": None, "r": None}, alpha=True)
+    sizes = [(8.6, 3.2), (6.6, 3.0), (4.6, 3.0), (2.8, 3.0), (1.4, 2.6)]
+    parent = root; y = 0.8
+    for i, (w, h) in enumerate(sizes):
+        g = m.group((0, y if i == 0 else sizes[i - 1][1], 0), parent=parent,
+                    rot=[0 if i < 2 else -14 - i * 4, 0, 0], osc=[osc("z", 3 + i, 1.0, -i * 0.6)] if i >= 2 else None)
+        def front(pw, ph, s, i=i):
+            t = Tex(pw, ph)
+            t.bevel(np.ones((ph, pw), bool), cloth, outline=False, noise=0.15, seed=i, grad=1)
+            if i == 0:
+                t.put(t.rect(0, ph - 3, pw, 3), band[3]); t.put(t.rect(0, ph - 3, pw, 1), band[5])
+                bx = pw // 2
+                bm = t.rect(bx - 2, ph - 4, 5, 5) & ~t.rect(bx - 1, ph - 3, 3, 3)
+                t.bevel(bm, buckle, outline=True)
+            return t
+        def side(pw, ph, s, i=i):
+            t = Tex(pw, ph)
+            t.bevel(np.ones((ph, pw), bool), cloth, base=2 if s != "t" else 4, outline=False, noise=0.15, seed=i + 9, grad=1)
+            if i == 0 and s in "blr":
+                t.put(t.rect(0, ph - 3, pw, 3), band[3]); t.put(t.rect(0, ph - 3, pw, 1), band[5])
+            return t
+        m.cube(g, (-w / 2, 0, -w / 2), (w, h, w), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None})
+        parent = g
+    return root
+
+
+def top_hat(m, cloth, band, accent=None):
+    root = m.group((0, 7.7, 0), rot=[-4, 0, 0])
+    m.cube(root, (-6, 0, -6), (12, 0.8, 12), {"t": circle_face(cloth, noise=0.05), "d": circle_face(cloth, noise=0.05),
+                                              "f": None, "b": None, "l": None, "r": None}, alpha=True)
+    def side(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(np.ones((ph, pw), bool), cloth, outline=False, noise=0.08, seed=3, grad=2, base=3 if s in "fb" else 2)
+        t.bevel(t.rect(0, ph - 5, pw, 3), band, outline=False)
+        t.put(t.rect(0, ph - 5, pw, 1), band[-1])
+        if accent is not None and s == "f":
+            from hats import gem as _g
+        return t
+    def top(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(np.ones((ph, pw), bool), cloth, base=4, outline=True, noise=0.05); return t
+    m.cube(root, (-3.9, 0.8, -3.9), (7.8, 7.5, 7.8), {"f": side, "b": side, "l": side, "r": side, "t": top, "d": None})
+    if accent is not None:
+        g = m.group((0, 0, 0), parent=root)
+        t = Tex(8, 8)
+        gem(t, 4, 4, 3.5, accent, True)
+        m.sprite(g, t, (-2, 3.6, 3.95), 0.5, 0.4)
+    return root
+
+
+def ears(m, fur, inner, tip=None, h=5.5, w=4.2, fox=False):
+    root = m.group((0, 7.8, 0))
+    pw, ph = int(w * m.density), int(h * m.density)
+    t = Tex(pw, ph)
+    outer = t.poly([(0, ph), (pw * 0.15 if not fox else 0, ph * 0.45), (pw * 0.62, 0), (pw, ph)])
+    t.bevel(outer, fur, outline=True, grad=2)
+    inn = t.poly([(pw * 0.25, ph - 1), (pw * 0.35, ph * 0.5), (pw * 0.6, ph * 0.25), (pw * 0.8, ph - 1)])
+    t.bevel(inn & erode(outer), inner, outline=False)
+    if tip is not None:
+        yy = np.arange(ph)[:, None] * np.ones((1, pw))
+        tm = outer & (yy < ph * 0.32)
+        t.bevel(tm, tip, outline=False)
+        t.put(tm & ~erode(outer), tip[1])
+    for side in (1, -1):
+        tt = t if side == 1 else Tex(pw, ph)
+        if side == -1: tt.c = t.c[:, ::-1].copy(); tt.e = t.e[:, ::-1].copy()
+        g = m.group((side * 2.6, 0, 0.5), parent=root, rot=[-8, 0, side * 12],
+                    osc=[osc("z", side * 6, 1.6, 0 if side == 1 else 2.0), osc("x", 4, 0.8, 1)])
+        m.sprite(g, tt, (-w / 2, h, 0), 1 / m.density, 0.9)
+    return root
+
+
+def propeller_cap(m, a, b, c, bill):
+    root = m.group((0, 5.0, 0))
+    def quad(pw, ph, s):
+        t = Tex(pw, ph)
+        cols = [a, b, c, b]
+        for i in range(4):
+            x0 = i * pw // 4
+            t.bevel(t.rect(x0, 0, pw // 4 + 1, ph), cols[i], outline=False, noise=0.1, seed=i, grad=1)
+        t.put(t.rect(0, ph - 1, pw, 1), a[1])
+        return t
+    def top(pw, ph, s):
+        t = Tex(pw, ph)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        cols = [a, b, c, b]
+        q = ((xx >= pw / 2).astype(int) + 2 * (yy >= ph / 2).astype(int))
+        for i in range(4):
+            t.bevel((q == i), cols[i], outline=False, noise=0.1, seed=i)
+        return t
+    m.cube(root, (-4.25, 0, -4.25), (8.5, 3.6, 8.5), {"f": quad, "b": quad, "l": quad, "r": quad, "t": top, "d": None})
+    m.cube(root, (-4.2, 0, 3.6), (8.4, 0.7, 4.6), flat(bill, noise=0.1), sides="fblrtd")
+    stem = m.group((0, 3.6, 0), parent=root)
+    m.cube(stem, (-0.5, 0, -0.5), (1, 2.0, 1), flat(shades("#d9d9e0")))
+    m.cube(stem, (-0.9, 2.0, -0.9), (1.8, 0.9, 1.8), flat(c))
+    prop = m.group((0, 2.5, 0), parent=stem, spin=900)
+    for k in range(2):
+        g = m.group((0, 0, 0), parent=prop, rot=[0, 90 * k, 0])
+        for sgn, col in ((1, a), (-1, b)):
+            m.cube(g, (0.6 if sgn > 0 else -6.6, 0.15, -0.9), (6, 0.35, 1.8), flat(col, noise=0.05), rot=[sgn * 12, 0, 0])
+    return root
+
+
+def halo(m, ring, y=11.5, r=4.4, spin=40):
+    root = m.group((0, y, 0), bob={"amp": 0.5, "speed": 1.1}, pulse=1.4)
+    rot_g = m.group((0, 0, 0), parent=root, spin=spin)
+    flat_g = m.group((0, 0, 0), parent=rot_g, rot=[90, 0, 0])
+    n = int(r * 2 * m.density) + 2
+    t = Tex(n, n)
+    o = t.ellipse(n / 2, n / 2, n / 2 - 0.2, n / 2 - 0.2)
+    i = t.ellipse(n / 2, n / 2, n / 2 - 2.6, n / 2 - 2.6)
+    ringm = o & ~i
+    t.bevel(ringm, ring, outline=False, glow=True, light=(-1, -1))
+    t.put(ringm & ~erode(ringm), ring[-2], glow=True)
+    m.sprite(flat_g, t, (-n / 2 / m.density, n / 2 / m.density, 0), 1 / m.density, 0.8)
+    return root
+
+
+def viking(m, metal, horn, trim):
+    root = m.group((0, 0, 0))
+    def dome(pw, ph, s):
+        t = Tex(pw, ph)
+        t.bevel(np.ones((ph, pw), bool), metal, outline=False, noise=0.12, seed=4, grad=2)
+        t.bevel(t.rect(0, ph - 3, pw, 3), trim, outline=False)
+        for x in range(2, pw, 4):
+            t.put(t.rect(x, ph - 2, 1, 1), trim[-1])
+        if s in "fblr":
+            t.bevel(t.rect(pw // 2 - 1, 0, 3, ph - 3), trim, outline=False)
+        return t
+    def top(pw, ph, s):
+        t = Tex(pw, ph); t.bevel(np.ones((ph, pw), bool), metal, base=4, outline=False, noise=0.1)
+        t.bevel(t.rect(pw // 2 - 1, 0, 3, ph) | t.rect(0, ph // 2 - 1, pw, 3), trim, outline=False)
+        return t
+    m.cube(root, (-4.6, 5.2, -4.6), (9.2, 3.3, 9.2), {"f": dome, "b": dome, "l": dome, "r": dome, "t": top, "d": None})
+    m.cube(root, (-3.6, 8.5, -3.6), (7.2, 1.2, 7.2), {"t": top, "f": dome, "b": dome, "l": dome, "r": dome, "d": None})
+    m.cube(root, (-0.7, 2.6, 4.4), (1.4, 3.0, 0.6), flat(trim))
+    for side in (1, -1):
+        h0 = m.group((side * 4.4, 6.8, 0), parent=root, rot=[0, 0, side * 8])
+        segs = [(1.9, 2.6), (1.6, 2.4), (1.3, 2.2), (1.0, 2.0), (0.7, 1.8)]
+        par = h0; prev = 0
+        for i, (w, ln) in enumerate(segs):
+            g = m.group((side * prev, 0, 0), parent=par, rot=[0, 0, side * (8 if i == 0 else 22)])
+            col = horn if i < 3 else lighten(horn, 0.25)
+            m.cube(g, ((0 if side > 0 else -ln), -w / 2, -w / 2), (ln, w, w), flat(col, noise=0.12, seed=i))
+            par = g; prev = ln
+    return root
+
+
+def santa(m, red, fur):
+    root = m.group((0, 7.4, 0))
+    m.cube(root, (-4.8, 0, -4.8), (9.6, 2.2, 9.6), flat(fur, noise=0.35, seed=1))
+    sizes = [(8.4, 2.6), (6.6, 2.6), (4.8, 2.6), (3.2, 2.4), (2.0, 2.2)]
+    par = root; prev_h = 2.2
+    for i, (w, h) in enumerate(sizes):
+        g = m.group((0, prev_h, 0), parent=par, rot=[-4 if i < 2 else -22, 0, 0 if i < 2 else 10],
+                    osc=[osc("z", 3 + i * 1.5, 1.2, -i * 0.5)] if i >= 1 else None)
+        m.cube(g, (-w / 2, 0, -w / 2), (w, h, w), flat(red, noise=0.15, seed=i + 3))
+        par = g; prev_h = h
+    pom = m.group((0, prev_h, 0), parent=par)
+    m.cube(pom, (-1.6, -0.4, -1.6), (3.2, 3.2, 3.2), flat(fur, noise=0.4, seed=9))
+    return root
+
+
+def horns(m, horn, tipc, glow=True):
+    root = m.group((0, 7.0, 0))
+    for side in (1, -1):
+        h0 = m.group((side * 2.6, 0.5, 1.2), parent=root, rot=[-10, 0, -side * 10])
+        segs = [(2.0, 2.4), (1.6, 2.2), (1.2, 2.0), (0.8, 1.8)]
+        par = h0; prev = 0
+        for i, (w, ln) in enumerate(segs):
+            g = m.group((0, prev, 0), parent=par, rot=[-22, 0, side * 10])
+            m.cube(g, (-w / 2, 0, -w / 2), (w, ln, w), flat(horn if i < 2 else tipc, noise=0.1, seed=i, glow=glow and i >= 2))
+            par = g; prev = ln
+    return root
+
+
+def headphones(m, body, pad, light):
+    root = m.group((0, 0, 0), pulse=2.0)
+    m.cube(root, (-4.6, 8.4, -1.0), (9.2, 1.1, 2.0), flat(body))
+    for side in (1, -1):
+        m.cube(root, ((4.3 if side > 0 else -5.4), 4.0, -1.0), (1.1, 4.6, 2.0), flat(body))
+        def cup(pw, ph, s):
+            t = Tex(pw, ph)
+            t.bevel(np.ones((ph, pw), bool), body, outline=True, noise=0.05)
+            ring = t.ellipse(pw / 2, ph / 2, pw / 2 - 1.5, ph / 2 - 1.5) & ~t.ellipse(pw / 2, ph / 2, pw / 2 - 3, ph / 2 - 3)
+            t.put(ring, light[4], glow=True)
+            t.put(t.ellipse(pw / 2, ph / 2, 1.5, 1.5), light[5], glow=True)
+            return t
+        sd = "l" if side > 0 else "r"
+        m.cube(root, ((4.1 if side > 0 else -6.2), 0.8, -2.6), (2.1, 4.4, 5.2),
+               {s: (cup if s == sd else flat(body)) for s in "fblrtd"})
+    return root

@@ -5,6 +5,11 @@
 //   DELETE /capes              -> eigenes Cape entfernen (gleicher Header)
 //   GET    /cosmetics/<uuid>.json -> {"equipped": [...]} angelegte Cosmetics
 //   PUT    /cosmetics          -> eigene Cosmetics speichern (JSON {"equipped": [...]}, gleicher Header)
+//   GET    /shop/me            -> {coins, owned, dailyReady} (Auth)
+//   POST   /shop/daily         -> tägliche Coins abholen (Auth)
+//   POST   /shop/buy           -> {key} oder {bundle} kaufen (Auth)
+//   PUT    /capes/preset/<id>  -> Shop-Cape anlegen (nur wenn kostenlos oder gekauft)
+//   POST   /admin/grant        -> {uuid, coins?, items?[]} Coins/Items gutschreiben (Header X-Admin-Key)
 //   GET    /health             -> "ok"
 //
 // Wer ein Cape hochlädt, wird über den echten Minecraft-Token bei Mojang geprüft.
@@ -18,6 +23,12 @@ const crypto = require('node:crypto');
 const PORT = Number(process.env.PORT || 8080);
 const CAPE_DIR = path.resolve(process.env.CAPE_DIR || path.join(__dirname, 'capes'));
 const COSMETIC_DIR = path.resolve(process.env.COSMETIC_DIR || path.join(__dirname, 'cosmetics'));
+const ACCOUNT_DIR = path.resolve(process.env.ACCOUNT_DIR || path.join(__dirname, 'accounts'));
+const SHOP_FILE = path.resolve(process.env.SHOP_FILE || path.join(__dirname, '..', 'launcher', 'resources', 'shop.json'));
+const PRESET_DIR = path.resolve(process.env.CAPE_PRESETS_DIR || path.join(__dirname, '..', 'launcher', 'resources', 'capes'));
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const { dailyPicks, priceOf } = require('./shopdaily');
+const SHOP = fs.existsSync(SHOP_FILE) ? JSON.parse(fs.readFileSync(SHOP_FILE, 'utf8')) : { currency: { daily: 50, start: 200 }, daily: { count: 6, discounted: 2, discount: 0.3 }, items: [], bundles: [] };
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB (animierte Capes)
 const PROFILE_URL = process.env.PROFILE_URL || 'https://api.minecraftservices.com/minecraft/profile';
 // Optional: Nur diese UUIDs dürfen Capes setzen (kommagetrennt, leer = alle)
@@ -26,8 +37,29 @@ const ALLOWLIST = (process.env.ALLOWED_UUIDS || '')
 
 fs.mkdirSync(CAPE_DIR, { recursive: true });
 fs.mkdirSync(COSMETIC_DIR, { recursive: true });
+fs.mkdirSync(ACCOUNT_DIR, { recursive: true });
 
 const tokenCache = new Map(); // token-hash -> { uuid, name, expires }
+
+// ---------- Konten (Coins + gekaufte Items) ----------
+const itemOf = (key) => SHOP.items.find((i) => i.key === key);
+function loadAccount(uuid) {
+  const file = path.join(ACCOUNT_DIR, `${uuid}.json`);
+  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  return { coins: SHOP.currency.start || 0, owned: [], lastDaily: 0 };
+}
+function saveAccount(uuid, acc) {
+  fs.writeFileSync(path.join(ACCOUNT_DIR, `${uuid}.json`), JSON.stringify(acc));
+}
+// Besitzt der Spieler das Item? (kostenlose Items gehören allen)
+function owns(acc, key) {
+  const it = itemOf(key);
+  if (!it) return false;
+  if (it.price === 0 && !it.exclusive) return true;
+  return acc.owned.includes(key);
+}
+const DAY_MS = 20 * 60 * 60 * 1000; // tägliche Belohnung alle 20 Stunden
+const accountView = (acc) => ({ coins: acc.coins, owned: acc.owned, dailyReady: Date.now() - (acc.lastDaily || 0) >= DAY_MS, nextDaily: (acc.lastDaily || 0) + DAY_MS });
 
 function normUuid(raw) {
   const id = String(raw || '').replace(/-/g, '').toLowerCase();
@@ -98,8 +130,8 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'OPTIONS') {
       return send(res, 204, '', {
-        'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Admin-Key',
       });
     }
 
@@ -116,6 +148,83 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+
+    // ---------- Shop ----------
+    if (url.pathname.startsWith('/shop/')) {
+      const user = await authenticate(req);
+      if (!user) return json(res, 401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+      const acc = loadAccount(user.uuid);
+
+      if (req.method === 'GET' && url.pathname === '/shop/me') return json(res, 200, accountView(acc));
+
+      if (req.method === 'POST' && url.pathname === '/shop/daily') {
+        if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(res, 400, { error: 'Die tägliche Belohnung ist noch nicht bereit.' });
+        acc.coins += SHOP.currency.daily || 50;
+        acc.lastDaily = Date.now();
+        saveAccount(user.uuid, acc);
+        return json(res, 200, { ...accountView(acc), reward: SHOP.currency.daily || 50 });
+      }
+
+      if (req.method === 'POST' && url.pathname === '/shop/buy') {
+        let body;
+        try { body = JSON.parse((await readBody(req)).toString('utf8') || '{}'); } catch { return json(res, 400, { error: 'Ungültige Daten' }); }
+        let keys, price;
+        if (body.bundle) {
+          const b = SHOP.bundles.find((x) => x.id === body.bundle);
+          if (!b) return json(res, 404, { error: 'Bundle nicht gefunden' });
+          keys = b.items.filter((k) => !acc.owned.includes(k));
+          if (!keys.length) return json(res, 400, { error: 'Du besitzt schon alles aus diesem Set.' });
+          // Preis anteilig, falls schon Teile gekauft wurden
+          const ownedValue = b.items.filter((k) => acc.owned.includes(k)).reduce((s, k) => s + (itemOf(k)?.price || 0), 0);
+          price = Math.max(0, Math.round((b.price * (1 - ownedValue / b.fullPrice)) / 10) * 10);
+        } else {
+          const it = itemOf(String(body.key || ''));
+          if (!it) return json(res, 404, { error: 'Item nicht gefunden' });
+          if (it.exclusive) return json(res, 403, { error: 'Dieses Item ist exklusiv und nicht käuflich.' });
+          if (owns(acc, it.key)) return json(res, 400, { error: 'Du besitzt dieses Item schon.' });
+          keys = [it.key];
+          price = priceOf(SHOP, it.key);
+        }
+        if (acc.coins < price) return json(res, 402, { error: `Nicht genug Q-Coins (${acc.coins}/${price}).` });
+        acc.coins -= price;
+        acc.owned = [...new Set([...acc.owned, ...keys])];
+        saveAccount(user.uuid, acc);
+        console.log(`[shop] ${user.name} kauft ${keys.join(', ')} für ${price}`);
+        return json(res, 200, { ...accountView(acc), bought: keys, price });
+      }
+      return send(res, 404, 'not found');
+    }
+
+    // ---------- Admin: Coins/Items gutschreiben (z. B. nach Tebex-Kauf) ----------
+    if (req.method === 'POST' && url.pathname === '/admin/grant') {
+      if (!ADMIN_KEY || req.headers['x-admin-key'] !== ADMIN_KEY) return json(res, 403, { error: 'Kein Zugriff' });
+      let body;
+      try { body = JSON.parse((await readBody(req)).toString('utf8')); } catch { return json(res, 400, { error: 'Ungültige Daten' }); }
+      const uuid = normUuid(body.uuid);
+      if (!uuid) return json(res, 400, { error: 'UUID fehlt' });
+      const acc = loadAccount(uuid);
+      acc.coins += Math.max(0, Math.floor(Number(body.coins) || 0));
+      for (const k of Array.isArray(body.items) ? body.items : []) if (itemOf(k)) acc.owned.push(k);
+      acc.owned = [...new Set(acc.owned)];
+      saveAccount(uuid, acc);
+      console.log(`[admin] ${uuid}: +${body.coins || 0} Coins, Items: ${(body.items || []).join(', ') || '-'}`);
+      return json(res, 200, accountView(acc));
+    }
+
+    // Shop-Cape anlegen: Server kopiert das Bild selbst (nur wenn kostenlos/gekauft)
+    const pm = url.pathname.match(/^\/capes\/preset\/([a-z0-9-]{1,40})$/);
+    if (req.method === 'PUT' && pm) {
+      const user = await authenticate(req);
+      if (!user) return json(res, 401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+      const key = `cape:${pm[1]}`;
+      if (!itemOf(key)) return json(res, 404, { error: 'Cape nicht gefunden' });
+      if (!owns(loadAccount(user.uuid), key)) return json(res, 402, { error: 'Dieses Cape musst du erst im Shop kaufen.' });
+      const src = path.join(PRESET_DIR, `${pm[1]}.png`);
+      if (!fs.existsSync(src)) return json(res, 500, { error: 'Cape-Datei fehlt auf dem Server (CAPE_PRESETS_DIR)' });
+      fs.copyFileSync(src, path.join(CAPE_DIR, `${user.uuid}.png`));
+      console.log(`[cape] ${user.name} trägt jetzt ${pm[1]}`);
+      return json(res, 200, { ok: true });
+    }
 
     const cm = url.pathname.match(/^\/cosmetics\/([0-9a-fA-F-]{32,36})\.json$/);
     if (req.method === 'GET' && cm) {
@@ -134,6 +243,9 @@ const server = http.createServer(async (req, res) => {
       if (!list || list.length > 8 || !list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id))) {
         return json(res, 400, { error: 'Ungültige Cosmetics-Liste' });
       }
+      const acc = loadAccount(user.uuid);
+      const locked = list.filter((id) => itemOf(`cosmetic:${id}`) && !owns(acc, `cosmetic:${id}`));
+      if (locked.length) return json(res, 402, { error: `Noch nicht gekauft: ${locked.join(', ')}` });
       const file = path.join(COSMETIC_DIR, `${user.uuid}.json`);
       if (list.length) fs.writeFileSync(file, JSON.stringify({ equipped: list }));
       else fs.rmSync(file, { force: true });

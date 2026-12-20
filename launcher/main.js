@@ -7,6 +7,7 @@ const { Client } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const fabric = require('./src/fabric');
 const serverPing = require('./src/serverping');
+const { dailyPicks } = require('./src/shopdaily');
 
 // ---------- Pfade & Konstanten ----------
 const QEEKERS_VERSION = '1.20.4'; // Version, für die es die Qeekers-Mod (Capes, Cosmetics) gibt
@@ -38,6 +39,7 @@ const DEFAULT_CONFIG = {
   afterLaunch: 'keep', // keep | minimize | close
   showSnapshots: false,
   capeApi: 'http://localhost:8080',
+  shopUrl: '', // z. B. dein Tebex-Store zum Coins kaufen
   // Inhalte
   servers: [{ name: 'ThunderSMP', address: 'thundersmp.my-mc.net' }],
   lastServer: 'thundersmp.my-mc.net',
@@ -404,7 +406,8 @@ handle('cape:apply', async ({ preset, mine, image }) => {
   let buf;
   if (preset) {
     if (!capeManifest().some((c) => c.id === preset)) throw new Error('Unbekanntes Cape.');
-    buf = fs.readFileSync(path.join(RES, 'capes', `${preset}.png`));
+    await capeServer('PUT', `/capes/preset/${encodeURIComponent(preset)}`); // Server prüft, ob du es besitzt
+    return true;
   } else if (mine) {
     buf = fs.readFileSync(path.join(MYCAPE_DIR, `${String(mine).replace(/\W/g, '')}.png`));
   } else {
@@ -450,6 +453,18 @@ handle('cosmetics:set', async ({ equipped }) => {
   await capeServer('PUT', '/cosmetics', JSON.stringify({ equipped: list }), 'application/json');
   return list;
 });
+
+// ---------- IPC: Shop ----------
+const shopData = () => readJson(path.join(RES, 'shop.json'), { currency: { name: 'Q-Coins', daily: 50 }, items: [], bundles: [], featured: [], daily: { count: 6 } });
+handle('shop:catalog', () => {
+  const shop = shopData();
+  const now = new Date();
+  const reset = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return { ...shop, today: dailyPicks(shop, now), resetAt: reset };
+});
+handle('shop:me', () => capeServer('GET', '/shop/me'));
+handle('shop:daily', () => capeServer('POST', '/shop/daily'));
+handle('shop:buy', ({ key, bundle }) => capeServer('POST', '/shop/buy', JSON.stringify(bundle ? { bundle } : { key }), 'application/json'));
 
 // ---------- IPC: Profile & Versionen ----------
 handle('versions:list', async () => {

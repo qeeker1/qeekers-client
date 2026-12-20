@@ -12,6 +12,7 @@ const S = {
   presets: [], mine: [], current: null, capeSel: null, capeTab: 'all', capeCat: 'Alle', elytra: false,
   defs: [], equipped: [], draft: [], cosFilter: 'Alle', shots: {},
   versions: null, ping: {}, modsProfile: null,
+  shop: null, me: null, shopTab: 'sets', shopCat: 'Alle', heroIdx: 0, setShots: {},
 };
 
 // ---------- Logo & Akzentfarbe ----------
@@ -144,15 +145,18 @@ function movePill() {
 }
 addEventListener('resize', movePill);
 
+const PAGE_ORDER = ['play', 'shop', 'profiles', 'mods', 'skins', 'capes', 'cosmetics', 'servers', 'settings'];
 function showPage(name) {
+  const back = PAGE_ORDER.indexOf(name) < PAGE_ORDER.indexOf(S.page);
+  if (name !== 'shop') stopShopTimers();
   S.page = name;
   $$('.rail-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === name));
-  $$('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${name}`));
+  $$('.page').forEach((p) => { p.classList.toggle('active', p.id === `page-${name}`); p.classList.toggle('from-left', back); });
   $('page-heading').textContent = $(`page-${name}`).dataset.title || '';
   $('main').classList.toggle('subpage', name !== 'play');
   movePill();
   const handlers = {
-    profiles: renderProfiles, mods: openMods, skins: openSkins, capes: openCapes,
+    shop: openShop, profiles: renderProfiles, mods: openMods, skins: openSkins, capes: openCapes,
     cosmetics: openCosmetics, servers: renderServers, settings: renderSettings,
   };
   if (handlers[name]) handlers[name]();
@@ -218,8 +222,10 @@ async function afterLogin() {
   drawHead($('avatar'), activeSkin());
   const news = presets.find((p) => p.id === 'qeeker') || presets[0];
   if (news) drawCape($('news-cape'), news.image);
+  S.shop = await call('shop:catalog').catch(() => null);
+  await refreshMe();
   makeSnapshots();
-  if (['skins', 'capes', 'cosmetics'].includes(S.page)) showPage(S.page);
+  if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) showPage(S.page);
 }
 
 async function login() {
@@ -277,17 +283,55 @@ $('play-profile').addEventListener('change', async (e) => { S.config = await cal
 $('play-server').addEventListener('change', async (e) => { S.config = await call('config:set', { lastServer: e.target.value }); renderPlay(); });
 
 const STEP = { assets: 'Assets', natives: 'Natives', classes: 'Bibliotheken', 'classes-custom': 'Fabric', 'classes-maven-custom': 'Fabric', 'version-jar': 'Minecraft' };
-function setProgress(text, pct) {
-  $('progress').classList.remove('hidden');
-  if (text) $('progress-text').textContent = text;
-  if (pct !== undefined) $('progress-fill').style.width = `${pct}%`;
+const STEP_KEY = { assets: 'assets', natives: 'libs', classes: 'libs', 'classes-custom': 'fabric', 'classes-maven-custom': 'fabric', 'version-jar': 'libs' };
+const ORDER = ['prep', 'fabric', 'libs', 'assets', 'run'];
+let shownPct = 0, targetPct = 0, pctTimer = null, stepIdx = 0;
+
+function setStep(key) {
+  const idx = key === 'done' ? ORDER.length : Math.max(stepIdx, ORDER.indexOf(key)); // nur vorwärts
+  stepIdx = idx;
+  $$('#launch-steps span').forEach((s) => {
+    const i = ORDER.indexOf(s.dataset.s);
+    s.classList.toggle('done', i < idx);
+    s.classList.toggle('active', i === idx);
+  });
 }
-api.on('launch:status', (t) => setProgress(t));
-api.on('launch:progress', (p) => setProgress(`Lade ${STEP[p.type] || p.type} … ${p.task}/${p.total}`, p.total ? Math.round((p.task / p.total) * 100) : 0));
-api.on('launch:started', () => { $('btn-play').classList.remove('launching'); setProgress('Minecraft läuft – viel Spaß!', 100); });
+function setProgress(text, pct, step) {
+  $('launch').classList.remove('hidden', 'done');
+  if (text) $('progress-text').textContent = text;
+  if (step) setStep(step);
+  if (pct !== undefined) {
+    targetPct = Math.max(targetPct, Math.min(100, pct));
+    $('progress-fill').style.width = `${targetPct}%`;
+    if (!pctTimer) pctTimer = setInterval(() => {   // Prozentzahl zählt weich hoch
+      if (shownPct < targetPct) shownPct += Math.max(1, Math.round((targetPct - shownPct) / 6));
+      $('launch-pct').textContent = `${Math.min(shownPct, 100)}%`;
+    }, 40);
+  }
+}
+function resetLaunch() {
+  shownPct = 0; targetPct = 0; stepIdx = 0; clearInterval(pctTimer); pctTimer = null;
+  $('launch-pct').textContent = '0%'; $('progress-fill').style.width = '0%';
+  $('launch-title').textContent = 'Minecraft startet';
+}
+api.on('launch:status', (t) => setProgress(t, undefined, /fabric/i.test(t) ? 'fabric' : undefined));
+api.on('launch:progress', (p) => {
+  const pct = p.total ? p.task / p.total : 0;
+  const base = { fabric: 5, libs: 15, assets: 45 }[STEP_KEY[p.type]] || 15;
+  const span = { fabric: 10, libs: 30, assets: 50 }[STEP_KEY[p.type]] || 30;
+  setProgress(`Lade ${STEP[p.type] || p.type} … ${p.task}/${p.total}`, Math.round(base + pct * span), STEP_KEY[p.type] || 'libs');
+});
+api.on('launch:started', () => {
+  $('btn-play').classList.remove('launching');
+  setProgress('Viel Spaß!', 100, 'run');
+  setStep('done');
+  $('launch').classList.add('done');
+  $('launch-title').textContent = 'Minecraft läuft';
+});
 api.on('launch:closed', (code) => {
   $('btn-play').disabled = false;
-  $('progress').classList.add('hidden');
+  $('launch').classList.add('hidden');
+  resetLaunch();
   if (code && code !== 0) toast(`Minecraft wurde mit Code ${code} beendet. Details im launcher.log.`, 'error');
 });
 
@@ -297,13 +341,15 @@ async function startGame(server, profileId) {
   showPage('play');
   $('btn-play').disabled = true;
   $('btn-play').classList.add('launching');
-  setProgress(`${p.name} (${p.version}) startet${server ? ` und verbindet mit ${server}` : ''} …`, 0);
+  resetLaunch();
+  setProgress(`${p.name} (${p.version})${server ? ` → ${server}` : ''} wird vorbereitet …`, 2, 'prep');
   try {
     await call('game:launch', { profileId: p.id, server: server || null });
   } catch (err) {
     $('btn-play').disabled = false;
     $('btn-play').classList.remove('launching');
-    $('progress').classList.add('hidden');
+    $('launch').classList.add('hidden');
+    resetLaunch();
     toast(errMsg(err), 'error');
   }
 }
@@ -537,7 +583,7 @@ function openCapes() {
 
 function capeItems() {
   const fav = new Set(S.config.favorites || []);
-  const presets = S.presets.map((p) => ({ key: `p:${p.id}`, kind: 'preset', id: p.id, name: p.name, image: p.image, cat: p.category }));
+  const presets = S.presets.map((p) => ({ key: `p:${p.id}`, kind: 'preset', id: p.id, name: p.name, image: p.image, cat: p.category, locked: !owned(`cape:${p.id}`) }));
   const mine = S.mine.map((m) => ({ key: `m:${m.id}`, kind: 'mine', id: m.id, name: m.name, image: m.image, cat: 'Eigene' }));
   const mojang = S.account.capes.map((c) => ({ key: `j:${c.id}`, kind: 'mojang', id: c.id, name: c.name, image: c.image, cat: 'Minecraft', active: c.active }));
   if (S.capeTab === 'mine') return mine;
@@ -554,9 +600,9 @@ function renderCapes() {
   const items = capeItems();
   const empty = { mine: 'Noch keine eigenen Capes – lade eins hoch.', fav: 'Markiere Capes mit ☆, um sie hier zu sammeln.', mojang: 'Dein Account hat keine offiziellen Minecraft-Capes (z. B. Migrator).' };
   $('cape-grid').innerHTML = items.length ? items.map((c, i) => `
-    <button class="cape-card${S.capeSel && S.capeSel.key === c.key ? ' selected' : ''}" style="animation-delay:${Math.min(i, 20) * 25}ms" data-key="${esc(c.key)}">
+    <button class="cape-card tilt${S.capeSel && S.capeSel.key === c.key ? ' selected' : ''}${c.locked ? ' locked' : ''}" style="animation-delay:${Math.min(i, 20) * 25}ms" data-key="${esc(c.key)}">
       <span class="star${fav.has(c.key) ? ' on' : ''}" data-star title="Favorit">${fav.has(c.key) ? '★' : '☆'}</span>
-      <canvas width="108" height="172"></canvas><div class="name">${esc(c.name)}</div>
+      ${c.locked ? `<span class="lock">🔒</span>` : ''}<canvas width="108" height="172"></canvas><div class="name">${esc(c.name)}</div>
       <div class="tag">${(c.kind === 'mojang' && c.active) || (c.image && c.image === S.current) ? 'AKTIV' : esc(c.kind === 'mojang' ? 'MINECRAFT' : c.cat === 'Animiert' ? 'ANIMIERT' : '')}</div></button>`).join('')
     : `<div class="empty" style="grid-column:1/-1">${empty[S.capeTab] || 'Keine Capes in dieser Kategorie.'}</div>`;
   $$('.cape-card', $('cape-grid')).forEach((card) => {
@@ -570,13 +616,14 @@ function renderCapes() {
         return renderCapes();
       }
       S.capeSel = c;
-      renderCapes(); viewerFor('capes');
+      renderCapes(); viewerFor('capes'); QViewer.pop();
     });
   });
   const sel = S.capeSel;
   $('cape-sel-name').textContent = sel ? sel.name : (currentCapeRef().name ? `Aktiv: ${currentCapeRef().name}` : 'Kein Cape gewählt');
   $('cape-sel-sub').textContent = sel ? (sel.kind === 'mojang' ? 'Offizielles Minecraft-Cape – für alle sichtbar' : 'Qeekers-Cape – sichtbar für alle mit dem Client') : 'Wähle ein Cape aus';
   $('btn-cape-apply').disabled = !sel;
+  $('btn-cape-apply').textContent = sel && sel.locked ? `Im Shop holen` : 'Cape setzen';
   $('btn-cape-remove').textContent = S.capeTab === 'mojang' ? 'Ausblenden' : 'Ablegen';
 }
 $('cape-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.capeTab = b.dataset.v; renderCapes(); } });
@@ -588,6 +635,7 @@ $('cape-mode').addEventListener('click', (e) => {
 });
 $('btn-cape-apply').addEventListener('click', async () => {
   const c = S.capeSel; if (!c) return;
+  if (c.locked) return openDetail(entryOf(itemByKey(`cape:${c.id}`)));
   $('btn-cape-apply').disabled = true;
   const ok = await attempt(() => (c.kind === 'mojang' ? call('cape:mojang', { id: c.id }) : call('cape:apply', c.kind === 'preset' ? { preset: c.id } : { mine: c.id })), 'Cape gesetzt! Im Spiel erscheint es nach spätestens 5 Minuten (oder neu joinen).');
   if (ok) {
@@ -638,11 +686,12 @@ function renderCosmetics() {
     return `<div class="cos-set"><h4>${set ? `<b>${esc(set)}</b> Set` : '<b>Klassiker</b>'} <span>· ${items.length}</span></h4><div class="cos-grid">${items.map((d) => {
       const [c1, c2] = d.card || ['#141416', '#ffffff'];
       const shot = S.shots[d.id];
-      return `<button class="cos-card${S.draft.includes(d.id) ? ' on' : ''}" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(n++, 24) * 22}ms" data-id="${esc(d.id)}">
+      const locked = !owned(`cosmetic:${d.id}`);
+      return `<button class="cos-card tilt rar-${esc(d.rarity)}${S.draft.includes(d.id) ? ' on' : ''}${locked ? ' locked' : ''}" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(n++, 24) * 22}ms" data-id="${esc(d.id)}">
         <div class="cos-name">${esc(d.name)}</div>
         <div class="cos-shot">${shot ? `<img src="${shot}" alt="">` : '<div class="loading"></div>'}</div>
-        <div class="cos-foot"><span class="rarity" data-r="${esc(d.rarity)}">${esc(d.rarity)}</span><span class="slot-tag">${SLOTS[d.slot]}</span></div>
-        <span class="worn">AN</span></button>`;
+        <div class="cos-foot"><span class="rarity" data-r="${esc(d.rarity)}">${esc(d.rarity)}</span>${locked ? priceTag(entryOf(itemByKey(`cosmetic:${d.id}`))) : `<span class="slot-tag">${SLOTS[d.slot]}</span>`}</div>
+        <span class="worn">AN</span>${locked ? '<span class="lock">🔒</span>' : ''}</button>`;
     }).join('')}</div></div>`;
   }).join('') || '<div class="empty">Keine Cosmetics in dieser Kategorie.</div>';
   $$('.cos-card', $('cos-list')).forEach((card) => card.addEventListener('click', () => toggleCosmetic(card.dataset.id)));
@@ -656,6 +705,7 @@ function toggleCosmetic(id) {
   $$('.cos-card', $('cos-list')).forEach((c) => c.classList.toggle('on', S.draft.includes(c.dataset.id)));
   updateCosBar();
   viewerFor('cosmetics');
+  QViewer.pop();
 }
 
 function updateCosBar() {
@@ -663,11 +713,16 @@ function updateCosBar() {
   $('cos-sel').textContent = names.length ? names.join(' · ') : 'Nichts angelegt';
   const changed = JSON.stringify([...S.draft].sort()) !== JSON.stringify([...S.equipped].sort());
   $('cos-sel-sub').textContent = changed ? 'Nicht gespeichert – drück „Speichern“' : 'Ein Teil pro Platz: Kopf, Rücken, Hals, Begleiter, Aura';
+  const locked = S.draft.filter((id) => !owned(`cosmetic:${id}`));
   $('btn-cos-save').disabled = !changed;
+  $('btn-cos-save').textContent = locked.length ? 'Im Shop holen' : 'Speichern';
+  if (locked.length) $('cos-sel-sub').textContent = `Noch nicht gekauft: ${locked.map((id) => (defOf(id) || {}).name).join(', ')}`;
 }
 
 $('btn-cos-clear').addEventListener('click', () => { S.draft = []; renderCosmetics(); viewerFor('cosmetics'); });
 $('btn-cos-save').addEventListener('click', async () => {
+  const locked = S.draft.filter((id) => !owned(`cosmetic:${id}`));
+  if (locked.length) return openDetail(entryOf(itemByKey(`cosmetic:${locked[0]}`)));
   const saved = await attempt(() => call('cosmetics:set', { equipped: S.draft }), 'Cosmetics gespeichert – alle mit dem Client sehen sie');
   if (saved) { S.equipped = saved; S.draft = [...saved]; updateCosBar(); }
 });
@@ -678,18 +733,348 @@ async function makeSnapshots(force) {
   if (!S.defs.length || !window.skinview3d) return;
   const run = ++snapRun;
   if (force) S.shots = {};
-  const ids = S.defs.map((d) => d.id).filter((id) => !S.shots[id]);
+  const first = new Set(S.shop ? S.shop.today.map((d) => d.key.split(':')[1]) : []); // sichtbare Tagesangebote zuerst
+  const ids = S.defs.map((d) => d.id).filter((id) => !S.shots[id]).sort((x, y) => first.has(y) - first.has(x));
   for (let i = 0; i < ids.length; i += 5) {
     if (run !== snapRun) return;
     const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, ids.slice(i, i + 5)).catch(() => ({}));
     Object.assign(S.shots, shots);
     for (const [id, url] of Object.entries(shots)) {
-      const box = document.querySelector(`.cos-card[data-id="${id}"] .cos-shot`);
-      if (box) box.innerHTML = `<img src="${url}" alt="">`;
+      $$(`.cos-card[data-id="${id}"] .cos-shot, .shop-card[data-key="cosmetic:${id}"] .cos-shot`).forEach((box) => { box.innerHTML = `<img src="${url}" alt="">`; });
     }
     await new Promise((r) => setTimeout(r, 30));
   }
 }
+
+
+// ---------- Shop & Q-Coins ----------
+const CAPE_CARD = { Animiert: ['#1a1405', '#ffc62e'], qeeker: ['#101012', '#ffffff'], Logo: ['#121214', '#d9d9de'], Muster: ['#0f1824', '#5cc8ff'],
+  Saison: ['#0f2a3d', '#ffffff'], Farben: ['#18181b', '#c9c9d1'], Team: ['#1a0b2e', '#a05cff'] };
+const itemByKey = (key) => (S.shop ? S.shop.items.find((i) => i.key === key) : null);
+function owned(key) {
+  const it = itemByKey(key);
+  if (!it) return true;                       // eigene Capes etc.
+  if (it.price === 0 && !it.exclusive) return true;
+  return !!(S.me && S.me.owned.includes(key));
+}
+function todayPrice(key) {
+  const d = S.shop && S.shop.today.find((x) => x.key === key);
+  const it = itemByKey(key);
+  return d ? { price: d.price, old: d.oldPrice } : { price: it ? it.price : 0, old: null };
+}
+function bundlePrice(b) {
+  const ownedValue = b.items.filter((k) => S.me && S.me.owned.includes(k)).reduce((s, k) => s + (itemByKey(k)?.price || 0), 0);
+  return Math.max(0, Math.round((b.price * (1 - ownedValue / b.fullPrice)) / 10) * 10);
+}
+const coinHtml = '<span class="coin"></span>';
+function priceTag(entry) {
+  if (entry.owned) return '<span class="price owned">✓ Besitzt</span>';
+  if (entry.exclusive) return '<span class="price excl">Exklusiv</span>';
+  if (!entry.price) return '<span class="price free">Gratis</span>';
+  return `<span class="price">${coinHtml}${entry.price.toLocaleString('de-DE')}${entry.old ? ` <s>${entry.old.toLocaleString('de-DE')}</s>` : ''}</span>`;
+}
+
+async function refreshMe() {
+  S.me = await call('shop:me').catch(() => null);
+  renderCoins();
+}
+let shownCoins = null;
+function renderCoins() {
+  const el = $('coin-amount');
+  const target = S.me ? S.me.coins : null;
+  $('coins').classList.toggle('ready', !!(S.me && S.me.dailyReady));
+  if (target === null) { el.textContent = '–'; return; }
+  if (shownCoins === null || shownCoins === target) { shownCoins = target; el.textContent = target.toLocaleString('de-DE'); return; }
+  const from = shownCoins, t0 = performance.now();
+  shownCoins = target;
+  $('coins').classList.remove('bump'); void $('coins').offsetWidth; $('coins').classList.add('bump');
+  const step = (now) => {                        // Coins zählen weich hoch/runter
+    const k = Math.min(1, (now - t0) / 700);
+    el.textContent = Math.round(from + (target - from) * (1 - (1 - k) ** 3)).toLocaleString('de-DE');
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Eintrag für eine Karte bauen
+function entryOf(item) {
+  const tp = todayPrice(item.key);
+  const own = owned(item.key);
+  const def = item.type === 'cosmetic' ? defOf(item.id) : null;
+  const preset = item.type === 'cape' ? S.presets.find((p) => p.id === item.id) : null;
+  return {
+    kind: 'item', key: item.key, type: item.type, id: item.id, name: item.name, rarity: item.rarity, category: item.category,
+    card: def ? def.card : CAPE_CARD[item.category] || ['#141416', '#ffffff'], image: preset ? preset.image : null,
+    price: tp.price, old: own ? null : tp.old, owned: own, exclusive: item.exclusive && !own,
+  };
+}
+function entryOfBundle(b) {
+  const first = defOf((b.items[0] || '').split(':')[1]) || {};
+  const own = b.items.every((k) => owned(k));
+  return { kind: 'bundle', key: b.id, id: b.id, name: b.name, rarity: 'Legendär', category: 'Set', card: first.card || ['#141416', '#ffffff'],
+    price: bundlePrice(b), old: own ? null : b.fullPrice, owned: own, exclusive: false, items: b.items };
+}
+
+function shopCard(e, i = 0) {
+  const [c1, c2] = e.card;
+  let shot;
+  if (e.type === 'cape') shot = '<canvas width="160" height="256"></canvas>';
+  else if (e.kind === 'bundle') shot = S.setShots[e.key] ? `<img src="${S.setShots[e.key]}" alt="">` : '<div class="loading"></div>';
+  else shot = S.shots[e.id] ? `<img src="${S.shots[e.id]}" alt="">` : '<div class="loading"></div>';
+  const sale = e.old && !e.owned ? `<span class="sale">-${Math.round((1 - e.price / e.old) * 100)}%</span>` : '';
+  return `<button class="cos-card shop-card tilt rar-${esc(e.rarity)}" style="--c1:${c1};--c2:${c2};animation-delay:${Math.min(i, 24) * 22}ms" data-key="${esc(e.key)}" data-kind="${e.kind}">
+    ${sale}<div class="cos-name">${esc(e.name)}</div><div class="cos-shot">${shot}</div>
+    <div class="cos-foot"><span class="rarity" data-r="${esc(e.rarity)}">${esc(e.kind === 'bundle' ? `${e.items.length} Teile` : e.rarity)}</span>${priceTag(e)}</div></button>`;
+}
+function wireCards(root, list) {
+  $$('.shop-card', root).forEach((card) => {
+    const e = list.find((x) => x.key === card.dataset.key);
+    if (e.type === 'cape') drawCape(card.querySelector('canvas'), e.image);
+    card.addEventListener('click', () => openDetail(e));
+  });
+}
+
+let heroTimer = null, resetTimer = null;
+function stopShopTimers() { clearInterval(heroTimer); clearInterval(resetTimer); heroTimer = resetTimer = null; }
+
+function openShop() {
+  if (!S.shop) { $('shop-list').innerHTML = '<div class="empty">Shop konnte nicht geladen werden.</div>'; return; }
+  mountViewer('shop');
+  QViewer.setAutoRotate(true);
+  renderHero(S.heroIdx);
+  renderDaily();
+  renderShopList();
+  makeSetShots();
+  stopShopTimers();
+  heroTimer = setInterval(() => renderHero(S.heroIdx + 1), 7000);
+  const tick = () => {
+    const ms = Math.max(0, S.shop.resetAt - Date.now());
+    const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4), s = Math.floor((ms % 6e4) / 1000);
+    $('shop-reset').textContent = `Neue Angebote in ${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+  tick(); resetTimer = setInterval(tick, 1000);
+}
+
+function renderHero(idx) {
+  const feats = S.shop.featured.map((id) => S.shop.bundles.find((b) => b.id === id)).filter(Boolean);
+  if (!feats.length) return;
+  S.heroIdx = (idx + feats.length) % feats.length;
+  const b = feats[S.heroIdx];
+  const e = entryOfBundle(b);
+  const ids = b.items.map((k) => k.split(':')[1]);
+  $('shop-hero').style.setProperty('--hero-c', e.card[1]);
+  const info = $('hero-info');
+  info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
+  info.innerHTML = `<div class="eyebrow">EMPFOHLEN · SET</div><h2>${esc(b.name)}</h2>
+    <p>${esc(ids.map((id) => (defOf(id) || {}).name).filter(Boolean).join(' · '))}</p>
+    <div class="row">${priceTag(e)}<button class="btn primary" id="hero-open">${e.owned ? 'Ansehen' : 'Jetzt holen'}</button></div>`;
+  $('hero-open').addEventListener('click', () => openDetail(e));
+  $('hero-dots').innerHTML = feats.map((_, i) => `<button class="${i === S.heroIdx ? 'on' : ''}" data-i="${i}"></button>`).join('');
+  $$('#hero-dots button').forEach((d) => d.addEventListener('click', () => { renderHero(Number(d.dataset.i)); clearInterval(heroTimer); heroTimer = setInterval(() => renderHero(S.heroIdx + 1), 7000); }));
+  if (S.page === 'shop' && !$('modal').classList.contains('open')) {
+    QViewer.update({ skin: activeSkin(), slim: S.account.slim, cape: null, defs: S.defs, cosmetics: ids, thinCape: S.config.thinCape !== false });
+    QViewer.pop();
+  }
+}
+
+function renderDaily() {
+  const list = S.shop.today.map((d) => entryOf(itemByKey(d.key))).filter(Boolean);
+  $('shop-daily').innerHTML = list.map(shopCard).join('');
+  wireCards($('shop-daily'), list);
+}
+
+const SHOP_CHIPS = { capes: ['Alle', 'Animiert', 'qeeker', 'Logo', 'Saison', 'Muster', 'Farben', 'Team'], cosmetics: ['Alle', 'Kopf', 'Rücken', 'Hals', 'Begleiter', 'Aura'] };
+function renderShopList() {
+  $$('#shop-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.shopTab));
+  const chips = SHOP_CHIPS[S.shopTab] || [];
+  $('shop-chips').innerHTML = chips.map((c) => `<button class="${c === S.shopCat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+  $$('#shop-chips button').forEach((b) => b.addEventListener('click', () => { S.shopCat = b.dataset.c; renderShopList(); }));
+  let list;
+  if (S.shopTab === 'sets') list = S.shop.bundles.map(entryOfBundle);
+  else {
+    list = S.shop.items.filter((i) => i.type === (S.shopTab === 'capes' ? 'cape' : 'cosmetic'))
+      .filter((i) => S.shopCat === 'Alle' || (S.shopTab === 'capes' ? i.category === S.shopCat : SLOTS[i.slot] === S.shopCat))
+      .map(entryOf)
+      .sort((x, y) => (x.owned - y.owned) || ((y.price || 0) - (x.price || 0)));
+  }
+  $('shop-list').innerHTML = list.map(shopCard).join('') || '<div class="empty">Nichts gefunden.</div>';
+  wireCards($('shop-list'), list);
+}
+$('shop-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.shopTab = b.dataset.v; S.shopCat = 'Alle'; renderShopList(); } });
+
+async function makeSetShots() {
+  if (!S.shop || !window.skinview3d) return;
+  const todo = S.shop.bundles.filter((b) => !S.setShots[b.id]).map((b) => ({ key: b.id, ids: b.items.map((k) => k.split(':')[1]) }));
+  if (!todo.length) return;
+  const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, todo).catch(() => ({}));
+  Object.assign(S.setShots, shots);
+  for (const [id, url] of Object.entries(shots)) $$(`.shop-card[data-key="${id}"] .cos-shot`).forEach((b) => { b.innerHTML = `<img src="${url}" alt="">`; });
+}
+
+// ---------- Detail-Ansicht mit 3D und Kaufen ----------
+function openModal(html, cls = '') {
+  const card = $('modal-card');
+  card.className = `modal-card glass ${cls}`;
+  card.innerHTML = html;
+  $('modal').classList.remove('hidden');
+  $('modal').classList.add('open');
+}
+function closeModal() {
+  $('modal').classList.add('hidden');
+  $('modal').classList.remove('open');
+  $('modal-card').className = 'modal-card glass';
+  if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) { mountViewer(S.page); S.page === 'shop' ? renderHero(S.heroIdx) : viewerFor(S.page); }
+}
+$('modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && $('modal').classList.contains('open')) closeModal(); });
+
+function openDetail(e) {
+  const isCape = e.type === 'cape';
+  const ids = e.kind === 'bundle' ? e.items.map((k) => k.split(':')[1]) : (e.type === 'cosmetic' ? [e.id] : []);
+  const rows = e.kind === 'bundle' ? e.items.map((k) => {
+    const it = itemByKey(k);
+    return `<div><span>${esc(it ? it.name : k)}</span><span class="muted">${owned(k) ? '✓' : `${(it?.price || 0).toLocaleString('de-DE')}`}</span></div>`;
+  }).join('') : '';
+  const sub = e.kind === 'bundle' ? `Set · spare ${(e.old - e.price).toLocaleString('de-DE')} Q-Coins` : isCape ? `Cape · ${e.category}` : `${SLOTS[(defOf(e.id) || {}).slot] || ''} · ${e.category}`;
+  openModal(`
+    <div class="detail-stage" style="--hero-c:${e.card[1]}"><div class="viewer-slot"></div></div>
+    <div class="detail-info">
+      <span class="rarity" data-r="${esc(e.rarity)}" style="align-self:flex-start">${esc(e.rarity)}</span>
+      <h3>${esc(e.name)}</h3><p class="muted">${esc(sub)}</p>
+      ${rows ? `<div class="detail-list">${rows}</div>` : ''}
+      ${isCape ? '<div class="seg" id="det-mode" style="align-self:flex-start"><button data-v="cape" class="on">Cape</button><button data-v="elytra">Elytra</button></div>' : ''}
+      <div class="row">${priceTag(e)}</div>
+      <div class="row end"><button class="btn ghost" id="det-close">Schließen</button>
+        ${e.owned ? `<button class="btn primary" id="det-wear">Anziehen</button>` : e.exclusive ? '' : `<button class="btn primary" id="det-buy">${e.price ? 'Kaufen' : 'Holen'}</button>`}</div>
+    </div>`, 'detail');
+  const slot = document.querySelector('#modal-card .viewer-slot');
+  QViewer.mount(slot);
+  QViewer.setAutoRotate(true);
+  const show = (elytra) => QViewer.update({ skin: activeSkin(), slim: S.account.slim, cape: isCape ? e.image : null, elytra, defs: S.defs, cosmetics: ids, thinCape: S.config.thinCape !== false });
+  show(false);
+  QViewer.turn(isCape || ids.some((id) => ['back', 'pet'].includes((defOf(id) || {}).slot)) ? Math.PI * 0.82 : -0.5);
+  if (isCape) $('det-mode').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    $$('#det-mode button').forEach((x) => x.classList.toggle('on', x === b));
+    show(b.dataset.v === 'elytra');
+  });
+  $('det-close').addEventListener('click', closeModal);
+  const buyBtn = $('det-buy');
+  if (buyBtn) buyBtn.addEventListener('click', () => buy(e, buyBtn));
+  const wear = $('det-wear');
+  if (wear) wear.addEventListener('click', () => wearEntry(e));
+}
+
+async function buy(e, btn) {
+  if (!S.me) return toast('Shop ist gerade nicht erreichbar (Cape-Server prüfen).', 'error');
+  if (e.price > S.me.coins) return toast(`Dir fehlen ${(e.price - S.me.coins).toLocaleString('de-DE')} Q-Coins.`, 'error');
+  btn.disabled = true; btn.textContent = 'Kaufe …';
+  try {
+    const res = await call('shop:buy', e.kind === 'bundle' ? { bundle: e.id } : { key: e.key });
+    S.me = res; renderCoins();
+    confetti(btn);
+    toast(`${e.name} gehört jetzt dir!`, 'ok');
+    if (S.page === 'shop') { renderDaily(); renderShopList(); }
+    if (S.page === 'capes') renderCapes();
+    if (S.page === 'cosmetics') renderCosmetics();
+    setTimeout(() => openDetail({ ...e, owned: true, old: null }), 350);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Kaufen';
+    toast(errMsg(err), 'error');
+  }
+}
+
+async function wearEntry(e) {
+  try {
+    if (e.type === 'cape') {
+      await call('cape:apply', { preset: e.id });
+      S.current = e.image;
+    } else {
+      const ids = e.kind === 'bundle' ? e.items.map((k) => k.split(':')[1]) : [e.id];
+      let next = [...S.equipped];
+      for (const id of ids) { const slot = (defOf(id) || {}).slot; next = [...next.filter((x) => (defOf(x) || {}).slot !== slot), id]; }
+      S.equipped = await call('cosmetics:set', { equipped: next });
+      S.draft = [...S.equipped];
+    }
+    toast(`${e.name} angezogen`, 'ok');
+    QViewer.pop();
+  } catch (err) { toast(errMsg(err), 'error'); }
+}
+
+// ---------- Coins-Dialog mit täglicher Belohnung ----------
+function openCoins() {
+  if (!S.me) return toast('Shop ist gerade nicht erreichbar (Cape-Server prüfen).', 'error');
+  const ready = S.me.dailyReady;
+  const wait = Math.max(0, S.me.nextDaily - Date.now());
+  const daily = (S.shop && S.shop.currency.daily) || 50;
+  openModal(`<h3>Q-Coins</h3>
+    <div class="chest" id="chest">🎁</div>
+    <p style="text-align:center"><span class="price" style="font-size:18px">${coinHtml}${S.me.coins.toLocaleString('de-DE')}</span></p>
+    <p class="muted" style="text-align:center">${ready ? `Deine tägliche Belohnung ist bereit: <b>${daily} Q-Coins</b>` : `Nächste Belohnung in ${Math.floor(wait / 3.6e6)} Std. ${Math.floor((wait % 3.6e6) / 6e4)} Min.`}</p>
+    <div class="row end"><button class="btn ghost" id="c-close">Schließen</button>
+      <button class="btn" id="c-buy">Coins kaufen</button>
+      <button class="btn primary" id="c-claim" ${ready ? '' : 'disabled'}>Abholen</button></div>`);
+  $('c-close').addEventListener('click', closeModal);
+  $('c-buy').addEventListener('click', () => {
+    if (S.config.shopUrl) api.send('open:external', S.config.shopUrl);
+    else toast('Coins kaufen kommt bald – trag in den Einstellungen deinen Store-Link ein.');
+  });
+  $('c-claim').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try {
+      S.me = await call('shop:daily');
+      $('chest').classList.add('open');
+      confetti(btn);
+      renderCoins();
+      toast(`+${daily} Q-Coins!`, 'ok');
+      setTimeout(closeModal, 900);
+    } catch (err) { toast(errMsg(err), 'error'); btn.disabled = false; }
+  });
+}
+$('coins').addEventListener('click', openCoins);
+
+// ---------- Konfetti ----------
+function confetti(from) {
+  const cv = $('confetti');
+  const ctx = cv.getContext('2d');
+  const rect = (from || document.body).getBoundingClientRect();
+  cv.width = innerWidth; cv.height = innerHeight;
+  const ox = rect.left + rect.width / 2, oy = rect.top + rect.height / 2;
+  const cols = ['#ffd228', '#ffffff', getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffd228', '#ffb02e', '#fff3a8'];
+  const ps = Array.from({ length: 90 }, () => ({ x: ox, y: oy, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 13 - 3, r: Math.random() * 360,
+    vr: (Math.random() - 0.5) * 20, s: 4 + Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)], life: 1 }));
+  const t0 = performance.now();
+  const step = (now) => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    let alive = false;
+    for (const p of ps) {
+      p.vy += 0.42; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.012;
+      if (p.life <= 0) continue;
+      alive = true;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.r * Math.PI / 180);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+    }
+    if (alive && now - t0 < 3000) requestAnimationFrame(step); else ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- 3D-Neigen der Karten ----------
+let tiltEl = null;
+document.addEventListener('pointermove', (ev) => {
+  const el = ev.target.closest && ev.target.closest('.tilt');
+  if (tiltEl && tiltEl !== el) { tiltEl.classList.remove('tilting'); tiltEl = null; }
+  if (!el || document.body.classList.contains('no-anim')) return;
+  const r = el.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+  el.style.setProperty('--ry', `${(x - 0.5) * 14}deg`);
+  el.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
+  el.style.setProperty('--mx', `${x * 100}%`);
+  el.style.setProperty('--my', `${y * 100}%`);
+  el.classList.add('tilting');
+  tiltEl = el;
+});
+document.addEventListener('pointerleave', () => { if (tiltEl) { tiltEl.classList.remove('tilting'); tiltEl = null; } });
 
 // ---------- Server ----------
 async function pingAll() {
@@ -746,6 +1131,7 @@ function renderSettings() {
   $('set-after').value = c.afterLaunch || 'keep';
   $('set-snapshots').checked = !!c.showSnapshots;
   $('set-capeapi').value = c.capeApi;
+  $('set-shopurl').value = c.shopUrl || '';
 }
 $('set-memory').addEventListener('input', (e) => { $('mem-value').textContent = `${e.target.value} GB`; });
 $('set-animations').addEventListener('change', (e) => document.body.classList.toggle('no-anim', !e.target.checked));
@@ -757,6 +1143,7 @@ $('btn-save-settings').addEventListener('click', async () => {
     width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked,
     jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
     showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'http://localhost:8080',
+    shopUrl: /^https:\/\//.test($('set-shopurl').value.trim()) ? $('set-shopurl').value.trim() : '',
   });
   S.versions = null;
   renderSettings();
@@ -772,7 +1159,11 @@ $('btn-save-settings').addEventListener('click', async () => {
   movePill();
   renderPlay();
   pingAll();
-  showLogin('checking');
+  const minSplash = new Promise((r) => setTimeout(r, 1700)); // Logo-Animation ausspielen
+  $('splash-text').textContent = 'Anmeldung wird geprüft …';
   S.user = await call('auth:restore').catch(() => null);
-  if (S.user) await afterLogin(); else showLogin('ready');
+  if (S.user) { $('splash-text').textContent = `Willkommen zurück, ${S.user.name}`; await afterLogin(); } else showLogin('ready');
+  await minSplash;
+  $('splash').classList.add('leaving');
+  setTimeout(() => $('splash').remove(), 600);
 })();

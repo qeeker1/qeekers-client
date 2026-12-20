@@ -219,9 +219,17 @@ def shot(pg, w, h, html):
 
 
 def elytra_mask(S):
-    """Geschlossene Flügelform (10x20 Pixel): nur die unteren Ecken leicht gerundet – keine Löcher."""
+    """Echte Elytra-Form (Koordinaten der Rückseite: u=0 außen/Vorderkante, v=0 Gelenk, v=20 Spitze).
+    Zusammengeklappt: außen geschlossen, unten in der Mitte die typische V-Öffnung.
+    Ausgebreitet: am Gelenk breit, läuft zur Spitze an der Vorderkante schmal zu."""
     m = Image.new("L", (10 * S, 20 * S), 0)
-    pts = [(0, 0), (10, 0), (10, 18.2), (9.3, 19.4), (8.1, 20), (1.9, 20), (0.7, 19.4), (0, 18.2)]
+    pts = [(0, 0), (10, 0), (10, 9.5)]
+    for k in range(1, 13):                       # geschwungene Hinterkante
+        t = k / 12
+        u = 10 - 8.2 * (t ** 0.9)
+        v = 9.5 + 10.5 * (1 - (1 - t) ** 1.6)
+        pts.append((u, v))
+    pts += [(1.1, 20), (0.35, 19.4), (0, 18.4)]
     ImageDraw.Draw(m).polygon([(x * S, y * S) for x, y in pts], fill=255)
     return m
 
@@ -254,15 +262,17 @@ def compose(front, wing, S):
     side = front.resize((S, H)); top = front.crop((0, 0, W, S))
     tex.paste(front, (S, S)); tex.paste(inner, (12 * S, S)); tex.paste(side, (0, S)); tex.paste(side, (11 * S, S))
     tex.paste(top, (S, 0)); tex.paste(top.transpose(Image.FLIP_TOP_BOTTOM), (11 * S, 0))
-    face = elytra_face(wing, S)
-    tex.paste(face, (24 * S, 2 * S), face)
-    back = face.transpose(Image.FLIP_LEFT_RIGHT)
-    tex.paste(back, (36 * S, 2 * S), back)
-    # Ränder und Oberkante deckend in der Farbe des Musters
-    solid = wing.resize((10 * S, 20 * S)).convert("RGBA"); solid.putalpha(255)
-    edge = solid.resize((2 * S, 20 * S))
-    tex.paste(edge, (22 * S, 2 * S)); tex.paste(edge, (34 * S, 2 * S))
-    tex.paste(solid.crop((0, 0, 10 * S, 2 * S)), (24 * S, 0)); tex.paste(solid.crop((0, 0, 10 * S, 2 * S)), (34 * S, 0))
+    face = elytra_face(wing, S)                       # in Koordinaten der Rückseite
+    tex.paste(face, (36 * S, 2 * S), face)            # Rückseite (von hinten sichtbar)
+    front = face.transpose(Image.FLIP_LEFT_RIGHT)     # Vorderseite ist gespiegelt
+    tex.paste(front, (24 * S, 2 * S), front)
+    # Ränder: nur dort deckend, wo der Flügel auch Fläche hat (sonst entstehen Linien in der V-Öffnung)
+    col = face.crop((0, 0, S, 20 * S)).resize((2 * S, 20 * S))
+    keep = Image.new("L", col.size, 0); ImageDraw.Draw(keep).rectangle([0, 0, 2 * S, int(9.5 * S)], fill=255)
+    edge = Image.new("RGBA", col.size, (0, 0, 0, 0)); edge.paste(col, (0, 0), keep)
+    tex.paste(edge, (22 * S, 2 * S), edge); tex.paste(edge, (34 * S, 2 * S), edge)
+    topstrip = face.crop((0, 0, 10 * S, 2 * S)); topstrip.putalpha(255)
+    tex.paste(topstrip, (24 * S, 0))
     return tex
 
 

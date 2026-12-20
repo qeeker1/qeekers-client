@@ -89,14 +89,20 @@ public final class CapeManager {
                 NativeImage frame = new NativeImage(w, fh, true);
                 for (int y = 0; y < fh; y++) for (int x = 0; x < w; x++) frame.setColor(x, y, img.getColor(x, i * fh + y));
                 frames[i] = new Identifier(QeekersClient.MOD_ID, "capes/" + id + "/" + i);
-                tm.registerTexture(frames[i], new NativeImageBackedTexture(frame));
+                tm.registerTexture(frames[i], smooth(new NativeImageBackedTexture(frame), w));
             }
             img.close();
             return frames;
         }
         Identifier tex = new Identifier(QeekersClient.MOD_ID, "capes/" + id);
-        tm.registerTexture(tex, new NativeImageBackedTexture(normalize(img)));
+        tm.registerTexture(tex, smooth(new NativeImageBackedTexture(normalize(img)), w));
         return new Identifier[]{tex};
+    }
+
+    /** HD-Capes weich filtern, damit Kanten nicht flimmern. */
+    private static NativeImageBackedTexture smooth(NativeImageBackedTexture tex, int width) {
+        if (width >= 128) tex.setFilter(true, false);
+        return tex;
     }
 
     /** Wandelt OptiFine-Capes (46x22) ins Vanilla-Layout (64x32) um. */

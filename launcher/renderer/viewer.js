@@ -177,6 +177,19 @@ window.QViewer = (function () {
   function capeImage(src) {
     return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; });
   }
+  // HD-Capes glätten (sonst flimmern Kanten als gepunktete Linien)
+  function smoothCape(width) {
+    const tex = viewer.capeTexture;
+    if (!tex) return;
+    if (width >= 128) {
+      tex.magFilter = 1006;          // THREE.LinearFilter
+      tex.minFilter = 1008;          // THREE.LinearMipmapLinearFilter
+      tex.generateMipmaps = true;
+      tex.anisotropy = 8;
+    }
+    tex.needsUpdate = true;
+  }
+
   async function setCape(src, elytra) {
     clearInterval(capeTimer);
     capeTimer = null;
@@ -185,20 +198,28 @@ window.QViewer = (function () {
     const fh = img.width / 2;
     const frames = img.height > fh && img.height % fh === 0 ? img.height / fh : 1;
     const opts = { backEquipment: elytra ? 'elytra' : 'cape' };
-    if (frames === 1) { await viewer.loadCape(img, opts); return; }
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width; canvas.height = fh;
-    const ctx = canvas.getContext('2d');
-    let i = 0;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, i * fh, img.width, fh, 0, 0, img.width, fh);
-      viewer.loadCape(canvas, opts);
+    if (frames === 1) {
+      await viewer.loadCape(img, opts);
+      smoothCape(img.width);
       applyThin();
+      return;
+    }
+    // Animiert: erstes Bild laden, danach nur noch in die vorhandene Textur zeichnen
+    const frame = document.createElement('canvas');
+    frame.width = img.width; frame.height = fh;
+    frame.getContext('2d').drawImage(img, 0, 0, img.width, fh, 0, 0, img.width, fh);
+    await viewer.loadCape(frame, opts);
+    smoothCape(img.width);
+    applyThin();
+    const target = viewer.capeCanvas;
+    const ctx = target.getContext('2d');
+    let i = 1;
+    capeTimer = setInterval(() => {
+      ctx.clearRect(0, 0, target.width, target.height);
+      ctx.drawImage(img, 0, i * fh, img.width, fh, 0, 0, target.width, target.width / 2);
+      viewer.capeTexture.needsUpdate = true;
       i = (i + 1) % frames;
-    };
-    draw();
-    capeTimer = setInterval(draw, 100);
+    }, 100);
   }
 
   // ---------- Öffentliche Funktionen ----------
@@ -251,30 +272,32 @@ window.QViewer = (function () {
   const turn = (angle) => { if (viewer) viewer.playerObject.rotation.y = angle; };
   const setZoom = (z) => { if (viewer) viewer.zoom = z; };
 
-  // Vorschaubilder für die Cosmetic-Karten (eigener, unsichtbarer Viewer)
-  async function snapshots(defs, skin, slim, ids, size = 220) {
+  // Vorschaubilder für Karten. list: ['id', …] oder [{ key, ids: [...] }, …] (z. B. ganze Sets)
+  async function snapshots(defs, skin, slim, list, size = 220) {
     const host = document.createElement('div');
     host.style.cssText = `position:fixed;left:-9999px;top:0;width:${size}px;height:${Math.round(size * 1.15)}px`;
     document.body.appendChild(host);
     const v = create(host, { snapshots: true });
     v.animation = null;
-    v.zoom = 0.95;
     v.setSize(size, Math.round(size * 1.15));
     if (!C) C = grabCtors(v);
     if (skin) await v.loadSkin(skin, { model: slim ? 'slim' : 'default' });
     const out = {};
     const saved = { meshes, groups, particles, auras };
-    for (const id of ids) {
-      const def = defs.find((d) => d.id === id);
-      if (!def) continue;
+    for (const entry of list) {
+      const key = typeof entry === 'string' ? entry : entry.key;
+      const ids = typeof entry === 'string' ? [entry] : entry.ids;
+      const slots = ids.map((id) => (defs.find((d) => d.id === id) || {}).slot).filter(Boolean);
+      if (!slots.length) continue;
       meshes = []; groups = []; particles = []; auras = [];
-      build(v, [id], defs);
-      const back = def.slot === 'back' || def.slot === 'pet';
+      build(v, ids, defs);
+      const onlyHead = slots.every((sl) => sl === 'head' || sl === 'aura');
+      const back = slots.includes('back') || slots.includes('pet');
       v.playerObject.rotation.y = back ? Math.PI * 0.82 : -0.55;
-      v.playerObject.position.y = def.slot === 'head' ? -9 : -3;
-      v.zoom = def.slot === 'head' ? 1.0 : def.slot === 'aura' ? 0.72 : 0.78;
+      v.playerObject.position.y = onlyHead ? -9 : -3;
+      v.zoom = onlyHead ? (slots.includes('aura') && slots.length === 1 ? 0.72 : 1.0) : 0.74;
       v.render();
-      out[id] = v.canvas.toDataURL('image/png');
+      out[key] = v.canvas.toDataURL('image/png');
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }
     }
     ({ meshes, groups, particles, auras } = saved);
@@ -283,5 +306,17 @@ window.QViewer = (function () {
     return out;
   }
 
-  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, snapshots, get state() { return state; } };
+  // Kleiner Hüpfer, wenn man etwas anzieht
+  function pop() {
+    if (!viewer) return;
+    const po = viewer.playerObject, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 450);
+      po.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.06 * (1 - k * 0.3));
+      if (k < 1) requestAnimationFrame(step); else po.scale.setScalar(1);
+    };
+    requestAnimationFrame(step);
+  }
+
+  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, snapshots, pop, get state() { return state; } };
 })();

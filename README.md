@@ -24,6 +24,8 @@ qeekers-client/
 - **Cosmetics** – 40 Teile in Sets (qeeker, Winterzauber, Froststurm, Phönix, Donner, Void, Klassiker): runde Formen,
   Farbverläufe, Flügel mit Gelenk und Flügelschlag, schwingende Mützen/Ohren/Schwänze, pulsierendes Leuchten,
   Begleiter und Partikel-Auren – im Shop-Look mit 3D-Vorschau
+- **Shop** – Q-Coins (tägliche Belohnung), Featured-Sets mit 3D-Vorschau, täglich wechselnde Angebote mit Rabatt,
+  Set-Bundles (-25 %), exklusive Team-Capes, Kauf mit Besitzprüfung auf dem Server
 - **Server** – Live-Status mit echtem Server-Logo, MOTD, Spielerzahl und Ping
 - **Einstellungen** – Akzentfarbe, Animationen, RAM, Fenstergröße, Vollbild, JVM-Argumente, Java-Pfad, Verhalten nach dem Start
 
@@ -119,6 +121,25 @@ Die Standardfarbe steht als `accent` in `DEFAULT_CONFIG` in `launcher/main.js`. 
 Der Client läuft auf **Minecraft 1.20.4**. Läuft ThunderSMP auf einer neueren Version, braucht der Server
 **ViaVersion** (+ ViaBackwards), damit 1.20.4-Spieler joinen können. Die Server-Liste lässt sich im Launcher bearbeiten.
 Die Voreinstellung steht in `DEFAULT_CONFIG` in `launcher/main.js`.
+
+## Shop & Q-Coins
+
+Preise, Bundles und Tagesangebote stehen in `launcher/resources/shop.json` (erzeugt von `python3 tools/make_shop.py`).
+Der Cape-Server liest dieselbe Datei (`SHOP_FILE`) und prüft bei jedem Kauf und beim Anlegen von Capes/Cosmetics,
+ob der Spieler das Item besitzt. Shop-Capes kopiert der Server selbst aus `CAPE_PRESETS_DIR`
+(Standard: `../launcher/resources/capes`).
+
+- Neue Spieler starten mit 200 Q-Coins, alle 20 Stunden gibt es 50 als tägliche Belohnung.
+- Coins oder Items gutschreiben (z. B. nach einem Tebex-Kauf oder für Team-Capes wie PurpleBlud):
+
+```bash
+curl -X POST https://capes.thundersmp.net/admin/grant \
+  -H "X-Admin-Key: DEIN_GEHEIMER_KEY" \
+  -d '{"uuid":"<uuid>","coins":1000,"items":["cape:purpleblud"]}'
+```
+
+Dafür beim Start `ADMIN_KEY=DEIN_GEHEIMER_KEY` setzen. Den Link zum Coins-Kaufen (z. B. dein Tebex-Store) trägst du
+im Launcher unter Einstellungen → Shop ein.
 
 ## Animierte Capes
 

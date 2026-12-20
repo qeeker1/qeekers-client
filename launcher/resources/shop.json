@@ -1,0 +1,904 @@
+{
+ "currency": {
+  "name": "Q-Coins",
+  "daily": 50,
+  "start": 200
+ },
+ "daily": {
+  "count": 6,
+  "discounted": 2,
+  "discount": 0.3
+ },
+ "featured": [
+  "set-qeeker",
+  "set-phoenix",
+  "set-winterzauber",
+  "set-froststurm"
+ ],
+ "items": [
+  {
+   "key": "cape:qeeker-white",
+   "type": "cape",
+   "id": "qeeker-white",
+   "name": "qeeker White",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:qeeker",
+   "type": "cape",
+   "id": "qeeker",
+   "name": "qeeker",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:qeeker-thunder",
+   "type": "cape",
+   "id": "qeeker-thunder",
+   "name": "qeeker Thunder",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:qeeker-galaxy",
+   "type": "cape",
+   "id": "qeeker-galaxy",
+   "name": "qeeker Galaxy",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:qeeker-gold",
+   "type": "cape",
+   "id": "qeeker-gold",
+   "name": "qeeker Gold",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-black",
+   "type": "cape",
+   "id": "logo-black",
+   "name": "Logo Schwarz",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-white",
+   "type": "cape",
+   "id": "logo-white",
+   "name": "Logo Weiß",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-gold",
+   "type": "cape",
+   "id": "logo-gold",
+   "name": "Logo Gold",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-yellow",
+   "type": "cape",
+   "id": "logo-yellow",
+   "name": "Logo Gelb",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-purple",
+   "type": "cape",
+   "id": "logo-purple",
+   "name": "Logo Lila",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-ice",
+   "type": "cape",
+   "id": "logo-ice",
+   "name": "Logo Eis",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:logo-red",
+   "type": "cape",
+   "id": "logo-red",
+   "name": "Logo Rot",
+   "category": "Logo",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:purpleblud",
+   "type": "cape",
+   "id": "purpleblud",
+   "name": "PurpleBlud",
+   "category": "Team",
+   "rarity": "Exklusiv",
+   "price": null,
+   "exclusive": true
+  },
+  {
+   "key": "cape:thundersmp",
+   "type": "cape",
+   "id": "thundersmp",
+   "name": "ThunderSMP",
+   "category": "Team",
+   "rarity": "Exklusiv",
+   "price": null,
+   "exclusive": true
+  },
+  {
+   "key": "cape:team-staff",
+   "type": "cape",
+   "id": "team-staff",
+   "name": "Staff",
+   "category": "Team",
+   "rarity": "Exklusiv",
+   "price": null,
+   "exclusive": true
+  },
+  {
+   "key": "cape:winter",
+   "type": "cape",
+   "id": "winter",
+   "name": "Winter",
+   "category": "Saison",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:xmas",
+   "type": "cape",
+   "id": "xmas",
+   "name": "Weihnachten",
+   "category": "Saison",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:sakura",
+   "type": "cape",
+   "id": "sakura",
+   "name": "Sakura",
+   "category": "Saison",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:aurora",
+   "type": "cape",
+   "id": "aurora",
+   "name": "Aurora",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:lava",
+   "type": "cape",
+   "id": "lava",
+   "name": "Lava",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:marble",
+   "type": "cape",
+   "id": "marble",
+   "name": "Marmor",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:carbon",
+   "type": "cape",
+   "id": "carbon",
+   "name": "Carbon",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:neon",
+   "type": "cape",
+   "id": "neon",
+   "name": "Neon",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:sunset",
+   "type": "cape",
+   "id": "sunset",
+   "name": "Sunset",
+   "category": "Muster",
+   "rarity": "Selten",
+   "price": 300,
+   "exclusive": false
+  },
+  {
+   "key": "cape:thunder",
+   "type": "cape",
+   "id": "thunder",
+   "name": "Thunder",
+   "category": "Farben",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:ember",
+   "type": "cape",
+   "id": "ember",
+   "name": "Ember",
+   "category": "Farben",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:ocean",
+   "type": "cape",
+   "id": "ocean",
+   "name": "Ocean",
+   "category": "Farben",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:mint",
+   "type": "cape",
+   "id": "mint",
+   "name": "Mint",
+   "category": "Farben",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-qeeker",
+   "type": "cape",
+   "id": "anim-qeeker",
+   "name": "qeeker Pulse",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-storm",
+   "type": "cape",
+   "id": "anim-storm",
+   "name": "Gewitter",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-galaxy",
+   "type": "cape",
+   "id": "anim-galaxy",
+   "name": "Galaxy Drift",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-snow",
+   "type": "cape",
+   "id": "anim-snow",
+   "name": "Schneegestöber",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-rainbow",
+   "type": "cape",
+   "id": "anim-rainbow",
+   "name": "Regenbogen",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-neon",
+   "type": "cape",
+   "id": "anim-neon",
+   "name": "Neon Lauflicht",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-lava",
+   "type": "cape",
+   "id": "anim-lava",
+   "name": "Lavastrom",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cape:anim-aurora",
+   "type": "cape",
+   "id": "anim-aurora",
+   "name": "Polarlicht",
+   "category": "Animiert",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "cosmetic:qeeker-logo",
+   "type": "cosmetic",
+   "id": "qeeker-logo",
+   "name": "qeeker Logo",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:qeeker-halo",
+   "type": "cosmetic",
+   "id": "qeeker-halo",
+   "name": "qeeker Halo",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:qeeker-crown",
+   "type": "cosmetic",
+   "id": "qeeker-crown",
+   "name": "qeeker Krone",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:qeeker-cap",
+   "type": "cosmetic",
+   "id": "qeeker-cap",
+   "name": "qeeker Cap",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:qeeker-wings",
+   "type": "cosmetic",
+   "id": "qeeker-wings",
+   "name": "qeeker Flügel",
+   "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:qeeker-banner",
+   "type": "cosmetic",
+   "id": "qeeker-banner",
+   "name": "qeeker Banner",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:qeeker-backpack",
+   "type": "cosmetic",
+   "id": "qeeker-backpack",
+   "name": "qeeker Rucksack",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:qeeker-orb",
+   "type": "cosmetic",
+   "id": "qeeker-orb",
+   "name": "qeeker Orb",
+   "category": "qeeker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "pet"
+  },
+  {
+   "key": "cosmetic:aura-sparkle",
+   "type": "cosmetic",
+   "id": "aura-sparkle",
+   "name": "qeeker Glanz",
+   "category": "qeeker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:beanie",
+   "type": "cosmetic",
+   "id": "beanie",
+   "name": "Bommelmütze",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:santa",
+   "type": "cosmetic",
+   "id": "santa",
+   "name": "Weihnachtsmütze",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:antlers",
+   "type": "cosmetic",
+   "id": "antlers",
+   "name": "Rentiergeweih",
+   "category": "Winterzauber",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:earmuffs",
+   "type": "cosmetic",
+   "id": "earmuffs",
+   "name": "Ohrenschützer",
+   "category": "Winterzauber",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:scarf",
+   "type": "cosmetic",
+   "id": "scarf",
+   "name": "Winterschal",
+   "category": "Winterzauber",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "neck"
+  },
+  {
+   "key": "cosmetic:gift",
+   "type": "cosmetic",
+   "id": "gift",
+   "name": "Geschenk-Rucksack",
+   "category": "Winterzauber",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:snowman",
+   "type": "cosmetic",
+   "id": "snowman",
+   "name": "Mini-Schneemann",
+   "category": "Winterzauber",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "pet"
+  },
+  {
+   "key": "cosmetic:aura-snow",
+   "type": "cosmetic",
+   "id": "aura-snow",
+   "name": "Schneefall",
+   "category": "Winterzauber",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:frost-crown",
+   "type": "cosmetic",
+   "id": "frost-crown",
+   "name": "Frostkrone",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:frost-wings",
+   "type": "cosmetic",
+   "id": "frost-wings",
+   "name": "Frostflügel",
+   "category": "Froststurm",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:frost-shield",
+   "type": "cosmetic",
+   "id": "frost-shield",
+   "name": "Frostschild",
+   "category": "Froststurm",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:phoenix-wings",
+   "type": "cosmetic",
+   "id": "phoenix-wings",
+   "name": "Phönixflügel",
+   "category": "Phönix",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:phoenix-crown",
+   "type": "cosmetic",
+   "id": "phoenix-crown",
+   "name": "Flammenkrone",
+   "category": "Phönix",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:aura-flame",
+   "type": "cosmetic",
+   "id": "aura-flame",
+   "name": "Phönixfeuer",
+   "category": "Phönix",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:thunder-wings",
+   "type": "cosmetic",
+   "id": "thunder-wings",
+   "name": "Sturmflügel",
+   "category": "Donner",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:storm-cloud",
+   "type": "cosmetic",
+   "id": "storm-cloud",
+   "name": "Sturmwolke",
+   "category": "Donner",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:aura-spark",
+   "type": "cosmetic",
+   "id": "aura-spark",
+   "name": "Funkenflug",
+   "category": "Donner",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:void-wings",
+   "type": "cosmetic",
+   "id": "void-wings",
+   "name": "Void-Flügel",
+   "category": "Void",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:void-halo",
+   "type": "cosmetic",
+   "id": "void-halo",
+   "name": "Void-Heiligenschein",
+   "category": "Void",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:ghost",
+   "type": "cosmetic",
+   "id": "ghost",
+   "name": "Void-Geist",
+   "category": "Void",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "pet"
+  },
+  {
+   "key": "cosmetic:aura-portal",
+   "type": "cosmetic",
+   "id": "aura-portal",
+   "name": "Void-Aura",
+   "category": "Void",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:angel-wings",
+   "type": "cosmetic",
+   "id": "angel-wings",
+   "name": "Engelsflügel",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:crown",
+   "type": "cosmetic",
+   "id": "crown",
+   "name": "Krone",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:halo",
+   "type": "cosmetic",
+   "id": "halo",
+   "name": "Heiligenschein",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:tophat",
+   "type": "cosmetic",
+   "id": "tophat",
+   "name": "Zylinder",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:headphones",
+   "type": "cosmetic",
+   "id": "headphones",
+   "name": "Kopfhörer",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:horns",
+   "type": "cosmetic",
+   "id": "horns",
+   "name": "Hörner",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:bunny",
+   "type": "cosmetic",
+   "id": "bunny",
+   "name": "Hasenohren",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:cat-ears",
+   "type": "cosmetic",
+   "id": "cat-ears",
+   "name": "Katzenohren",
+   "category": "Klassiker",
+   "rarity": "Normal",
+   "price": 0,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:fox-tail",
+   "type": "cosmetic",
+   "id": "fox-tail",
+   "name": "Fuchsschwanz",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "back"
+  },
+  {
+   "key": "cosmetic:aura-cherry",
+   "type": "cosmetic",
+   "id": "aura-cherry",
+   "name": "Kirschblüten",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "aura"
+  }
+ ],
+ "bundles": [
+  {
+   "id": "set-qeeker",
+   "name": "qeeker Set",
+   "set": "qeeker",
+   "items": [
+    "cosmetic:qeeker-logo",
+    "cosmetic:qeeker-halo",
+    "cosmetic:qeeker-crown",
+    "cosmetic:qeeker-cap",
+    "cosmetic:qeeker-wings",
+    "cosmetic:qeeker-banner",
+    "cosmetic:qeeker-backpack",
+    "cosmetic:qeeker-orb",
+    "cosmetic:aura-sparkle"
+   ],
+   "fullPrice": 4150,
+   "price": 3100
+  },
+  {
+   "id": "set-winterzauber",
+   "name": "Winterzauber Set",
+   "set": "Winterzauber",
+   "items": [
+    "cosmetic:beanie",
+    "cosmetic:santa",
+    "cosmetic:antlers",
+    "cosmetic:gift",
+    "cosmetic:snowman",
+    "cosmetic:aura-snow"
+   ],
+   "fullPrice": 2450,
+   "price": 1850
+  },
+  {
+   "id": "set-froststurm",
+   "name": "Froststurm Set",
+   "set": "Froststurm",
+   "items": [
+    "cosmetic:frost-crown",
+    "cosmetic:frost-wings",
+    "cosmetic:frost-shield"
+   ],
+   "fullPrice": 2050,
+   "price": 1550
+  },
+  {
+   "id": "set-phoenix",
+   "name": "Phönix Set",
+   "set": "Phönix",
+   "items": [
+    "cosmetic:phoenix-wings",
+    "cosmetic:phoenix-crown",
+    "cosmetic:aura-flame"
+   ],
+   "fullPrice": 1700,
+   "price": 1300
+  },
+  {
+   "id": "set-donner",
+   "name": "Donner Set",
+   "set": "Donner",
+   "items": [
+    "cosmetic:thunder-wings",
+    "cosmetic:storm-cloud",
+    "cosmetic:aura-spark"
+   ],
+   "fullPrice": 1500,
+   "price": 1100
+  },
+  {
+   "id": "set-void",
+   "name": "Void Set",
+   "set": "Void",
+   "items": [
+    "cosmetic:void-wings",
+    "cosmetic:void-halo",
+    "cosmetic:ghost",
+    "cosmetic:aura-portal"
+   ],
+   "fullPrice": 1950,
+   "price": 1450
+  }
+ ]
+}

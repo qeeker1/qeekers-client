@@ -19,7 +19,8 @@ public final class EmoteDefs {
     public static final String[] BONES = {"head", "body", "armL", "armR", "legL", "legR"};
 
     public record Frame(float t, float[][] rot, float y) {}
-    public record Emote(String id, String name, boolean loop, boolean step, float duration, List<Frame> frames) {}
+    public record Cue(float t, String sound) {}
+    public record Emote(String id, String name, boolean loop, boolean step, float duration, List<Frame> frames, List<Cue> sounds) {}
 
     private static final Map<String, Emote> EMOTES = new HashMap<>();
 
@@ -44,8 +45,13 @@ public final class EmoteDefs {
                     frames.add(new Frame(f.get("t").getAsFloat(), rot, f.has("y") ? f.get("y").getAsFloat() : 0f));
                 }
                 String id = o.get("id").getAsString();
+                List<Cue> cues = new ArrayList<>();
+                if (o.has("sounds")) for (JsonElement ce : o.getAsJsonArray("sounds")) {
+                    JsonObject c = ce.getAsJsonObject();
+                    cues.add(new Cue(c.get("t").getAsFloat(), c.get("s").getAsString()));
+                }
                 EMOTES.put(id, new Emote(id, o.get("name").getAsString(), o.has("loop") && o.get("loop").getAsBoolean(),
-                        o.has("step") && o.get("step").getAsBoolean(), o.get("duration").getAsFloat(), frames));
+                        o.has("step") && o.get("step").getAsBoolean(), o.get("duration").getAsFloat(), frames, List.copyOf(cues)));
             }
         } catch (Exception e) {
             System.err.println("[Qeekers] emotes.json konnte nicht geladen werden: " + e);

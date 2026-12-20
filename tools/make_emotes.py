@@ -276,7 +276,28 @@ emote("ymca", "Arme hoch", "Episch", 350,
       loop(2.0, [Y, add(Y, y=-0.7), M, add(M, y=-0.6), Cc, add(Cc, y=-0.7), A, add(A, y=-0.7)], reps=2), loop_=True)
 
 
+# Sounds zur Bewegung (Zeit in Sekunden, Name -> sounds/emote/<name>.ogg bzw. Launcher-Ton)
+def cues(e):
+    fr, id_ = e["frames"], e["id"]
+    if id_ == "clap":   # Hände treffen sich (Unterarme nach innen)
+        return [{"t": f["t"], "s": "clap"} for f in fr if f.get("armL") and f["armL"][2] < 0 and f["t"] > 0.3]
+    if id_ == "hype":
+        return [{"t": f["t"], "s": "pop"} for f in fr if f.get("armR") and f["armR"][0] <= -170]
+    if id_ == "headbang":
+        return [{"t": f["t"], "s": "beat"} for f in fr if f.get("armL") and f["armL"][0] <= -50]
+    if id_ == "disco":
+        return [{"t": round(i * 0.5, 2), "s": "beat"} for i in range(int(e["duration"] / 0.5))]
+    if id_ == "robot":
+        return [{"t": f["t"], "s": "beep"} for i, f in enumerate(fr) if i % 2 == 1]
+    one = {"wave": (0.3, "pop"), "point": (0.3, "pop"), "salute": (0.25, "whoosh"), "tpose": (0.2, "whoosh"),
+           "facepalm": (0.42, "slap"), "dab": (0.22, "whoosh"), "sit": (0.3, "whoosh"), "bow": (0.3, "whoosh"),
+           "cheer": (0.38, "fanfare"), "shrug": (0.3, "pop"), "victory": (0.42, "fanfare")}
+    return [{"t": one[id_][0], "s": one[id_][1]}] if id_ in one else []
+
+
 def main():
+    for e in EMOTES:
+        e["sounds"] = cues(e)
     for e in EMOTES:
         for f in e["frames"]:
             for k in list(f):

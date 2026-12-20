@@ -50,6 +50,8 @@ const DEFAULT_CONFIG = {
   wishlist: [], // Merkliste im Shop
   outfits: [],
   equipped: [],
+  sounds: true, soundVolume: 60,
+  cosAdjust: {}, // Höhe je Cosmetic in Pixeln (Brillen, Hüte, Bandanas)
 };
 
 let win;
@@ -484,18 +486,29 @@ handle('cosmetics:get', async () => {
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.equipped)) { config.equipped = data.equipped; saveConfig(); }
+      if (data.adjust && typeof data.adjust === 'object') { config.cosAdjust = { ...(config.cosAdjust || {}), ...data.adjust }; saveConfig(); }
     }
   } catch { /* offline: lokale Auswahl */ }
   return config.equipped;
 });
 
-handle('cosmetics:set', async ({ equipped }) => {
+handle('cosmetics:set', async ({ equipped, adjust }) => {
   const list = (Array.isArray(equipped) ? equipped : []).filter((id) => /^[a-z0-9-]{1,32}$/.test(id)).slice(0, 8);
   config.equipped = list;
+  if (adjust && typeof adjust === 'object') {
+    const clean = {};
+    for (const [id, v] of Object.entries(adjust)) {
+      if (/^[a-z0-9-]{1,32}$/.test(id) && typeof v === 'number' && isFinite(v) && v) clean[id] = Math.round(Math.max(-4, Math.min(4, v)) * 2) / 2;
+    }
+    config.cosAdjust = clean;
+  }
   saveConfig();
-  await capeServer('PUT', '/cosmetics', JSON.stringify({ equipped: list }), 'application/json');
+  const send = {};
+  for (const id of list) if (config.cosAdjust && config.cosAdjust[id]) send[id] = config.cosAdjust[id];
+  await capeServer('PUT', '/cosmetics', JSON.stringify({ equipped: list, adjust: send }), 'application/json');
   return list;
 });
+handle('cosmetics:adjust', () => config.cosAdjust || {});
 
 // ---------- IPC: Shop ----------
 const shopData = () => readJson(path.join(RES, 'shop.json'), { currency: { name: 'Q-Coins', daily: 50 }, items: [], bundles: [], featured: [], daily: { count: 6 } });

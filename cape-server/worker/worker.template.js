@@ -16,7 +16,7 @@ const TEBEX_PACKAGES = __TEBEX__;
 const ADMINS = __ADMINS__;
 
 const MAX_BYTES = 3 * 1024 * 1024;
-const DAY_MS = 20 * 60 * 60 * 1000;
+const DAY_MS = 7 * 24 * 60 * 60 * 1000; // Belohnung: einmal pro Woche
 const PROFILE_URL = 'https://api.minecraftservices.com/minecraft/profile';
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 const tokenCache = new Map();
@@ -233,7 +233,7 @@ async function handle(req, env) {
     if (method === 'GET' && path === '/shop/me') return json(200, accountView(acc));
 
     if (method === 'POST' && path === '/shop/daily') {
-      if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(400, { error: 'Die tägliche Belohnung ist noch nicht bereit.' });
+      if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(400, { error: 'Die wöchentliche Belohnung ist noch nicht bereit.' });
       const reward = SHOP.currency.daily || 50;
       acc.coins += reward;
       acc.lastDaily = Date.now();
@@ -338,9 +338,18 @@ async function handle(req, env) {
     const acc = await loadAccount(env, user.uuid);
     const locked = list.filter((id) => itemOf(`cosmetic:${id}`) && !owns(acc, `cosmetic:${id}`));
     if (locked.length) return json(402, { error: `Noch nicht gekauft: ${locked.join(', ')}` });
-    if (list.length) await env.QK.put(`cos:${user.uuid}`, JSON.stringify({ equipped: list }));
+    // Höhe je Cosmetic (z. B. Brille), -4 bis 4 Pixel in halben Schritten
+    const adjust = {};
+    if (body.adjust && typeof body.adjust === 'object') {
+      for (const [id, v] of Object.entries(body.adjust)) {
+        if (!list.includes(id) || typeof v !== 'number' || !isFinite(v)) continue;
+        const y = Math.round(Math.max(-4, Math.min(4, v)) * 2) / 2;
+        if (y) adjust[id] = y;
+      }
+    }
+    if (list.length) await env.QK.put(`cos:${user.uuid}`, JSON.stringify(Object.keys(adjust).length ? { equipped: list, adjust } : { equipped: list }));
     else await env.QK.delete(`cos:${user.uuid}`);
-    return json(200, { ok: true, equipped: list });
+    return json(200, { ok: true, equipped: list, adjust });
   }
 
   // Eigenes Cape hochladen / entfernen

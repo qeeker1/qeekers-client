@@ -6,7 +6,7 @@
 //   GET    /cosmetics/<uuid>.json -> {"equipped": [...]} angelegte Cosmetics
 //   PUT    /cosmetics          -> eigene Cosmetics speichern (JSON {"equipped": [...]}, gleicher Header)
 //   GET    /shop/me            -> {coins, owned, dailyReady} (Auth)
-//   POST   /shop/daily         -> tägliche Coins abholen (Auth)
+//   POST   /shop/daily         -> wöchentliche Coins abholen (Auth)
 //   POST   /shop/buy           -> {key} oder {bundle} kaufen (Auth)
 //   PUT    /capes/preset/<id>  -> Shop-Cape anlegen (nur wenn kostenlos oder gekauft)
 //   GET    /admin/me           -> {admin} ist der Account Admin?
@@ -100,7 +100,7 @@ function tebexCredit(subject, sign) {
   return { done };
 }
 
-const DAY_MS = 20 * 60 * 60 * 1000; // tägliche Belohnung alle 20 Stunden
+const DAY_MS = 7 * 24 * 60 * 60 * 1000; // Belohnung einmal pro Woche
 const accountView = (acc) => ({ coins: acc.coins, owned: acc.owned, dailyReady: Date.now() - (acc.lastDaily || 0) >= DAY_MS, nextDaily: (acc.lastDaily || 0) + DAY_MS });
 
 function normUuid(raw) {
@@ -233,7 +233,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/shop/me') return json(res, 200, accountView(acc));
 
       if (req.method === 'POST' && url.pathname === '/shop/daily') {
-        if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(res, 400, { error: 'Die tägliche Belohnung ist noch nicht bereit.' });
+        if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(res, 400, { error: 'Die wöchentliche Belohnung ist noch nicht bereit.' });
         acc.coins += SHOP.currency.daily || 50;
         acc.lastDaily = Date.now();
         saveAccount(user.uuid, acc);
@@ -337,10 +337,18 @@ const server = http.createServer(async (req, res) => {
       const locked = list.filter((id) => itemOf(`cosmetic:${id}`) && !owns(acc, `cosmetic:${id}`));
       if (locked.length) return json(res, 402, { error: `Noch nicht gekauft: ${locked.join(', ')}` });
       const file = path.join(COSMETIC_DIR, `${user.uuid}.json`);
-      if (list.length) fs.writeFileSync(file, JSON.stringify({ equipped: list }));
+      const adjust = {};
+      if (body.adjust && typeof body.adjust === 'object') {
+        for (const [id, v] of Object.entries(body.adjust)) {
+          if (!list.includes(id) || typeof v !== 'number' || !isFinite(v)) continue;
+          const y = Math.round(Math.max(-4, Math.min(4, v)) * 2) / 2;
+          if (y) adjust[id] = y;
+        }
+      }
+      if (list.length) fs.writeFileSync(file, JSON.stringify(Object.keys(adjust).length ? { equipped: list, adjust } : { equipped: list }));
       else fs.rmSync(file, { force: true });
       console.log(`[cosmetics] ${user.name}: ${list.join(', ') || '(keine)'}`);
-      return json(res, 200, { ok: true, equipped: list });
+      return json(res, 200, { ok: true, equipped: list, adjust });
     }
 
     if (url.pathname === '/capes' && (req.method === 'PUT' || req.method === 'DELETE')) {

@@ -6,6 +6,11 @@ import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
 import org.lwjgl.glfw.GLFW;
@@ -25,6 +30,7 @@ public final class EmoteManager {
     }
 
     private static final Map<UUID, Active> ACTIVE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Float> LAST_T = new ConcurrentHashMap<>(); // bis wohin die Sounds schon gespielt sind
     private static final List<String> WHEEL = new ArrayList<>();
     private static Perspective before = null;
     private static double sx, sz;
@@ -99,11 +105,40 @@ public final class EmoteManager {
         boolean down = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_B);
         if (down && !keyWasDown && mc.currentScreen == null) mc.setScreen(new EmoteWheelScreen());
         keyWasDown = down;
+        sounds(mc);
         Active own = ACTIVE.get(mc.player.getUuid());
         if (own == null && before != null) { mc.options.setPerspective(before); before = null; }
         if (own != null) {
             boolean moved = Math.abs(mc.player.getX() - sx) > 0.15 || Math.abs(mc.player.getZ() - sz) > 0.15 || mc.options.jumpKey.isPressed();
             if (moved || get(mc.player.getUuid()) == null) stopLocal();
+        }
+    }
+
+    /** Spielt die Sounds der laufenden Emotes genau zur Bewegung ab – an der Stelle des Spielers. */
+    private static void sounds(MinecraftClient mc) {
+        if (mc.world == null) return;
+        LAST_T.keySet().removeIf((u) -> !ACTIVE.containsKey(u));
+        for (Map.Entry<UUID, Active> en : ACTIVE.entrySet()) {
+            Active a = en.getValue();
+            List<EmoteDefs.Cue> cues = a.emote().sounds();
+            if (cues.isEmpty()) continue;
+            float now = a.time(), prev = LAST_T.getOrDefault(en.getKey(), -0.001f);
+            LAST_T.put(en.getKey(), now);
+            if (now <= prev) continue;
+            PlayerEntity p = mc.world.getPlayerByUuid(en.getKey());
+            if (p == null) continue;
+            float dur = a.emote().duration();
+            for (EmoteDefs.Cue c : cues) {
+                boolean hit;
+                if (a.emote().loop()) {
+                    double k = Math.floor((now - c.t()) / dur);  // letzter Durchgang, in dem der Cue lag
+                    double at = c.t() + k * dur;
+                    hit = at > prev && at <= now && at >= 0;
+                } else hit = c.t() > prev && c.t() <= now;
+                if (hit) mc.getSoundManager().play(new PositionedSoundInstance(new Identifier("qeekers", "emote." + c.sound()),
+                        SoundCategory.PLAYERS, 0.7f, 1f, SoundInstance.createRandom(), false, 0, SoundInstance.AttenuationType.LINEAR,
+                        p.getX(), p.getY() + 1, p.getZ(), false));
+            }
         }
     }
 

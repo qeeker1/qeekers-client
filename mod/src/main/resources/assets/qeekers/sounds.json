@@ -1,0 +1,44 @@
+{
+ "emote.clap": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/clap"
+  ]
+ },
+ "emote.slap": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/slap"
+  ]
+ },
+ "emote.whoosh": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/whoosh"
+  ]
+ },
+ "emote.pop": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/pop"
+  ]
+ },
+ "emote.fanfare": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/fanfare"
+  ]
+ },
+ "emote.beat": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/beat"
+  ]
+ },
+ "emote.beep": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/beep"
+  ]
+ }
+}

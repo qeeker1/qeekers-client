@@ -233,7 +233,7 @@ def crown(model, gold, gemc, gem2, glow_gems=True, h=5.0, r=4.45, n=4):
 
 FROST_IDS = {"frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "arctic-tail", "frost-dragon-tail",
              "frost-jetpack", "frost-sword", "pet-frost-mini-dragon", "buddy-frost-mini-dragon", "frost-rune-circle", "frost-crystals",
-             "sword-orbit", "snowstorm-halo", "freezing-overlay", "fjord-beanie", "fjord-earflap", "fjord-sweater", "shoe-frost-stiefel",
+             "sword-orbit", "snowstorm-halo", "fjord-beanie", "fjord-earflap", "fjord-sweater", "shoe-frost-stiefel",
              "shield-frostschild", "arctic-fox-buddy"}
 # Bereich (x0, x1, y0, y1, z0, z1) im Knochen-Raum, in dem Schnee rieselt
 SNOW_BOX = {
@@ -560,16 +560,25 @@ def build_all(outdir):
         emit("shield-" + n.lower().replace(" ", "-"), n, "shield", "Episch" if k < 2 else "Legendär", "qeeker" if "qeeker" in n else None, card, m,
              base=None if k == 0 else "shield-ritterschild")
 
-    # ---- Overlays ----
-    for k, (n, col, card) in enumerate([("Kleeblatt", "#3ad06b", ["#062a17", "#3ad06b"]), ("Kornblume", "#4a7aff", ["#0a1a3d", "#4a7aff"]),
-                                         ("Ringelblume", "#ffb02e", ["#2a1a05", "#ffb02e"]), ("Rose", "#ff4f86", ["#3a0f24", "#ff6fa0"]),
-                                         ("Void", "#a05cff", ["#0d0418", "#a05cff"]), ("Gold", "#ffd228", ["#2a1d05", "#ffd228"])]):
-        m = Model(density=2); WR.glint(m, WR.C(col))
-        emit(f"glint-{n.lower()}", f"{n}-Glanz", "overlay", "Legendär", None, card, m, base=None if k == 0 else "glint-kleeblatt")
-    m = Model(density=2); WR.frost_overlay(m, WR.C("#8fd6ff"))
-    emit("freezing-overlay", "Frost-Overlay", "overlay", "Legendär", "Froststurm", ["#06243d", "#bfeaff"], m)
-    m = Model(density=2); WR.frost_overlay(m, WR.C("#ff9ec8"))
-    emit("blossom-overlay", "Blüten-Overlay", "overlay", "Legendär", None, ["#3a0f24", "#ff9ec8"], m, base="freezing-overlay")
+    # ---- Overlays: animierter Farbverlauf direkt auf dem Skin (keine Würfel) ----
+    # colors laufen als Schleife über den Körper; shine = heller Glanzstreifen; strength = wie stark der Skin umgefärbt wird
+    for k, (id_, name, cols, card, set_, shine) in enumerate([
+        ("overlay-neon-pink", "Neon-Pink", ["#ff2bd6", "#a43dff", "#3b5bff", "#19d3c5"], ["#2a0630", "#ff2bd6"], None, False),
+        ("overlay-ocean", "Ozean", ["#00e0ff", "#0077ff", "#3b2bff", "#00c9a7"], ["#03203d", "#00b4ff"], None, False),
+        ("overlay-sunset", "Sonnenuntergang", ["#ff3d6e", "#ff8a2b", "#ffd23f", "#ff2e9a"], ["#3a0a1a", "#ff8a2b"], None, False),
+        ("overlay-aurora", "Polarlicht", ["#00ffa3", "#00d4ff", "#7b61ff", "#00ff6a"], ["#041f24", "#00ffa3"], None, False),
+        ("overlay-toxic", "Toxisch", ["#c6ff00", "#00e676", "#00bfa5", "#76ff03"], ["#0c2405", "#9dff00"], None, False),
+        ("overlay-lava", "Lava", ["#ff1e00", "#ff7a00", "#ffd000", "#c40000"], ["#2a0705", "#ff5a14"], None, True),
+        ("overlay-void", "Void", ["#3a0a8a", "#7b2cff", "#ff3df2", "#2a0060"], ["#0d0418", "#a05cff"], None, True),
+        ("overlay-sakura", "Sakura", ["#ffd1e3", "#ff8fbd", "#ffffff", "#ff5fa2"], ["#3a0f24", "#ff9ec8"], None, True),
+        ("overlay-frost", "Frost", ["#ffffff", "#bff4ff", "#5cc8ff", "#8fb8ff"], ["#06243d", "#bfeaff"], "Froststurm", True),
+        ("overlay-gold", "Gold", ["#fff3b0", "#ffd228", "#ff9f1c", "#ffe680"], ["#2a1d05", "#ffd228"], None, True),
+        ("overlay-rainbow", "Regenbogen", ["#ff3b3b", "#ffa53b", "#ffe53b", "#3bff6e", "#3bc4ff", "#8a3bff"], ["#1a1030", "#ff3bd0"], None, False),
+        ("overlay-qeeker", "qeeker", ["#ffffff", "#ffd228", "#ffffff", "#5cc8ff"], ["#101012", "#ffd228"], "qeeker", True),
+    ]):
+        items.append({"id": id_, "name": name, "slot": "overlay", "rarity": "Legendär", "set": set_, "card": card,
+                      "overlay": {"colors": cols, "speed": 0.12, "strength": 0.86, "shine": shine},
+                      **({} if k == 0 else {"base": "overlay-neon-pink"})})
 
     # ---- Auren (schwebende Objekte) ----
     def au(id_, name, rar, card, kind, cols, base=None, set_=None, **kw):

@@ -241,7 +241,13 @@
      "t": 2.45
     }
    ],
-   "duration": 2.45
+   "duration": 2.45,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "pop"
+    }
+   ]
   },
   {
    "id": "clap",
@@ -636,7 +642,45 @@
      "t": 3.02
     }
    ],
-   "duration": 3.02
+   "duration": 3.02,
+   "sounds": [
+    {
+     "t": 0.48,
+     "s": "clap"
+    },
+    {
+     "t": 0.72,
+     "s": "clap"
+    },
+    {
+     "t": 0.96,
+     "s": "clap"
+    },
+    {
+     "t": 1.2,
+     "s": "clap"
+    },
+    {
+     "t": 1.44,
+     "s": "clap"
+    },
+    {
+     "t": 1.68,
+     "s": "clap"
+    },
+    {
+     "t": 1.92,
+     "s": "clap"
+    },
+    {
+     "t": 2.16,
+     "s": "clap"
+    },
+    {
+     "t": 2.4,
+     "s": "clap"
+    }
+   ]
   },
   {
    "id": "point",
@@ -789,7 +833,13 @@
      "t": 2.35
     }
    ],
-   "duration": 2.35
+   "duration": 2.35,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "pop"
+    }
+   ]
   },
   {
    "id": "salute",
@@ -983,7 +1033,13 @@
      "t": 2.4
     }
    ],
-   "duration": 2.4
+   "duration": 2.4,
+   "sounds": [
+    {
+     "t": 0.25,
+     "s": "whoosh"
+    }
+   ]
   },
   {
    "id": "tpose",
@@ -1119,7 +1175,13 @@
      "t": 2.8
     }
    ],
-   "duration": 2.8
+   "duration": 2.8,
+   "sounds": [
+    {
+     "t": 0.2,
+     "s": "whoosh"
+    }
+   ]
   },
   {
    "id": "facepalm",
@@ -1343,7 +1405,13 @@
      "t": 2.5
     }
    ],
-   "duration": 2.5
+   "duration": 2.5,
+   "sounds": [
+    {
+     "t": 0.42,
+     "s": "slap"
+    }
+   ]
   },
   {
    "id": "dab",
@@ -1545,7 +1613,13 @@
      "t": 1.95
     }
    ],
-   "duration": 1.95
+   "duration": 1.95,
+   "sounds": [
+    {
+     "t": 0.22,
+     "s": "whoosh"
+    }
+   ]
   },
   {
    "id": "floss",
@@ -2158,7 +2232,8 @@
      ]
     }
    ],
-   "duration": 2.8
+   "duration": 2.8,
+   "sounds": []
   },
   {
    "id": "disco",
@@ -2661,7 +2736,41 @@
      "y": 0.7
     }
    ],
-   "duration": 4.0
+   "duration": 4.0,
+   "sounds": [
+    {
+     "t": 0.0,
+     "s": "beat"
+    },
+    {
+     "t": 0.5,
+     "s": "beat"
+    },
+    {
+     "t": 1.0,
+     "s": "beat"
+    },
+    {
+     "t": 1.5,
+     "s": "beat"
+    },
+    {
+     "t": 2.0,
+     "s": "beat"
+    },
+    {
+     "t": 2.5,
+     "s": "beat"
+    },
+    {
+     "t": 3.0,
+     "s": "beat"
+    },
+    {
+     "t": 3.5,
+     "s": "beat"
+    }
+   ]
   },
   {
    "id": "headbang",
@@ -3162,7 +3271,41 @@
      "y": 0.2
     }
    ],
-   "duration": 3.46
+   "duration": 3.46,
+   "sounds": [
+    {
+     "t": 0.23,
+     "s": "beat"
+    },
+    {
+     "t": 0.65,
+     "s": "beat"
+    },
+    {
+     "t": 1.07,
+     "s": "beat"
+    },
+    {
+     "t": 1.49,
+     "s": "beat"
+    },
+    {
+     "t": 1.91,
+     "s": "beat"
+    },
+    {
+     "t": 2.33,
+     "s": "beat"
+    },
+    {
+     "t": 2.75,
+     "s": "beat"
+    },
+    {
+     "t": 3.17,
+     "s": "beat"
+    }
+   ]
   },
   {
    "id": "zombie",
@@ -3614,7 +3757,8 @@
      "y": -0.2
     }
    ],
-   "duration": 4.5
+   "duration": 4.5,
+   "sounds": []
   },
   {
    "id": "sit",
@@ -3895,7 +4039,13 @@
      "t": 4.55
     }
    ],
-   "duration": 4.55
+   "duration": 4.55,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "whoosh"
+    }
+   ]
   },
   {
    "id": "bow",
@@ -4022,7 +4172,13 @@
      "t": 2.2
     }
    ],
-   "duration": 2.2
+   "duration": 2.2,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "whoosh"
+    }
+   ]
   },
   {
    "id": "cheer",
@@ -4268,7 +4424,13 @@
      "t": 2.63
     }
    ],
-   "duration": 2.63
+   "duration": 2.63,
+   "sounds": [
+    {
+     "t": 0.38,
+     "s": "fanfare"
+    }
+   ]
   },
   {
    "id": "shrug",
@@ -4382,7 +4544,13 @@
      "t": 1.55
     }
    ],
-   "duration": 1.55
+   "duration": 1.55,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "pop"
+    }
+   ]
   },
   {
    "id": "robot",
@@ -4698,7 +4866,41 @@
     }
    ],
    "duration": 6.4,
-   "step": true
+   "step": true,
+   "sounds": [
+    {
+     "t": 0.4,
+     "s": "beep"
+    },
+    {
+     "t": 1.2,
+     "s": "beep"
+    },
+    {
+     "t": 2.0,
+     "s": "beep"
+    },
+    {
+     "t": 2.8,
+     "s": "beep"
+    },
+    {
+     "t": 3.6,
+     "s": "beep"
+    },
+    {
+     "t": 4.4,
+     "s": "beep"
+    },
+    {
+     "t": 5.2,
+     "s": "beep"
+    },
+    {
+     "t": 6.0,
+     "s": "beep"
+    }
+   ]
   },
   {
    "id": "hype",
@@ -4972,7 +5174,29 @@
      "t": 2.81
     }
    ],
-   "duration": 2.81
+   "duration": 2.81,
+   "sounds": [
+    {
+     "t": 0.3,
+     "s": "pop"
+    },
+    {
+     "t": 0.75,
+     "s": "pop"
+    },
+    {
+     "t": 1.2,
+     "s": "pop"
+    },
+    {
+     "t": 1.65,
+     "s": "pop"
+    },
+    {
+     "t": 2.1,
+     "s": "pop"
+    }
+   ]
   },
   {
    "id": "running-man",
@@ -5520,7 +5744,8 @@
      "y": 0.8
     }
    ],
-   "duration": 3.2
+   "duration": 3.2,
+   "sounds": []
   },
   {
    "id": "victory",
@@ -5725,7 +5950,13 @@
      "t": 3.0
     }
    ],
-   "duration": 3.0
+   "duration": 3.0,
+   "sounds": [
+    {
+     "t": 0.42,
+     "s": "fanfare"
+    }
+   ]
   },
   {
    "id": "penguin",
@@ -6585,7 +6816,8 @@
      "y": 0.5
     }
    ],
-   "duration": 3.84
+   "duration": 3.84,
+   "sounds": []
   },
   {
    "id": "ymca",
@@ -6938,7 +7170,8 @@
      "y": 0.5
     }
    ],
-   "duration": 4.0
+   "duration": 4.0,
+   "sounds": []
   }
  ]
 }

@@ -32,7 +32,10 @@ public final class CosmeticDefs {
                         List<Part> parts, List<Cube> cubes, float scale, float fallDist, float fallSpeed, float fallPhase, float[] moveRot) {}
 
     /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). */
-    public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive) {}
+    public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive, Overlay overlay) {}
+
+    /** Farbverlauf direkt auf dem Skin. cols: Farben (0..1, sRGB) als Schleife; speed: Durchläufe pro Sekunde. */
+    public record Overlay(float[][] cols, float speed, float strength, boolean shine) {}
 
     public static final String SIDES = "fblrtd";
 
@@ -55,7 +58,19 @@ public final class CosmeticDefs {
                 int tw = 1, th = 1;
                 if (o.has("texSize")) { tw = o.getAsJsonArray("texSize").get(0).getAsInt(); th = o.getAsJsonArray("texSize").get(1).getAsInt(); }
                 boolean emi = o.has("emissive") && o.get("emissive").getAsBoolean();
-                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi));
+                Overlay ov = null;
+                if (o.has("overlay")) {
+                    JsonObject oo = o.getAsJsonObject("overlay");
+                    JsonArray ca = oo.getAsJsonArray("colors");
+                    float[][] cols = new float[Math.min(6, ca.size())][];
+                    for (int i = 0; i < cols.length; i++) {
+                        int rgb = Integer.parseInt(ca.get(i).getAsString().substring(1), 16);
+                        cols[i] = new float[]{((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f};
+                    }
+                    ov = new Overlay(cols, oo.has("speed") ? oo.get("speed").getAsFloat() : 0.12f,
+                            oo.has("strength") ? oo.get("strength").getAsFloat() : 0.86f, oo.has("shine") && oo.get("shine").getAsBoolean());
+                }
+                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi, ov));
             }
             QeekersClient.LOGGER.info("{} Cosmetics geladen", DEFS.size());
         } catch (Exception ex) {

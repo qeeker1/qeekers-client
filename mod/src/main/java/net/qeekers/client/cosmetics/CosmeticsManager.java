@@ -23,6 +23,7 @@ public final class CosmeticsManager {
 
     private static final class Entry {
         volatile List<String> ids = List.of();
+        volatile Map<String, Float> adjust = Map.of(); // Höhe je Cosmetic in Pixeln (z. B. Brille höher/tiefer)
         volatile long checkedAt;
         volatile boolean loading;
     }
@@ -49,11 +50,24 @@ public final class CosmeticsManager {
                     List<String> ids = new ArrayList<>();
                     for (JsonElement el : o.getAsJsonArray("equipped")) ids.add(el.getAsString());
                     e.ids = List.copyOf(ids);
+                    Map<String, Float> adj = new java.util.HashMap<>();
+                    if (o.has("adjust") && o.get("adjust").isJsonObject())
+                        for (Map.Entry<String, JsonElement> a : o.getAsJsonObject("adjust").entrySet())
+                            adj.put(a.getKey(), Math.max(-4f, Math.min(4f, a.getValue().getAsFloat())));
+                    e.adjust = Map.copyOf(adj);
                 } catch (Exception ex) {
                     QeekersClient.LOGGER.debug("Cosmetics für {} unlesbar", id);
                 }
             });
         }
         return e.ids;
+    }
+
+    /** Höhenverschiebung eines Cosmetics für diesen Spieler (0 = Standard). */
+    public static float adjust(UUID uuid, String id) {
+        Entry e = CACHE.get(uuid);
+        if (e == null) return 0f;
+        Float v = e.adjust.get(id);
+        return v == null ? 0f : v;
     }
 }

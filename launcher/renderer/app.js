@@ -57,7 +57,54 @@ async function setAccent(hex) {
 }
 
 // ---------- Allgemein ----------
+// ---------- Sounds (werden live erzeugt, keine Dateien nötig) ----------
+let audioCtx = null;
+function sfx(kind) {
+  if (!S.config || S.config.sounds === false) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ac = audioCtx, now = ac.currentTime, vol = (S.config.soundVolume ?? 60) / 100 * 0.35;
+    const out = ac.createGain(); out.gain.value = vol; out.connect(ac.destination);
+    // Ton: Frequenz-Verlauf, Form, Start, Länge, Lautstärke
+    const tone = (f0, f1, type, t0, len, g = 1) => {
+      const o = ac.createOscillator(), e = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, now + t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + t0 + len);
+      e.gain.setValueAtTime(0.0001, now + t0); e.gain.exponentialRampToValueAtTime(g, now + t0 + 0.012); e.gain.exponentialRampToValueAtTime(0.0001, now + t0 + len);
+      o.connect(e); e.connect(out); o.start(now + t0); o.stop(now + t0 + len + 0.02);
+    };
+    const noise = (t0, len, freq, g = 0.6) => {
+      const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * len), ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain();
+      src.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, now + t0); f.frequency.exponentialRampToValueAtTime(freq * 0.35, now + t0 + len); f.Q.value = 1.2;
+      e.gain.value = g; src.connect(f); f.connect(e); e.connect(out); src.start(now + t0);
+    };
+    switch (kind) {
+      case 'click': tone(900, 600, 'triangle', 0, 0.06, 0.5); break;
+      case 'tick': tone(1400, 1200, 'sine', 0, 0.04, 0.35); break;
+      case 'on': tone(520, 880, 'triangle', 0, 0.12, 0.7); tone(1040, 1320, 'sine', 0.05, 0.12, 0.35); break;
+      case 'off': noise(0, 0.18, 2400, 0.5); tone(700, 380, 'sine', 0, 0.14, 0.4); break;
+      case 'equip': [660, 880, 1320].forEach((f, i) => tone(f, f * 1.01, 'triangle', i * 0.07, 0.22, 0.55)); break;
+      case 'buy': tone(1320, 1320, 'square', 0, 0.08, 0.18); tone(1760, 1760, 'square', 0.08, 0.3, 0.2); noise(0.02, 0.3, 6000, 0.25); break;
+      case 'coins': [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, f, 'triangle', i * 0.06, 0.25, 0.45)); noise(0, 0.45, 5000, 0.2); break;
+      case 'chest': noise(0, 0.35, 600, 0.6); tone(180, 90, 'sine', 0, 0.25, 0.6); break;
+      case 'emote': tone(440, 660, 'sine', 0, 0.1, 0.4); tone(660, 990, 'sine', 0.08, 0.14, 0.35); break;
+      case 'error': tone(220, 160, 'sawtooth', 0, 0.16, 0.25); tone(180, 120, 'sawtooth', 0.12, 0.2, 0.22); break;
+      case 'page': noise(0, 0.12, 3200, 0.18); break;
+      // Emote-Sounds (wie in der Mod)
+      case 'e-clap': noise(0, 0.12, 2600, 1.4); noise(0.008, 0.08, 1800, 0.8); break;
+      case 'e-slap': noise(0, 0.16, 1200, 1.2); tone(180, 90, 'sine', 0, 0.12, 0.5); break;
+      case 'e-whoosh': noise(0, 0.38, 2600, 0.9); break;
+      case 'e-pop': tone(520, 1180, 'triangle', 0, 0.12, 0.7); break;
+      case 'e-fanfare': [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 'triangle', i * 0.09, 0.45, 0.45)); break;
+      case 'e-beat': tone(140, 45, 'sine', 0, 0.25, 0.9); noise(0, 0.05, 7000, 0.15); break;
+      case 'e-beep': tone(880, 880, 'square', 0, 0.09, 0.2); break;
+    }
+  } catch { /* kein Audio verfügbar */ }
+}
 function toast(msg, type = '') {
+  if (type === 'error') sfx('error');
   const t = $('toast');
   t.textContent = msg;
   t.className = 'toast hidden';
@@ -149,6 +196,7 @@ const PAGE_ORDER = ['play', 'shop', 'profiles', 'mods', 'skins', 'capes', 'cosme
 function showPage(name) {
   const back = PAGE_ORDER.indexOf(name) < PAGE_ORDER.indexOf(S.page);
   if (name !== 'shop') stopShopTimers();
+  if (S.page && S.page !== name) sfx('page');
   S.page = name;
   $$('.rail-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === name));
   $$('.page').forEach((p) => { p.classList.toggle('active', p.id === `page-${name}`); p.classList.toggle('from-left', back); });
@@ -188,7 +236,7 @@ function openPlay() {
     const wheel = (S.config.emoteWheel || []).filter((id) => id && emoteOf(id));
     const pick = wheel.length ? wheel[Math.floor(Math.random() * wheel.length)] : 'wave';
     const e2 = emoteOf(pick);
-    if (e2) { QViewer.setAutoRotate(false); QViewer.playEmote(e2, { onEnd: () => { if (S.page === 'play') QViewer.setAutoRotate(true); } }); }
+    if (e2) { sfx('emote'); QViewer.setAutoRotate(false); QViewer.playEmote(e2, { onEnd: () => { if (S.page === 'play') QViewer.setAutoRotate(true); } }); }
   });
 })();
 
@@ -206,11 +254,12 @@ function viewerFor(page) {
     cape = S.capeSel ? S.capeSel.image : wornCape();
     cosmetics = S.equipped.filter((id) => !BACK_SLOTS.includes((defOf(id) || {}).slot));
   }
+  let adjust = S.adjust || {};
   if (page === 'cosmetics') {
-    cosmetics = S.draft;
+    cosmetics = S.draft; adjust = S.adjDraft || {};
     if (S.draft.some((id) => ['wings', 'back'].includes((defOf(id) || {}).slot))) cape = null; // Flügel statt Cape zeigen
   }
-  QViewer.update({ skin, slim, cape, elytra: page === 'capes' && S.elytra, defs: S.defs, cosmetics, thinCape: S.config.thinCape !== false });
+  QViewer.update({ skin, slim, cape, elytra: page === 'capes' && S.elytra, defs: S.defs, cosmetics, adjust: { ...adjust }, thinCape: S.config.thinCape !== false });
 }
 $$('[data-anim]').forEach((seg) => seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -248,6 +297,7 @@ async function afterLogin() {
   ]);
   if (info) S.account = { skin: info.skin, slim: info.slim, capes: info.capes || [] };
   S.skins = skins; S.presets = presets; S.mine = mine; S.defs = defs; S.equipped = equipped || []; S.draft = [...S.equipped]; S.current = current;
+  S.adjust = await call('cosmetics:adjust').catch(() => ({})) || {}; S.adjDraft = { ...S.adjust };
   drawHead($('avatar'), activeSkin());
   const news = presets.find((p) => p.id === 'qeeker') || presets[0];
   if (news) drawCape($('news-cape'), news.image);
@@ -705,6 +755,7 @@ const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
 
 function openCosmetics() {
   S.draft = [...S.equipped];
+  S.adjDraft = { ...(S.adjust || {}) };
   mountViewer('cosmetics');
   renderCosmetics();
   viewerFor('cosmetics');
@@ -740,29 +791,72 @@ function toggleCosmetic(id) {
   const def = defOf(id);
   if (S.draft.includes(id)) S.draft = S.draft.filter((x) => x !== id);
   else S.draft = [...S.draft.filter((x) => (defOf(x) || {}).slot !== def.slot), id]; // ein Teil pro Platz
+  sfx(S.draft.includes(id) ? 'on' : 'off');
   $$('.cos-card', $('cos-list')).forEach((c) => c.classList.toggle('on', S.draft.includes(c.dataset.id)));
   updateCosBar();
   viewerFor('cosmetics');
   QViewer.pop();
 }
 
+const ADJ_SLOTS = ['face', 'hat', 'bandana']; // diese Teile kann man höher/tiefer setzen
+const adjOf = (id) => (S.adjDraft || {})[id] || 0;
+const adjChanged = () => S.draft.some((id) => adjOf(id) !== ((S.adjust || {})[id] || 0));
+
 function updateCosBar() {
   const names = S.draft.map((id) => (defOf(id) || {}).name).filter(Boolean);
   $('cos-sel').textContent = names.length ? names.join(' · ') : 'Nichts angelegt';
-  const changed = JSON.stringify([...S.draft].sort()) !== JSON.stringify([...S.equipped].sort());
-  $('cos-sel-sub').textContent = changed ? 'Nicht gespeichert – drück „Speichern“' : 'Ein Teil pro Platz: Kopf, Rücken, Hals, Begleiter, Aura';
+  const changed = JSON.stringify([...S.draft].sort()) !== JSON.stringify([...S.equipped].sort()) || adjChanged();
+  $('cos-sel-sub').textContent = changed ? 'Nicht gespeichert – drück „Speichern“' : 'Ein Teil pro Platz · ✕ auf der Figur legt ab';
   const locked = S.draft.filter((id) => !owned(`cosmetic:${id}`));
   $('btn-cos-save').disabled = !changed;
   $('btn-cos-save').textContent = locked.length ? 'Im Shop holen' : 'Speichern';
+  $('btn-cos-clear').disabled = !S.draft.length && !S.equipped.length;
   if (locked.length) $('cos-sel-sub').textContent = `Noch nicht gekauft: ${locked.map((id) => (defOf(id) || {}).name).join(', ')}`;
+  renderWorn();
 }
 
-$('btn-cos-clear').addEventListener('click', () => { S.draft = []; renderCosmetics(); viewerFor('cosmetics'); });
+// Chips oben auf der Bühne: jedes angelegte Teil mit ✕ (sofort ablegen) und – bei Brillen, Hüten, Bandanas – Höhe
+function renderWorn() {
+  const box = $('cos-worn');
+  if (!box) return;
+  box.innerHTML = S.draft.map((id) => {
+    const d = defOf(id); if (!d) return '';
+    const y = adjOf(id);
+    const adj = ADJ_SLOTS.includes(d.slot) ? `<span class="adj" title="Höhe einstellen"><button data-adj="${esc(id)}" data-d="-0.5" title="tiefer">▾</button><span>${y > 0 ? '+' : ''}${y} px</span><button data-adj="${esc(id)}" data-d="0.5" title="höher">▴</button></span>` : '';
+    return `<span class="worn-chip">${esc(d.name)}${adj}<button class="x" data-off="${esc(id)}" title="Ablegen">✕</button></span>`;
+  }).join('');
+  $$('[data-off]', box).forEach((b) => b.addEventListener('click', () => takeOff([b.dataset.off])));
+  $$('[data-adj]', box).forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.adj, y = Math.max(-3, Math.min(3, adjOf(id) + parseFloat(b.dataset.d)));
+    S.adjDraft = { ...S.adjDraft, [id]: y };
+    sfx('tick');
+    updateCosBar(); viewerFor('cosmetics');
+  }));
+}
+
+// Ablegen speichert sofort (gekaufte Teile bleiben natürlich im Besitz)
+async function takeOff(ids) {
+  const keep = S.draft.filter((x) => !ids.includes(x));
+  S.draft = keep;
+  sfx('off');
+  $$('.cos-card', $('cos-list')).forEach((c) => c.classList.toggle('on', S.draft.includes(c.dataset.id)));
+  updateCosBar(); viewerFor('cosmetics');
+  const save = S.equipped.filter((x) => !ids.includes(x));
+  if (save.length === S.equipped.length) return; // war nur im Entwurf
+  const saved = await attempt(() => call('cosmetics:set', { equipped: save, adjust: S.adjust }), ids.length > 1 ? 'Alles abgelegt' : `${(defOf(ids[0]) || {}).name || 'Teil'} abgelegt`);
+  if (saved) {
+    S.equipped = saved;
+    S.draft = [...saved, ...S.draft.filter((x) => !saved.includes(x))];
+    updateCosBar();
+  }
+}
+
+$('btn-cos-clear').addEventListener('click', () => takeOff([...new Set([...S.draft, ...S.equipped])]));
 $('btn-cos-save').addEventListener('click', async () => {
   const locked = S.draft.filter((id) => !owned(`cosmetic:${id}`));
   if (locked.length) return openDetail(entryOf(itemByKey(`cosmetic:${locked[0]}`)));
-  const saved = await attempt(() => call('cosmetics:set', { equipped: S.draft }), 'Cosmetics gespeichert – alle mit dem Client sehen sie');
-  if (saved) { S.equipped = saved; S.draft = [...saved]; updateCosBar(); }
+  const saved = await attempt(() => call('cosmetics:set', { equipped: S.draft, adjust: S.adjDraft }), 'Cosmetics gespeichert – alle mit dem Client sehen sie');
+  if (saved) { S.equipped = saved; S.draft = [...saved]; S.adjust = { ...S.adjDraft }; sfx('equip'); updateCosBar(); }
 });
 
 // Vorschaubilder für die Karten nach und nach erzeugen
@@ -868,6 +962,7 @@ function renderEmotes() {
   }));
   $$('.emote-card', $('cos-list')).forEach((card) => card.addEventListener('click', async () => {
     const e = emoteOf(card.dataset.emote);
+    sfx('emote');
     QViewer.playEmote(e, { forever: true });
     if (!owned(`emote:${e.id}`)) { if (S.wheelSel !== null && S.wheelSel !== undefined) toast(`${e.name} gibt es im Shop`); return; }
     if (S.wheelSel === null || S.wheelSel === undefined) return;
@@ -1184,6 +1279,7 @@ async function buy(e, btn) {
   try {
     const res = await call('shop:buy', e.kind === 'bundle' ? { bundle: e.id } : { key: e.key });
     S.me = res; renderCoins();
+    sfx('buy');
     confetti(btn);
     toast(`${e.name} gehört jetzt dir!`, 'ok');
     if (S.page === 'shop') { renderDaily(); renderShopList(); }
@@ -1210,12 +1306,18 @@ async function wearEntry(e) {
       S.draft = [...S.equipped];
     }
     toast(`${e.name} angezogen`, 'ok');
+    sfx('equip');
     QViewer.pop();
   } catch (err) { toast(errMsg(err), 'error'); }
 }
 
-// ---------- Coins-Dialog mit täglicher Belohnung ----------
+// ---------- Coins-Dialog mit wöchentlicher Belohnung ----------
+function waitText(ms) {
+  const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4);
+  return d ? `${d} ${d === 1 ? 'Tag' : 'Tagen'} ${h} Std.` : h ? `${h} Std. ${m} Min.` : `${Math.max(1, m)} Min.`;
+}
 function openCoins() {
+  sfx('click');
   if (!S.me) return toast('Shop ist gerade nicht erreichbar (Cape-Server prüfen).', 'error');
   const ready = S.me.dailyReady;
   const wait = Math.max(0, S.me.nextDaily - Date.now());
@@ -1223,12 +1325,14 @@ function openCoins() {
   openModal(`<h3>Q-Coins</h3>
     <div class="chest" id="chest">🎁</div>
     <p style="text-align:center"><span class="price" style="font-size:18px">${coinHtml}${S.me.coins.toLocaleString('de-DE')}</span></p>
-    <p class="muted" style="text-align:center">${ready ? `Deine tägliche Belohnung ist bereit: <b>${daily} Q-Coins</b>` : `Nächste Belohnung in ${Math.floor(wait / 3.6e6)} Std. ${Math.floor((wait % 3.6e6) / 6e4)} Min.`}</p>
+    <p class="muted" style="text-align:center">${ready ? `Deine Wochen-Belohnung ist bereit: <b>${daily} Q-Coins</b>` : `Nächste Wochen-Belohnung in ${waitText(wait)}`}</p>
+    <p class="muted" style="text-align:center;font-size:12px;margin-top:-6px">Einmal pro Woche ${daily} Q-Coins gratis abholen</p>
     <div class="row end"><button class="btn ghost" id="c-close">Schließen</button>
       <button class="btn" id="c-buy">Coins kaufen</button>
       <button class="btn primary" id="c-claim" ${ready ? '' : 'disabled'}>Abholen</button></div>`);
   $('c-close').addEventListener('click', closeModal);
   $('c-buy').addEventListener('click', () => {
+    sfx('click');
     if (S.config.shopUrl) api.send('open:external', S.config.shopUrl);
     else toast('Coins kaufen kommt bald – trag in den Einstellungen deinen Store-Link ein.');
   });
@@ -1238,6 +1342,7 @@ function openCoins() {
     try {
       S.me = await call('shop:daily');
       $('chest').classList.add('open');
+      sfx('chest'); setTimeout(() => sfx('coins'), 180);
       confetti(btn);
       renderCoins();
       toast(`+${daily} Q-Coins!`, 'ok');
@@ -1340,6 +1445,8 @@ function renderSettings() {
   $('set-width').value = c.width; $('set-height').value = c.height;
   $('set-fullscreen').checked = !!c.fullscreen;
   $('set-thincape').checked = c.thinCape !== false;
+  $('set-sounds').checked = c.sounds !== false;
+  $('set-volume').value = c.soundVolume ?? 60;
   $('set-jvm').value = c.jvmArgs || '';
   $('set-java').value = c.javaPath || '';
   $('set-after').value = c.afterLaunch || 'keep';
@@ -1354,7 +1461,7 @@ $('btn-save-settings').addEventListener('click', async () => {
   if (capeApi && !/^https?:\/\//.test(capeApi)) return toast('Cape-Server muss mit http:// oder https:// anfangen.', 'error');
   S.config = await call('config:set', {
     animations: $('set-animations').checked, memory: Number($('set-memory').value),
-    width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked,
+    width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked, sounds: $('set-sounds').checked, soundVolume: Number($('set-volume').value),
     jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
     showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'https://qeekers-api.qeekers.workers.dev',
     shopUrl: /^https:\/\//.test($('set-shopurl').value.trim()) ? $('set-shopurl').value.trim() : '',
@@ -1484,3 +1591,7 @@ $('admin-search').addEventListener('submit', async (e) => {
   } catch (err) { toast(errMsg(err), 'error'); }
   btn.disabled = false;
 });
+
+$('set-volume').addEventListener('change', () => { const keep = S.config.soundVolume; S.config.soundVolume = Number($('set-volume').value); sfx('coins'); S.config.soundVolume = keep; });
+
+QViewer.onSound = (name) => sfx('e-' + name);

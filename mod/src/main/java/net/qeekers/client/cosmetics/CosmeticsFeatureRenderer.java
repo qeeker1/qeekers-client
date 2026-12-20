@@ -63,6 +63,8 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             CosmeticDefs.Def def = CosmeticDefs.get(id);
             if (def == null) continue;
             if (def.particle() != null) { particles(player, def.particle()); continue; }
+            if (def.overlay() != null) { overlay(matrices, vertexConsumers, light, player, def.overlay(), t); continue; }
+            float dy = CosmeticsManager.adjust(player.getUuid(), id);
 
             boolean headSlot = HEAD_SLOTS.contains(def.slot());
             boolean slim = player.getSkinTextures().model() == SkinTextures.Model.SLIM;
@@ -77,6 +79,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                 attach(matrices, boneName, slim);
                 matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
+                if (dy != 0) matrices.translate(0, dy, 0); // vom Spieler eingestellte Höhe
                 applyGroup(matrices, groups, gi, t); // inkl. Eltern-Gelenke (z.B. Handflügel am Oberflügel)
                 float glowK = g.pulse() == 0 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * g.pulse() * 2);
                 if (def.tex() != null && !g.cubes().isEmpty()) {
@@ -99,6 +102,80 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                 matrices.pop();
             }
         }
+    }
+
+    /**
+     * Overlay: das Spielermodell noch einmal mit dem eigenen Skin zeichnen, die Farbe je Ecke aus einem
+     * wandernden Verlauf (gleich wie im Launcher). Erst umfärben (durchscheinend), dann etwas Leuchten (additiv).
+     */
+    private void overlay(MatrixStack matrices, VertexConsumerProvider vcp, int light, AbstractClientPlayerEntity player,
+                         CosmeticDefs.Overlay ov, float t) {
+        Identifier skin = player.getSkinTextures().texture();
+        Matrix4f inv = new Matrix4f(matrices.peek().getPositionMatrix()).invert();
+        PlayerEntityModel<AbstractClientPlayerEntity> model = getContextModel();
+        model.render(matrices, new GradientConsumer(vcp.getBuffer(RenderLayer.getEntityTranslucent(skin)), ov, inv, t, false),
+                light, OverlayTexture.DEFAULT_UV, 1f, 1f, 1f, ov.strength());
+        model.render(matrices, new GradientConsumer(vcp.getBuffer(RenderLayer.getEyes(skin)), ov, inv, t, true),
+                LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 1f, 1f, 1f, 1f);
+    }
+
+    /** Färbt jede Ecke nach ihrer Höhe am Körper – ergibt einen weichen, wandernden Verlauf. */
+    private static final class GradientConsumer implements VertexConsumer {
+        private final VertexConsumer d;
+        private final CosmeticDefs.Overlay ov;
+        private final Matrix4f inv;
+        private final float t;
+        private final boolean glow;
+        private final org.joml.Vector3f tmp = new org.joml.Vector3f();
+        private float px, py, pz;
+
+        GradientConsumer(VertexConsumer d, CosmeticDefs.Overlay ov, Matrix4f inv, float t, boolean glow) {
+            this.d = d; this.ov = ov; this.inv = inv; this.t = t; this.glow = glow;
+        }
+
+        /** Farbe an einer Stelle (Modell-Raum in Blöcken: y -0.5 = Kopf oben, 1.5 = Füße). */
+        private float[] col(float x, float y, float z, float alpha) {
+            inv.transformPosition(x, y, z, tmp);
+            float n = (tmp.y * 16f + 8f) / 32f;
+            float g = n * 0.8f - tmp.x * 16f * 0.012f - t * ov.speed();
+            int cn = ov.cols().length;
+            float xx = (float) ((g - Math.floor(g)) * cn);
+            int i = (int) Math.floor(xx) % cn;
+            float f = xx - (float) Math.floor(xx);
+            f = f * f * (3 - 2 * f);
+            float[] a = ov.cols()[i], b = ov.cols()[(i + 1) % cn];
+            float s = 0f;
+            if (ov.shine()) {
+                double q = n * 1.3 - tmp.x * 16f * 0.03 - t * 0.32;
+                s = (float) Math.pow(Math.max(0, 1 - Math.abs((q - Math.floor(q)) - 0.5) * 7), 2);
+            }
+            float k = glow ? 0.42f : 1f, sk = glow ? 0.5f : 0.6f;
+            return new float[]{
+                Math.min(1, (a[0] + (b[0] - a[0]) * f) * k + s * sk),
+                Math.min(1, (a[1] + (b[1] - a[1]) * f) * k + s * sk),
+                Math.min(1, (a[2] + (b[2] - a[2]) * f) * k + s * sk), alpha};
+        }
+
+        @Override
+        public void vertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
+                           int overlay, int light, float nx, float ny, float nz) {
+            float[] c = col(x, y, z, alpha);
+            d.vertex(x, y, z, c[0], c[1], c[2], c[3], u, v, overlay, light, nx, ny, nz);
+        }
+
+        @Override public VertexConsumer vertex(double x, double y, double z) { px = (float) x; py = (float) y; pz = (float) z; d.vertex(x, y, z); return this; }
+        @Override public VertexConsumer color(int r, int g, int b, int a) {
+            float[] c = col(px, py, pz, a / 255f);
+            d.color((int) (c[0] * 255), (int) (c[1] * 255), (int) (c[2] * 255), a);
+            return this;
+        }
+        @Override public VertexConsumer texture(float u, float v) { d.texture(u, v); return this; }
+        @Override public VertexConsumer overlay(int u, int v) { d.overlay(u, v); return this; }
+        @Override public VertexConsumer light(int u, int v) { d.light(u, v); return this; }
+        @Override public VertexConsumer normal(float x, float y, float z) { d.normal(x, y, z); return this; }
+        @Override public void next() { d.next(); }
+        @Override public void fixedColor(int r, int g, int b, int a) { d.fixedColor(r, g, b, a); }
+        @Override public void unfixColor() { d.unfixColor(); }
     }
 
     private static final java.util.Set<String> HEAD_SLOTS = java.util.Set.of("hat", "bandana", "face", "head");

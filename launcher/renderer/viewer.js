@@ -4,7 +4,7 @@ window.QViewer = (function () {
   const DEG = Math.PI / 180;
   let viewer = null;
   let C = null; // three.js-Klassen aus dem vorhandenen Modell
-  const state = { skin: null, slim: false, cape: null, elytra: false, cosmetics: [], defs: [], thinCape: true };
+  const state = { skin: null, slim: false, cape: null, elytra: false, cosmetics: [], defs: [], adjust: {}, thinCape: true };
   let groups = [];   // { node, spec }
   let meshes = [];   // alle Cosmetic-Meshes (zum Aufräumen)
   let particles = []; let auras = []; let fxRoot = null;
@@ -153,7 +153,64 @@ window.QViewer = (function () {
     }
   }
 
+  // ---------- Overlays: animierter Farbverlauf direkt auf dem Skin (wie in der Mod) ----------
+  // Die Skin-Materialien werden gegen umgefärbte Kopien getauscht – keine extra Würfel, kein Glasblock-Look.
+  let overlays = []; // { mesh, orig }
+  let ovMats = [];   // { mat, uni }
+  const lin = (h) => { const n = parseInt(h.slice(1), 16); return [16, 8, 0].map((s) => Math.pow(((n >> s) & 255) / 255, 2.2)); };
+  function overlayMaterial(orig, uni) {
+    const m = orig.clone();
+    m.customProgramCacheKey = () => 'qoverlay';
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = 'varying vec3 vQPos;\nuniform mat4 uQInv;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n  vQPos = (uQInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = `varying vec3 vQPos;
+uniform vec3 uQCols[6]; uniform float uQN; uniform float uQTime; uniform float uQSpeed; uniform float uQStrength; uniform float uQShine;
+vec3 qPal(float g) {
+  float x = fract(g) * uQN; float i = floor(x); float f = smoothstep(0.0, 1.0, x - i);
+  vec3 a = uQCols[0]; vec3 b = uQCols[0];
+  for (int k = 0; k < 6; k++) { if (float(k) == i) a = uQCols[k]; if (float(k) == mod(i + 1.0, uQN)) b = uQCols[k]; }
+  return mix(a, b, f);
+}
+` + sh.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  float qL = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+  float qG = (8.0 - vQPos.y) / 32.0 * 0.8 + vQPos.x * 0.012 - uQTime * uQSpeed;
+  vec3 qC = qPal(qG);
+  float qS = uQShine * pow(max(0.0, 1.0 - abs(fract((8.0 - vQPos.y) / 32.0 * 1.3 + vQPos.x * 0.03 - uQTime * 0.32) - 0.5) * 7.0), 2.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, qC * (0.38 + 0.95 * qL), uQStrength) + qS * 0.55;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += qC * 0.2 * uQStrength + qS * 0.3;');
+    };
+    return m;
+  }
+  function applyOverlay(v, def) {
+    const ov = def.overlay, skin = v.playerObject.skin;
+    const cols = new Float32Array(18), list = ov.colors.slice(0, 6);
+    list.forEach((h, i) => cols.set(lin(h), i * 3));
+    const Mat4 = v.playerObject.matrixWorld.constructor;
+    const uni = {
+      uQCols: { value: cols }, uQN: { value: list.length }, uQTime: { value: time }, uQSpeed: { value: ov.speed ?? 0.12 },
+      uQStrength: { value: ov.strength ?? 0.86 }, uQShine: { value: ov.shine ? 1 : 0 }, uQInv: { value: new Mat4() },
+    };
+    const skinMats = [skin.layer1Material, skin.layer1MaterialBiased, skin.layer2Material, skin.layer2MaterialBiased];
+    const made = new Map();
+    skin.traverse((o) => {
+      if (!o.isMesh || !skinMats.includes(o.material)) return;
+      if (!made.has(o.material)) { const mat = overlayMaterial(o.material, uni); made.set(o.material, mat); ovMats.push({ mat, uni }); }
+      overlays.push({ mesh: o, orig: o.material });
+      o.material = made.get(o.material);
+      o.onBeforeRender = () => { uni.uQInv.value.copy(skin.matrixWorld).invert(); };
+    });
+  }
+  function clearOverlays() {
+    for (const o of overlays) { o.mesh.material = o.orig; o.mesh.onBeforeRender = () => {}; }
+    for (const m of ovMats) m.mat.dispose();
+    overlays = []; ovMats = [];
+  }
+
   function clear() {
+    clearOverlays();
     for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
     for (const pt of particles) { pt.mesh.parent && pt.mesh.parent.remove(pt.mesh); pt.mesh.geometry.dispose(); pt.mesh.material.dispose(); }
     meshes = []; groups = []; particles = []; auras = [];
@@ -175,19 +232,21 @@ window.QViewer = (function () {
   }
 
   // Baut die Cosmetics in einen Viewer ein (für Hauptansicht und Vorschaubilder)
-  function build(v, ids, defs) {
+  function build(v, ids, defs, adjust = {}) {
     const skin = v.playerObject.skin;
     for (const id of ids) {
       const def = defs.find((d) => d.id === id);
       if (!def) continue;
+      const dy = adjust[id] || 0; // vom Spieler eingestellte Höhe (Brillen, Hüte …)
       if (def.particle) { auras.push(def.particle); continue; }
+      if (def.overlay) { applyOverlay(v, def); continue; }
       const nodes = [];
       for (const g of def.groups || []) {
         const node = new C.Mesh(); // leerer Knoten als Drehpunkt
         const nested = g.parent !== undefined && nodes[g.parent];
         const { parent, off } = boneOf(skin, def, g);
         const o = nested ? [0, 0, 0] : off;
-        const base = g.pivot[1] + o[1];
+        const base = g.pivot[1] + o[1] + (nested ? 0 : dy);
         node.position.set(g.pivot[0] + o[0], base, g.pivot[2] + o[2]);
         nodes.push(node);
         const glows = [];
@@ -377,6 +436,16 @@ window.QViewer = (function () {
     if (!emote.def.loop && !emote.forever && t > emote.def.duration) { stopEmote(); return; }
     const dur = emote.def.duration;
     applyPose(viewer, emotePose(emote.def, emote.forever && !emote.def.loop ? t % (dur + 0.6) : t));
+    // Sounds genau zur Bewegung (gleiche Zeiten wie in der Mod)
+    const pt = emote.def.loop ? t % dur : emote.forever ? t % (dur + 0.6) : t;
+    const prev = emote.lastT ?? -0.001;
+    emote.lastT = pt;
+    if (api.onSound && emote.def.sounds) {
+      for (const c of emote.def.sounds) {
+        const hit = pt >= prev ? c.t > prev && c.t <= pt : c.t > prev || c.t <= pt; // pt < prev = neuer Durchgang
+        if (hit) api.onSound(c.s);
+      }
+    }
   }
 
   function loop(now) {
@@ -385,6 +454,7 @@ window.QViewer = (function () {
     time += dt;
     motion += (motionTarget - motion) * Math.min(1, dt * 3);
     poseGroups(time);
+    for (const m of ovMats) m.uni.uQTime.value = time;
     stepEmote();
     stepParticles(dt);
     requestAnimationFrame(loop);
@@ -485,9 +555,9 @@ window.QViewer = (function () {
     }
     if ('cape' in next || 'elytra' in next) await setCape(state.cape, state.elytra);
     applyThin();
-    if ('cosmetics' in next || 'defs' in next || 'skin' in next || 'slim' in next) {
+    if ('cosmetics' in next || 'defs' in next || 'skin' in next || 'slim' in next || 'adjust' in next) {
       clear();
-      build(viewer, state.cosmetics, state.defs);
+      build(viewer, state.cosmetics, state.defs, state.adjust || {});
     }
   }
 
@@ -534,7 +604,7 @@ window.QViewer = (function () {
     if (skin) await v.loadSkin(skin, { model: slim ? 'slim' : 'default' });
     grabTex(v);
     const out = {};
-    const saved = { meshes, groups, particles, auras };
+    const saved = { meshes, groups, particles, auras, overlays, ovMats };
     for (const entry of list) {
       const key = typeof entry === 'string' ? entry : entry.key;
       const ids = typeof entry === 'string' ? [entry] : entry.ids;
@@ -548,7 +618,7 @@ window.QViewer = (function () {
         continue;
       }
       if (!slots.length) continue;
-      meshes = []; groups = []; particles = []; auras = [];
+      meshes = []; groups = []; particles = []; auras = []; overlays = []; ovMats = [];
       await texReady(defs, ids);
       build(v, ids, defs);
       // Kamera je nach Slot: Kopfteile nah, Flügel von hinten, Schild von links, Schuhe unten …
@@ -568,7 +638,14 @@ window.QViewer = (function () {
       v.playerObject.position.y = entry.y ?? view.y;
       v.playerObject.position.x = entry.x ?? view.x;
       v.zoom = entry.zoom ?? view.zoom;
-      if (entry.t !== undefined) poseGroups(entry.t);
+      // Flügel auf dem Bild offen zeigen: Zeitpunkt am Ende des Abschlags
+      let snapT = entry.t;
+      if (snapT === undefined && has('wings')) {
+        const wd = ids.map((id) => defs.find((d) => d.id === id)).find((d) => d && d.slot === 'wings');
+        const o = wd && (wd.groups || []).flatMap((g) => g.osc || []).find((x) => x.shape === 'flap');
+        if (o) snapT = (0.35 * Math.PI * 2 - (o.phase || 0)) / (2 * o.speed);
+      }
+      if (snapT !== undefined) poseGroups(snapT);
       // Auren: Partikel kurz vorlaufen lassen, damit man sie auf dem Bild sieht
       let tmpFx = null;
       if (auras.length) {
@@ -582,8 +659,9 @@ window.QViewer = (function () {
       if (tmpFx) { tmpFx.parent.remove(tmpFx); tmpFx.traverse((c) => { c.geometry && c.geometry.dispose(); }); }
       v.playerObject.position.x = 0;
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }
+      clearOverlays();
     }
-    ({ meshes, groups, particles, auras } = saved);
+    ({ meshes, groups, particles, auras, overlays, ovMats } = saved);
     return out;
   }
 
@@ -599,5 +677,6 @@ window.QViewer = (function () {
     requestAnimationFrame(step);
   }
 
-  return { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, setControls, snapshots, playEmote, stopEmote, emotePose, pop, get state() { return state; } };
+  const api = { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, setControls, snapshots, playEmote, stopEmote, emotePose, pop, onSound: null, get state() { return state; } };
+  return api;
 })();

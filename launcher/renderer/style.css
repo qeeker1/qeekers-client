@@ -587,3 +587,17 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .hero-hint { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); font-size: 11px; color: rgba(255, 255, 255, .55); white-space: nowrap;
   opacity: 0; transition: opacity .25s; pointer-events: none; }
 .hero-skin:hover .hero-hint { opacity: 1; }
+
+/* Angelegte Teile auf der Bühne: ablegen (✕) und Höhe einstellen */
+.stage { position: relative; }
+.worn-strip { position: absolute; left: 14px; top: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 3; pointer-events: none; }
+.worn-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px; border-radius: 999px;
+  background: rgba(20, 20, 26, .78); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .12); color: #fff; font-size: 12px;
+  animation: chipIn .25s ease both; }
+.worn-chip .x { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; font-size: 11px; line-height: 20px; padding: 0; }
+.worn-chip .x:hover { background: #e0304a; }
+.worn-chip .adj { display: inline-flex; align-items: center; gap: 2px; margin-left: 2px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.worn-chip .adj button { width: 20px; height: 20px; border-radius: 6px; border: 0; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; padding: 0; font-size: 12px; }
+.worn-chip .adj button:hover { background: rgba(255, 255, 255, .25); }
+.worn-chip .adj span { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; color: #ffd228; }
+@keyframes chipIn { from { opacity: 0; transform: translateY(-4px) scale(.96); } }

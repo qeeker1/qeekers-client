@@ -16,6 +16,8 @@ def main():
     tex = os.path.join(RES, "cosmetics", "tex")
     shutil.rmtree(tex, ignore_errors=True)
     items = banger.build_all(tex)
+    import wingfit
+    print('Flügel angepasst:', wingfit.fit_all(items))
     auras = []   # alte Partikel-Auren ersetzt durch Modell-Auren in banger.py
     allc = items + auras
     ids = [c["id"] for c in allc]

@@ -57,6 +57,8 @@ r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'adm' }, body
 r = await call('POST', '/shop/buy', { headers: A, body: JSON.stringify({ bundle: 'set-himmel' }) }); ok(r.s === 200, 'bundle himmel: ' + JSON.stringify(r.b).slice(0, 100));
 r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['angel-wings'] }) }); ok(r.s === 200, 'equip owned cosmetic');
 r = await call('GET', '/cosmetics/0123456789abcdef0123456789abcdef.json'); ok(r.s === 200 && r.b.equipped[0] === 'angel-wings', 'get cosmetics');
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['angel-wings'], adjust: { 'angel-wings': 1.3, 'other': 2 } }) }); ok(r.s === 200 && r.b.adjust['angel-wings'] === 1.5 && !r.b.adjust.other, 'adjust stored + rounded');
+r = await call('GET', '/cosmetics/0123456789abcdef0123456789abcdef.json'); ok(r.b.adjust && r.b.adjust['angel-wings'] === 1.5, 'adjust served');
 // cape upload
 const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'ascii'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
 r = await call('PUT', '/capes', { headers: A, body: png(64, 33) }); ok(r.s === 400, 'bad cape size rejected');

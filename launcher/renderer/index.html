@@ -217,6 +217,7 @@
         <div class="studio">
           <div class="stage glass">
             <div class="viewer-slot"></div>
+            <div class="worn-strip" id="cos-worn"></div>
             <div class="stage-bar">
               <div class="seg" data-anim><button data-v="idle" class="on">Stehen</button><button data-v="walk">Laufen</button><button data-v="fly">Fliegen</button></div>
               <button class="btn small-btn" data-rotate>Drehen</button>
@@ -269,6 +270,8 @@
             <div class="set-row"><span>Fenstergröße</span><div class="row"><input class="field num" id="set-width" type="number" min="640"> <span class="muted">×</span> <input class="field num" id="set-height" type="number" min="480"></div></div>
             <label class="set-row"><span>Vollbild</span><input type="checkbox" class="switch" id="set-fullscreen"></label>
             <label class="set-row"><span>Blattdünne Capes &amp; Elytra</span><input type="checkbox" class="switch" id="set-thincape"></label>
+            <label class="set-row"><span>Sounds im Launcher</span><input type="checkbox" class="switch" id="set-sounds"></label>
+            <label class="set-row"><span>Lautstärke</span><input type="range" id="set-volume" min="0" max="100" step="5" style="width:160px"></label>
             <label class="set-col"><span>Zusätzliche JVM-Argumente</span><input class="field" id="set-jvm" placeholder="z. B. -XX:+UseG1GC"></label>
           </div>
           <div class="glass panel">

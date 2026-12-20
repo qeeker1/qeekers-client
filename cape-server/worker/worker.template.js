@@ -1,0 +1,323 @@
+// Qeekers Cape-Server für Cloudflare Workers (kostenlos, ohne Karte).
+// Diese Datei wird von tools/build_worker.py zu worker.js gebaut (Shop- und Tebex-Daten werden eingesetzt).
+//
+// Einstellungen im Cloudflare-Dashboard (Worker -> Settings):
+//   KV-Namespace-Binding:  QK              (Speicher für Coins, Capes, Cosmetics)
+//   Variable:              PRESET_BASE     (z. B. https://qeekers-capes.pages.dev – dort liegen die Shop-Capes)
+//   Secret:                TEBEX_SECRET    (Webhook-Secret aus Tebex)
+//   Secret:                ADMIN_KEY       (frei gewählt, für /admin/grant)
+//
+// Endpunkte wie beim Node-Server: /capes, /cosmetics, /shop/*, /admin/grant, /tebex/webhook, /health
+
+const SHOP = __SHOP__;
+const TEBEX_PACKAGES = __TEBEX__;
+
+const MAX_BYTES = 3 * 1024 * 1024;
+const DAY_MS = 20 * 60 * 60 * 1000;
+const PROFILE_URL = 'https://api.minecraftservices.com/minecraft/profile';
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+const tokenCache = new Map();
+
+// ---------- Hilfen ----------
+const send = (status, body, headers = {}) => new Response(body, { status, headers: { ...CORS, ...headers } });
+const json = (status, obj) => send(status, JSON.stringify(obj), { 'Content-Type': 'application/json' });
+const normUuid = (raw) => {
+  const id = String(raw || '').replace(/-/g, '').toLowerCase();
+  return /^[0-9a-f]{32}$/.test(id) ? id : null;
+};
+const itemOf = (key) => SHOP.items.find((i) => i.key === key);
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// ---------- Tages-Shop (gleich wie launcher/src/shopdaily.js) ----------
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const dayKey = (d = new Date()) => d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+function dailyPicks(date = new Date()) {
+  const pool = SHOP.items.filter((i) => i.price && !i.exclusive).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const rand = rng(dayKey(date));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const { count, discounted, discount } = SHOP.daily;
+  return pool.slice(0, count).map((it, idx) => ({
+    key: it.key,
+    price: idx < discounted ? Math.round((it.price * (1 - discount)) / 10) * 10 : it.price,
+  }));
+}
+function priceOf(key) {
+  const d = dailyPicks().find((x) => x.key === key);
+  if (d) return d.price;
+  const it = itemOf(key);
+  return it ? it.price : null;
+}
+
+// ---------- Konten ----------
+async function loadAccount(env, uuid) {
+  const acc = await env.QK.get(`acc:${uuid}`, 'json');
+  return acc || { coins: SHOP.currency.start || 0, owned: [], lastDaily: 0 };
+}
+const saveAccount = (env, uuid, acc) => env.QK.put(`acc:${uuid}`, JSON.stringify(acc));
+function owns(acc, key) {
+  const it = itemOf(key);
+  if (!it) return false;
+  if (it.price === 0 && !it.exclusive) return true;
+  return acc.owned.includes(key);
+}
+const accountView = (acc) => ({
+  coins: acc.coins, owned: acc.owned,
+  dailyReady: Date.now() - (acc.lastDaily || 0) >= DAY_MS,
+  nextDaily: (acc.lastDaily || 0) + DAY_MS,
+});
+
+// ---------- Minecraft-Login prüfen ----------
+async function authenticate(req) {
+  const header = req.headers.get('Authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  const key = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  const cached = tokenCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached;
+  const r = await fetch(PROFILE_URL, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) return null;
+  const profile = await r.json();
+  const uuid = normUuid(profile.id);
+  if (!uuid) return null;
+  const entry = { uuid, name: profile.name, expires: Date.now() + 10 * 60 * 1000 };
+  tokenCache.set(key, entry);
+  return entry;
+}
+
+// ---------- PNG prüfen ----------
+function pngSize(bytes) {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 24 || sig.some((b, i) => bytes[i] !== b)) return null;
+  if (String.fromCharCode(...bytes.slice(12, 16)) !== 'IHDR') return null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset);
+  return { width: dv.getUint32(16), height: dv.getUint32(20) };
+}
+function validCapeSize({ width, height }) {
+  if (width > 4096 || width < 22) return false;
+  const fh = width / 2;
+  if (width % 64 === 0 && height % fh === 0 && height / fh <= 64 && height <= 16384) return true;
+  if (height % 22 === 0 && width === (height / 22) * 46) return true;
+  return false;
+}
+async function readBody(req) {
+  const len = Number(req.headers.get('Content-Length') || 0);
+  if (len > MAX_BYTES) throw new Error('too_large');
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (buf.length > MAX_BYTES) throw new Error('too_large');
+  return buf;
+}
+const readJson = async (req) => JSON.parse(new TextDecoder().decode(await readBody(req)) || '{}');
+
+// ---------- Tebex ----------
+async function tebexSignatureOk(env, raw, signature) {
+  if (!env.TEBEX_SECRET || !signature) return false;
+  const bodyHash = hex(await crypto.subtle.digest('SHA-256', raw));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.TEBEX_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const expected = hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(bodyHash)));
+  if (expected.length !== signature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  return diff === 0;
+}
+async function tebexCredit(env, subject, sign) {
+  const txn = String(subject.transaction_id || '');
+  if (!txn) return [];
+  const mark = `tebex:${txn}:${sign > 0 ? 'paid' : 'refund'}`;
+  if (await env.QK.get(mark)) return [];
+  const done = [];
+  for (const p of subject.products || []) {
+    const pkg = TEBEX_PACKAGES[String(p.id)];
+    if (!pkg) continue;
+    const uuid = normUuid((p.username && p.username.id) || (subject.customer && subject.customer.username && subject.customer.username.id));
+    if (!uuid) continue;
+    const qty = Math.max(1, Number(p.quantity) || 1);
+    const acc = await loadAccount(env, uuid);
+    acc.coins = Math.max(0, acc.coins + sign * (pkg.coins || 0) * qty);
+    if (sign > 0) acc.owned = [...new Set([...acc.owned, ...(pkg.items || []).filter((k) => itemOf(k))])];
+    else acc.owned = acc.owned.filter((k) => !(pkg.items || []).includes(k));
+    await saveAccount(env, uuid, acc);
+    done.push(`${uuid}: ${sign > 0 ? '+' : '-'}${(pkg.coins || 0) * qty} Coins`);
+  }
+  await env.QK.put(mark, '1');
+  return done;
+}
+
+// ---------- Anfragen ----------
+async function handle(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const method = req.method;
+
+  if (method === 'OPTIONS') {
+    return send(204, null, {
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Admin-Key',
+    });
+  }
+  if (method === 'GET' && (path === '/health' || path === '/')) return send(200, 'ok');
+
+  // Cape eines Spielers
+  const m = path.match(/^\/capes\/([0-9a-fA-F-]{32,36})\.png$/);
+  if (method === 'GET' && m) {
+    const uuid = normUuid(m[1]);
+    if (!uuid) return send(404, 'no cape');
+    const { value, metadata } = await env.QK.getWithMetadata(`cape:${uuid}`, 'arrayBuffer');
+    if (metadata && metadata.preset) {
+      if (!env.PRESET_BASE) return send(404, 'no preset base');
+      return send(302, null, { Location: `${env.PRESET_BASE.replace(/\/$/, '')}/${metadata.preset}.png`, 'Cache-Control': 'public, max-age=60' });
+    }
+    if (!value) return send(404, 'no cape');
+    return send(200, value, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=60' });
+  }
+
+  // Tebex-Webhook
+  if (method === 'POST' && path === '/tebex/webhook') {
+    let raw;
+    try { raw = await readBody(req); } catch { return send(413, 'too large'); }
+    if (!(await tebexSignatureOk(env, raw, req.headers.get('X-Signature') || ''))) return json(403, { error: 'Ungültige Signatur' });
+    let hook;
+    try { hook = JSON.parse(new TextDecoder().decode(raw)); } catch { return json(400, { error: 'Ungültige Daten' }); }
+    if (hook.type === 'validation.webhook') return json(200, { id: hook.id });
+    if (hook.type === 'payment.completed') await tebexCredit(env, hook.subject || {}, 1);
+    if (hook.type === 'payment.refunded' || hook.type === 'payment.dispute.opened') await tebexCredit(env, hook.subject || {}, -1);
+    return json(200, { ok: true });
+  }
+
+  // Shop
+  if (path.startsWith('/shop/')) {
+    const user = await authenticate(req);
+    if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    const acc = await loadAccount(env, user.uuid);
+
+    if (method === 'GET' && path === '/shop/me') return json(200, accountView(acc));
+
+    if (method === 'POST' && path === '/shop/daily') {
+      if (Date.now() - (acc.lastDaily || 0) < DAY_MS) return json(400, { error: 'Die tägliche Belohnung ist noch nicht bereit.' });
+      const reward = SHOP.currency.daily || 50;
+      acc.coins += reward;
+      acc.lastDaily = Date.now();
+      await saveAccount(env, user.uuid, acc);
+      return json(200, { ...accountView(acc), reward });
+    }
+
+    if (method === 'POST' && path === '/shop/buy') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      let keys, price;
+      if (body.bundle) {
+        const b = SHOP.bundles.find((x) => x.id === body.bundle);
+        if (!b) return json(404, { error: 'Bundle nicht gefunden' });
+        keys = b.items.filter((k) => !acc.owned.includes(k));
+        if (!keys.length) return json(400, { error: 'Du besitzt schon alles aus diesem Set.' });
+        const ownedValue = b.items.filter((k) => acc.owned.includes(k)).reduce((s, k) => s + ((itemOf(k) || {}).price || 0), 0);
+        price = Math.max(0, Math.round((b.price * (1 - ownedValue / b.fullPrice)) / 10) * 10);
+      } else {
+        const it = itemOf(String(body.key || ''));
+        if (!it) return json(404, { error: 'Item nicht gefunden' });
+        if (it.exclusive) return json(403, { error: 'Dieses Item ist exklusiv und nicht käuflich.' });
+        if (owns(acc, it.key)) return json(400, { error: 'Du besitzt dieses Item schon.' });
+        keys = [it.key];
+        price = priceOf(it.key);
+      }
+      if (acc.coins < price) return json(402, { error: `Nicht genug Q-Coins (${acc.coins}/${price}).` });
+      acc.coins -= price;
+      acc.owned = [...new Set([...acc.owned, ...keys])];
+      await saveAccount(env, user.uuid, acc);
+      return json(200, { ...accountView(acc), bought: keys, price });
+    }
+    return send(404, 'not found');
+  }
+
+  // Admin: Coins/Items gutschreiben
+  if (method === 'POST' && path === '/admin/grant') {
+    if (!env.ADMIN_KEY || req.headers.get('X-Admin-Key') !== env.ADMIN_KEY) return json(403, { error: 'Kein Zugriff' });
+    let body;
+    try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+    const uuid = normUuid(body.uuid);
+    if (!uuid) return json(400, { error: 'UUID fehlt' });
+    const acc = await loadAccount(env, uuid);
+    acc.coins += Math.max(0, Math.floor(Number(body.coins) || 0));
+    for (const k of Array.isArray(body.items) ? body.items : []) if (itemOf(k)) acc.owned.push(k);
+    acc.owned = [...new Set(acc.owned)];
+    await saveAccount(env, uuid, acc);
+    return json(200, accountView(acc));
+  }
+
+  // Shop-Cape anlegen (nur wenn kostenlos oder gekauft)
+  const pm = path.match(/^\/capes\/preset\/([a-z0-9-]{1,40})$/);
+  if (method === 'PUT' && pm) {
+    const user = await authenticate(req);
+    if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    const key = `cape:${pm[1]}`;
+    if (!itemOf(key)) return json(404, { error: 'Cape nicht gefunden' });
+    if (!owns(await loadAccount(env, user.uuid), key)) return json(402, { error: 'Dieses Cape musst du erst im Shop kaufen.' });
+    await env.QK.put(`cape:${user.uuid}`, '', { metadata: { preset: pm[1] } });
+    return json(200, { ok: true });
+  }
+
+  // Cosmetics
+  const cm = path.match(/^\/cosmetics\/([0-9a-fA-F-]{32,36})\.json$/);
+  if (method === 'GET' && cm) {
+    const uuid = normUuid(cm[1]);
+    const data = uuid && (await env.QK.get(`cos:${uuid}`));
+    if (!data) return send(404, 'none');
+    return send(200, data, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
+  }
+  if (path === '/cosmetics' && method === 'PUT') {
+    const user = await authenticate(req);
+    if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    let body;
+    try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+    const list = Array.isArray(body.equipped) ? body.equipped : null;
+    if (!list || list.length > 8 || !list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id))) {
+      return json(400, { error: 'Ungültige Cosmetics-Liste' });
+    }
+    const acc = await loadAccount(env, user.uuid);
+    const locked = list.filter((id) => itemOf(`cosmetic:${id}`) && !owns(acc, `cosmetic:${id}`));
+    if (locked.length) return json(402, { error: `Noch nicht gekauft: ${locked.join(', ')}` });
+    if (list.length) await env.QK.put(`cos:${user.uuid}`, JSON.stringify({ equipped: list }));
+    else await env.QK.delete(`cos:${user.uuid}`);
+    return json(200, { ok: true, equipped: list });
+  }
+
+  // Eigenes Cape hochladen / entfernen
+  if (path === '/capes' && (method === 'PUT' || method === 'DELETE')) {
+    const user = await authenticate(req);
+    if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    if (method === 'DELETE') {
+      await env.QK.delete(`cape:${user.uuid}`);
+      return json(200, { ok: true });
+    }
+    let body;
+    try { body = await readBody(req); } catch { return json(413, { error: 'Datei zu groß (max. 3 MB)' }); }
+    const size = pngSize(body);
+    if (!size) return json(400, { error: 'Keine gültige PNG-Datei' });
+    if (!validCapeSize(size)) return json(400, { error: `Ungültige Größe ${size.width}x${size.height} – erlaubt sind 64x32 (oder Vielfache), animiert oder 46x22` });
+    await env.QK.put(`cape:${user.uuid}`, body, { metadata: { w: size.width, h: size.height } });
+    return json(200, { ok: true, uuid: user.uuid });
+  }
+
+  return send(404, 'not found');
+}
+
+export default {
+  async fetch(req, env) {
+    try {
+      if (!env.QK) return json(500, { error: 'KV-Binding QK fehlt (Worker -> Settings -> Bindings)' });
+      return await handle(req, env);
+    } catch (err) {
+      console.error(err);
+      return json(500, { error: 'Serverfehler' });
+    }
+  },
+};

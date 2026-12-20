@@ -1,0 +1,64 @@
+import crypto from 'node:crypto';
+const mod = await import('./worker.js');
+const W = mod.default;
+// Mock KV
+const store = new Map();
+const QK = {
+  async get(k, type) { const e = store.get(k); if (!e) return null; if (type === 'json') return JSON.parse(e.v); if (type === 'arrayBuffer') return e.v; return typeof e.v === 'string' ? e.v : new TextDecoder().decode(e.v); },
+  async getWithMetadata(k, type) { const e = store.get(k); if (!e) return { value: null, metadata: null }; return { value: e.v === '' ? null : e.v, metadata: e.m || null }; },
+  async put(k, v, o = {}) { store.set(k, { v, m: o.metadata }); },
+  async delete(k) { store.delete(k); },
+};
+const env = { QK, TEBEX_SECRET: 'testsecret', ADMIN_KEY: 'adm', PRESET_BASE: 'https://qeekers-capes.pages.dev' };
+// Mock Mojang profile
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o) => {
+  if (String(u).includes('minecraftservices')) {
+    const t = o.headers.Authorization;
+    if (t === 'Bearer good') return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'qeeker' }), { status: 200 });
+    return new Response('no', { status: 401 });
+  }
+  return realFetch(u, o);
+};
+const call = async (method, path, { body, headers = {} } = {}) => {
+  const r = await W.fetch(new Request('https://x.workers.dev' + path, { method, body, headers }), env);
+  const ct = r.headers.get('Content-Type') || '';
+  return { s: r.status, b: ct.includes('json') ? await r.json() : await r.text(), h: r.headers };
+};
+const A = { Authorization: 'Bearer good' };
+const ok = (c, m) => console.log((c ? 'OK  ' : 'FAIL') + ' ' + m);
+let r = await call('GET', '/health'); ok(r.s === 200, 'health');
+r = await call('GET', '/shop/me'); ok(r.s === 401, 'shop/me without auth 401');
+r = await call('GET', '/shop/me', { headers: A }); ok(r.b.coins === 200, 'start coins 200: ' + r.b.coins);
+r = await call('POST', '/shop/daily', { headers: A }); ok(r.b.coins === 250, 'daily +50');
+r = await call('POST', '/shop/daily', { headers: A }); ok(r.s === 400, 'double daily rejected');
+r = await call('PUT', '/capes/preset/qeeker', { headers: A }); ok(r.s === 402, 'paid preset locked: ' + r.s);
+r = await call('PUT', '/capes/preset/logo-white', { headers: A }); ok(r.s === 200, 'free preset ok: ' + JSON.stringify(r.b));
+r = await call('GET', '/capes/0123456789abcdef0123456789abcdef.png'); ok(r.s === 302 && r.h.get('Location').endsWith('/logo-white.png'), 'preset redirect ' + r.h.get('Location'));
+r = await call('POST', '/shop/buy', { headers: { ...A, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'cosmetic:beanie' }) }); ok(r.s === 200 || r.s === 402, 'buy beanie: ' + r.s + ' ' + JSON.stringify(r.b).slice(0, 80));
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 402, 'locked cosmetic rejected');
+r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'bad' }, body: '{}' }); ok(r.s === 403, 'admin bad key');
+r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'adm' }, body: JSON.stringify({ uuid: '0123456789abcdef0123456789abcdef', coins: 5000 }) }); ok(r.s === 200, 'admin grant: ' + r.b.coins);
+r = await call('POST', '/shop/buy', { headers: A, body: JSON.stringify({ bundle: 'set-phoenix' }) }); ok(r.s === 200, 'bundle phoenix: ' + JSON.stringify(r.b).slice(0, 100));
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 200, 'equip owned cosmetic');
+r = await call('GET', '/cosmetics/0123456789abcdef0123456789abcdef.json'); ok(r.s === 200 && r.b.equipped[0] === 'phoenix-wings', 'get cosmetics');
+// cape upload
+const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'ascii'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+r = await call('PUT', '/capes', { headers: A, body: png(64, 33) }); ok(r.s === 400, 'bad cape size rejected');
+r = await call('PUT', '/capes', { headers: A, body: png(128, 64) }); ok(r.s === 200, 'cape upload');
+r = await call('GET', '/capes/0123456789abcdef0123456789abcdef.png'); ok(r.s === 200 && r.h.get('Content-Type') === 'image/png', 'get uploaded cape');
+r = await call('DELETE', '/capes', { headers: A }); r = await call('GET', '/capes/0123456789abcdef0123456789abcdef.png'); ok(r.s === 404, 'cape deleted');
+// tebex
+const sig = (raw) => crypto.createHmac('sha256', 'testsecret').update(crypto.createHash('sha256').update(raw).digest('hex')).digest('hex');
+let raw = JSON.stringify({ id: 'abc-123', type: 'validation.webhook', subject: {} });
+r = await call('POST', '/tebex/webhook', { headers: { 'X-Signature': sig(raw) }, body: raw }); ok(r.s === 200 && r.b.id === 'abc-123', 'tebex validation');
+r = await call('POST', '/tebex/webhook', { headers: { 'X-Signature': 'bad' }, body: raw }); ok(r.s === 403, 'tebex bad sig');
+const before = (await call('GET', '/shop/me', { headers: A })).b.coins;
+raw = JSON.stringify({ id: 'p1', type: 'payment.completed', subject: { transaction_id: 'tbx-1', products: [{ id: 7893129, quantity: 1, username: { id: '01234567-89ab-cdef-0123-456789abcdef' } }] } });
+r = await call('POST', '/tebex/webhook', { headers: { 'X-Signature': sig(raw) }, body: raw });
+r = await call('POST', '/tebex/webhook', { headers: { 'X-Signature': sig(raw) }, body: raw });
+let me = (await call('GET', '/shop/me', { headers: A })).b; ok(me.coins === before + 1000 && me.owned.includes('cape:qeeker'), `starter credited once (${before} -> ${me.coins}, qeeker cape ${me.owned.includes('cape:qeeker')})`);
+raw = JSON.stringify({ id: 'p2', type: 'payment.refunded', subject: { transaction_id: 'tbx-1', products: [{ id: 7893129, quantity: 1, username: { id: '0123456789abcdef0123456789abcdef' } }] } });
+await call('POST', '/tebex/webhook', { headers: { 'X-Signature': sig(raw) }, body: raw });
+me = (await call('GET', '/shop/me', { headers: A })).b; ok(me.coins === before && !me.owned.includes('cape:qeeker'), 'refund reverted: ' + me.coins);
+r = await W.fetch(new Request('https://x/health'), {}); ok(r.status === 500, 'missing KV binding message');

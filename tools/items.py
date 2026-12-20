@@ -108,7 +108,7 @@ def katana_tex(blade, sheath, wrap, guard):
 
 
 def katana_back(m, *cols):
-    g = m.group((0, -5.5, -2.6), rot=[0, 0, 40])
+    g = m.group((0, -9.6, -2.6), rot=[0, 0, 40])
     t = katana_tex(*cols)
     m.sprite(g, t, (-2, 12, 0), 0.55, 0.8)
     return g

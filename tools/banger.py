@@ -117,6 +117,18 @@ def angel_wing_tex(sh, tip, shaft, glow_tip=False, w=26, h=40, outer=False, seed
     return t
 
 
+
+WING_Z = -4.5   # Flügel setzen hinter dem Kopf an (Kopf reicht bis z = -4), sonst stecken sie von der Seite im Kopf
+
+
+def wing_mount(model, y, sh, x=1.2, w=1.4):
+    """Kleines Gelenk vom Rücken (z = -2) bis zum Flügelansatz, damit nichts schwebt."""
+    g = model.group((0, 0, 0))
+    for side in (1, -1):
+        model.cube(g, (side * x - w / 2, y - w / 2, WING_Z), (w, w, -2.0 - WING_Z), face_flat(sh, noise=0.1))
+    return g
+
+
 def mirror_tex(t):
     m = Tex(t.w, t.h); m.c = t.c[:, ::-1].copy(); m.e = t.e[:, ::-1].copy()
     return m
@@ -206,7 +218,7 @@ FROST_IDS = {"frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "fr
              "shield-frostschild", "arctic-fox-buddy"}
 # Bereich (x0, x1, y0, y1, z0, z1) im Knochen-Raum, in dem Schnee rieselt
 SNOW_BOX = {
-    "wings": (-18, 18, -12, 12, -10, -3), "hat": (-7, 7, 6, 15, -7, 7), "back": (-5, 5, -22, -8, -16, -3),
+    "wings": (-18, 18, -12, 12, -12, -5), "hat": (-7, 7, 6, 15, -7, 7), "back": (-5, 5, -22, -8, -16, -3),
     "hand": (-3, 3, -18, -6, -2, 12), "pet": (3, 10, 0, 8, -4, 4), "buddy": (6, 17, -24, -10, -19, -7),
     "effect": (-12, 12, -24, 2, -12, 12), "overlay": (-6, 6, -24, 10, -5, 5), "suit": (-6, 6, -14, 2, -4, 4),
     "shoes": (-4, 4, -13, -6, -4, 5), "shield": (2, 6, -14, 0, -6, 6),
@@ -266,7 +278,8 @@ def build_all(outdir):
         m = Model(density=2)
         art = angel2(shades(main, n=7, dark=0.45, light=0.7), S(tipc), glow)
         ti, to = wsplit(art, 18)
-        articulated_wings(m, ti, to, px=0.45, root=(-1.4, 1.2, -2.4), spread=24, fold=9, speed=0.9, tilt=-22, top=6.2, pulse=1.2 if glow else None)
+        wing_mount(m, 0.6, shades(main, n=7, dark=0.5, light=0.3))
+        articulated_wings(m, ti, to, px=0.45, root=(-1.4, 1.2, WING_Z), spread=24, fold=9, speed=0.9, tilt=-22, top=6.2, pulse=1.2 if glow else None)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "angel-wings" else "angel-wings")
 
     # ---- Drachenflügel (3D-Knochen + Flughaut mit Verlauf) ----
@@ -291,9 +304,10 @@ def build_all(outdir):
         m = Model(density=2)
         up = butterfly2(S(base, light=0.55), S(acc, light=0.6), S(edge, light=0.3), lower=False)
         lo = butterfly2(S(base, light=0.55), S(acc, light=0.6), S(edge, light=0.3), lower=True)
+        wing_mount(m, -1.5, S(edge, light=0.3), x=0.6)
         for side in (1, -1):
             u, l_ = (up, lo) if side == 1 else (mirror_tex(up), mirror_tex(lo))
-            g = m.group((side * -0.6, -1.5, -2.4), rot=[0, -side * 22, side * 6], osc=[osc("y", -side * 26, 2.4)], pulse=1.6)
+            g = m.group((side * -0.6, -1.5, WING_Z), rot=[0, -side * 22, side * 6], osc=[osc("y", -side * 26, 2.4)], pulse=1.6)
             ox = -up.w * 0.5 if side == 1 else 0
             m.sprite(g, u, (ox * 1.3, 12.0, 0), 0.65, 0.45)
             ox2 = -lo.w * 0.65 if side == 1 else 0
@@ -309,10 +323,10 @@ def build_all(outdir):
         ("qeeker-mech-wings", "qeeker Mech", "#f0f0f4", "#ffd228", ["#101012", "#ffd228"]),
     ]:
         m = Model(density=2)
-        hub = m.group((0, -3.0, -2.6))
-        m.cube(hub, (-2.0, -2.0, -1.2), (4.0, 4.0, 1.2), hats.flat(S(metal)))
+        hub = m.group((0, -3.0, -2.0))
+        m.cube(hub, (-2.0, -2.0, -2.6), (4.0, 4.0, 2.6), hats.flat(S(metal)))
         for side in (1, -1):
-            root = m.group((side * 1.4, 0, -0.6), parent=hub, osc=[osc("y", side * -10, 1.0)])
+            root = m.group((side * 1.4, 0, -2.6), parent=hub, osc=[osc("y", side * -10, 1.0)])
             for k in range(4):
                 ang = 30 + k * 22
                 g = m.group((0, 0, 0), parent=root, rot=[0, side * -12, side * -ang],
@@ -330,7 +344,7 @@ def build_all(outdir):
         ("ruby-crystal-wings", "Rubin-Flügel", "#e0306a", ["#2a0510", "#ff4a7a"]),
     ]:
         m = Model(density=2)
-        root = m.group((0, -2.0, -4.2), bob={"amp": 0.6, "speed": 1.0}, pulse=1.4)
+        root = m.group((0, -2.0, -4.8), bob={"amp": 0.6, "speed": 1.0}, pulse=1.4)
         for side in (1, -1):
             sg = m.group((side * 1.5, 0, 0), parent=root, osc=[osc("y", side * -8, 0.9)])
             for k in range(4):
@@ -350,9 +364,10 @@ def build_all(outdir):
     ]:
         m = Model(density=2)
         art = fairy_art(S(col, light=0.6), spark, seed=3)
+        wing_mount(m, -1.0, S(col, light=0.2), x=0.5)
         for side in (1, -1):
             a = art if side == 1 else mirror_tex(art)
-            g = m.group((side * -0.5, -1.0, -2.3), rot=[0, -side * 22, side * 4], osc=[osc("y", -side * 28, 4.0)], pulse=2.0)
+            g = m.group((side * -0.5, -1.0, WING_Z), rot=[0, -side * 22, side * 4], osc=[osc("y", -side * 28, 4.0)], pulse=2.0)
             m.sprite(g, a, ((-a.w * 0.62 if side == 1 else 0), 13.0, 0), 0.62, 0.3)
         emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "fairy-wings" else "fairy-wings")
 

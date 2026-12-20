@@ -69,10 +69,13 @@ def bone(model, g, p0, p1, thick, paint, z=0.0):
     model.cube(g, (cx - L / 2, cy - thick / 2, z - thick / 2), (L, thick, thick), paint, rot=[0, 0, ang])
 
 
-def dragon_wings(model, mem, edge, bone_pal, claw_pal, vein=None, glow_edge=False, root=(-1.6, 1.0, -2.6),
+def dragon_wings(model, mem, edge, bone_pal, claw_pal, vein=None, glow_edge=False, root=(-1.6, 1.0, -4.5),
                  spread=26, tilt=-6, flap=16, speed=1.0, pulse=1.6):
     tex = membrane(mem, edge, vein, glow_edge)
     bp = face_flat(bone_pal, noise=0.1)
+    mount = model.group((0, 0, 0))
+    for side in (1, -1):
+        model.cube(mount, (side * -root[0] - 0.8, root[1] - 0.8, root[2]), (1.6, 1.6, -2.0 - root[2]), bp)
     cp = face_flat(claw_pal, noise=0.0)
     for side in (1, -1):
         g = model.group((root[0] * side, root[1], root[2]), rot=[0, -spread * side, -tilt * side],

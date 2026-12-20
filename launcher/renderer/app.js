@@ -477,13 +477,14 @@ async function editProfile(p) {
   const cur = p || { name: '', version: S.config.qeekersVersion, loader: 'fabric' };
   const options = (loader) => S.versions
     .filter((v) => (S.config.showSnapshots ? ['release', 'snapshot'].includes(v.type) : v.type === 'release'))
+    .filter((v) => !v.date || v.date >= '2014-09-02') // ab 1.8
     .filter((v) => loader !== 'fabric' || v.fabric)
     .map((v) => `<option value="${esc(v.id)}"${v.id === cur.version ? ' selected' : ''}>${esc(v.id)}${v.type === 'snapshot' ? ' (Snapshot)' : ''}${v.id === S.config.qeekersVersion ? ' – Qeekers' : ''}</option>`).join('');
   const values = await dialog(isNew ? 'Neues Profil' : 'Profil bearbeiten', `
     <label>Name<input name="name" maxlength="32" required value="${esc(cur.name)}" placeholder="z. B. Survival 1.21"></label>
     <label>Loader<select class="field" name="loader" id="dlg-loader"><option value="fabric"${cur.loader === 'fabric' ? ' selected' : ''}>Fabric (Mods)</option><option value="vanilla"${cur.loader === 'vanilla' ? ' selected' : ''}>Vanilla</option></select></label>
     <label>Version<select class="field" name="version" id="dlg-version">${options(cur.loader)}</select></label>
-    <p class="muted small">Capes & Cosmetics laufen mit Fabric ${esc(S.config.qeekersVersion)}. Andere Versionen starten ohne die Qeekers-Mod.</p>`,
+    <p class="muted small">Alle Versionen von 1.8 bis zur neuesten. Die passende Java-Version lädt der Launcher automatisch. Capes & Cosmetics im Spiel laufen mit Fabric ${esc(S.config.qeekersVersion)}, andere Versionen starten ohne die Qeekers-Mod.</p>`,
   isNew ? 'Erstellen' : 'Speichern', (form) => {
     form.querySelector('#dlg-loader').addEventListener('change', (e) => { form.querySelector('#dlg-version').innerHTML = options(e.target.value); });
   });
@@ -504,8 +505,10 @@ function openMods() {
   sel.value = profileById(S.modsProfile || S.config.selectedProfile).id;
   S.modsProfile = sel.value;
   loadMods();
+  renderModCats();
+  if (!$('mod-results').children.length) { $('mod-sort').value = 'downloads'; searchMods(); }
 }
-$('mods-profile').addEventListener('change', (e) => { S.modsProfile = e.target.value; $('mod-results').innerHTML = ''; loadMods(); });
+$('mods-profile').addEventListener('change', (e) => { S.modsProfile = e.target.value; loadMods(); searchMods(); });
 
 async function loadMods() {
   const p = profileById(S.modsProfile);
@@ -529,25 +532,60 @@ async function loadMods() {
 }
 $('btn-mod-file').addEventListener('click', async () => { const n = await attempt(() => call('mods:add', { profileId: S.modsProfile })); if (n) { toast(`${n} Mod(s) hinzugefügt`, 'ok'); loadMods(); } });
 $('btn-mod-folder').addEventListener('click', () => api.send('open:mods', S.modsProfile));
-$('mod-search').addEventListener('submit', async (e) => {
-  e.preventDefault();
+// Mod-Browser: Typ (Mods / Shader / Texturen), Kategorie, Sortierung, „Mehr laden“
+const MOD_CATS = {
+  mod: [['', 'Alle'], ['optimization', 'Performance'], ['utility', 'Nützlich'], ['decoration', 'Deko'], ['adventure', 'Abenteuer'], ['technology', 'Technik'],
+    ['magic', 'Magie'], ['worldgen', 'Welten'], ['mobs', 'Mobs'], ['equipment', 'Ausrüstung'], ['storage', 'Lager'], ['social', 'Sozial'], ['library', 'Bibliotheken']],
+  shader: [['', 'Alle'], ['realistic', 'Realistisch'], ['semi-realistic', 'Halb-realistisch'], ['vanilla-like', 'Wie Vanilla'], ['cartoon', 'Cartoon'], ['fantasy', 'Fantasy'], ['potato', 'Schwacher PC']],
+  resourcepack: [['', 'Alle'], ['32x', '32x'], ['16x', '16x'], ['realistic', 'Realistisch'], ['simplistic', 'Schlicht'], ['vanilla-like', 'Wie Vanilla'], ['gui', 'GUI'], ['combat', 'PvP']],
+};
+const MS = { type: 'mod', cat: '', offset: 0, total: 0 };
+function renderModCats() {
+  $('mod-cats').innerHTML = MOD_CATS[MS.type].map(([k, n]) => `<button class="${k === MS.cat ? 'on' : ''}" data-c="${k}">${n}</button>`).join('');
+  $$('#mod-cats button').forEach((b) => b.addEventListener('click', () => { MS.cat = b.dataset.c; renderModCats(); searchMods(); }));
+}
+$$('#mod-types button').forEach((b) => b.addEventListener('click', () => {
+  $$('#mod-types button').forEach((x) => x.classList.toggle('on', x === b));
+  MS.type = b.dataset.t; MS.cat = '';
+  $('mod-query').placeholder = { mod: 'z. B. Sodium, Iris, Lithium …', shader: 'z. B. Complementary, BSL …', resourcepack: 'z. B. Faithful, Fresh Animations …' }[MS.type];
+  renderModCats(); searchMods();
+}));
+$('mod-sort').addEventListener('change', () => searchMods());
+async function searchMods(more = false) {
   const p = profileById(S.modsProfile);
-  if (p.loader !== 'fabric') return toast('Mods brauchen ein Fabric-Profil.', 'error');
-  $('mod-results').innerHTML = '<div class="empty"><span class="spinner" style="display:inline-block"></span></div>';
-  const hits = await attempt(() => call('mods:search', { profileId: p.id, query: $('mod-query').value.trim() })) || [];
-  $('mod-results').innerHTML = hits.length ? hits.map((h, i) => `
-    <div class="mod" style="animation-delay:${i * 25}ms">
-      ${h.icon ? `<img src="${esc(h.icon)}" alt="">` : `<div class="mod-ph">${esc(h.title.charAt(0))}</div>`}
+  const box = $('mod-results');
+  if (MS.type !== 'resourcepack' && p.loader !== 'fabric') {
+    box.innerHTML = `<div class="empty">${MS.type === 'shader' ? 'Shader' : 'Mods'} brauchen ein Fabric-Profil – Texturen gehen auch mit Vanilla.</div>`;
+    return;
+  }
+  if (!more) { MS.offset = 0; box.innerHTML = '<div class="empty"><span class="spinner" style="display:inline-block"></span></div>'; }
+  const res = await attempt(() => call('mods:search', { profileId: p.id, query: $('mod-query').value.trim(), type: MS.type, category: MS.cat, sort: $('mod-sort').value, offset: MS.offset }));
+  const hits = res ? res.hits || res : [];
+  MS.total = res ? res.total || hits.length : 0;
+  const html = hits.map((h, i) => `
+    <div class="mod" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : `<div class="mod-ph">${esc(h.title.charAt(0))}</div>`}
       <div class="mod-info"><b>${esc(h.title)}</b><small>${esc(h.description)}</small><small>${esc(h.author)} · ${Number(h.downloads).toLocaleString('de-DE')} Downloads</small></div>
-      <button class="btn primary small-btn" data-id="${esc(h.id)}">Installieren</button>
-    </div>`).join('') + (hits.some((h) => h.sample) ? '<p class="muted small">Beispiel-Ergebnisse (Vorschau)</p>' : '') : '<div class="empty">Nichts gefunden.</div>';
-  $$('[data-id]', $('mod-results')).forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true; b.textContent = 'Lädt …';
-    const n = await attempt(() => call('mods:install', { profileId: p.id, projectId: b.dataset.id }));
-    b.textContent = n ? 'Installiert' : 'Installieren';
-    if (n) { toast(n > 1 ? `Installiert (inkl. ${n - 1} benötigte Mod${n > 2 ? 's' : ''})` : 'Mod installiert', 'ok'); loadMods(); } else b.disabled = false;
-  }));
-});
+      <button class="btn ${h.installed ? 'ghost' : 'primary'} small-btn" data-id="${esc(h.id)}">${h.installed ? 'Neu laden' : 'Installieren'}</button>
+    </div>`).join('');
+  $('mod-more') && $('mod-more').remove();
+  if (more) box.insertAdjacentHTML('beforeend', html); else box.innerHTML = html || '<div class="empty">Nichts gefunden – andere Kategorie oder Suche probieren.</div>';
+  MS.offset += hits.length;
+  if (MS.offset < MS.total && hits.length) {
+    box.insertAdjacentHTML('beforeend', `<button class="btn ghost" id="mod-more">Mehr laden (${(MS.total - MS.offset).toLocaleString('de-DE')} weitere)</button>`);
+    $('mod-more').addEventListener('click', () => searchMods(true));
+  }
+  $$('[data-id]:not([data-wired])', box).forEach((b) => {
+    b.dataset.wired = '1';
+    b.addEventListener('click', async () => {
+      b.disabled = true; b.textContent = 'Lädt …';
+      const n = await attempt(() => call('mods:install', { profileId: p.id, projectId: b.dataset.id, type: MS.type }));
+      b.textContent = n ? 'Installiert' : 'Installieren';
+      if (n) { sfx('equip'); toast(n > 1 ? `Installiert (inkl. ${n - 1} benötigte Mod${n > 2 ? 's' : ''})` : 'Installiert', 'ok'); loadMods(); } else b.disabled = false;
+    });
+  });
+}
+$('mod-search').addEventListener('submit', (e) => { e.preventDefault(); searchMods(); });
 
 // ---------- Skins & Outfits ----------
 function skinLibrary() {
@@ -1595,3 +1633,11 @@ $('admin-search').addEventListener('submit', async (e) => {
 $('set-volume').addEventListener('change', () => { const keep = S.config.soundVolume; S.config.soundVolume = Number($('set-volume').value); sfx('coins'); S.config.soundVolume = keep; });
 
 QViewer.onSound = (name) => sfx('e-' + name);
+
+// Bugs & Vorschläge: Discord-Ticket (Link kommt aus der Konfiguration)
+$('btn-feedback').addEventListener('click', () => {
+  sfx('click');
+  const url = (S.config && S.config.discordUrl) || 'https://github.com/qeeker1/qeekers-client/issues';
+  api.send('open:external', url);
+  toast('Discord öffnet sich – erstell dort in 🎫│ticket-erstellen ein Ticket.', 'ok');
+});

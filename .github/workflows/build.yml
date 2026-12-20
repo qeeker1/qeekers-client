@@ -2,7 +2,12 @@ name: Build Qeekers Client
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   mod:
@@ -45,6 +50,7 @@ jobs:
 
   launcher:
     needs: mod
+    if: always()          # auch ohne Mod einen Launcher bauen
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +58,7 @@ jobs:
         with:
           node-version: 20
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: qeekers-mod
           path: launcher/resources/mods
@@ -64,3 +71,37 @@ jobs:
         with:
           name: qeekers-client-windows
           path: launcher/dist/*.exe
+
+  # Bei einem Tag wie v1.0.0-beta.1: Beta-Release mit Installer, Mod und Server-Plugin
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && always()
+    needs: [mod, plugin, launcher]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - run: ls -R out
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Qeekers Client ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, 'beta') }}
+          body: |
+            ## Qeekers Client – Beta 🧪
+            **Download:** `Qeekers-Client-Setup.exe` (Windows) unten bei *Assets*.
+
+            - Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst
+            - Animierte Capes, 3D-Cosmetics, Emotes, Q-Coins-Shop (50 Coins pro Woche gratis)
+            - Mod-, Shader- und Texturen-Suche (Modrinth)
+            - Capes & Cosmetics im Spiel mit **Fabric 1.20.4**
+
+            Windows warnt bei neuen Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+            **Bugs & Vorschläge:** bitte als Ticket auf unserem Discord in 🎫│ticket-erstellen.
+
+            Für Server-Betreiber: `QeekersEmotes.jar` (Paper-Plugin, zeigt Emotes allen Spielern).
+          files: |
+            out/qeekers-client-windows/*.exe
+            out/qeekers-mod/*.jar
+            out/qeekers-emotes-plugin/*.jar
+          fail_on_unmatched_files: false

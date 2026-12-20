@@ -10,7 +10,8 @@
 <body>
   <!-- Titelleiste -->
   <header class="titlebar">
-    <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client</div>
+    <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client <span class="beta-tag">BETA</span></div>
+    <button class="titlebar-feedback" id="btn-feedback" title="Bug melden oder Idee vorschlagen – öffnet unseren Discord">🐞 Bug / Idee melden</button>
     <div class="titlebar-buttons">
       <button data-send="win:minimize" title="Minimieren">&#x2014;</button>
       <button data-send="win:maximize" title="Maximieren">&#x25A2;</button>
@@ -154,8 +155,12 @@
         <div class="two-col">
           <div class="glass panel"><h3>Installiert</h3><div class="mod-list" id="mod-list"></div></div>
           <div class="glass panel">
-            <h3>Mods finden <span class="muted small">über Modrinth</span></h3>
-            <form class="search" id="mod-search"><input id="mod-query" placeholder="z. B. Sodium, Iris, Lithium …"><button class="btn primary" type="submit">Suchen</button></form>
+            <h3>Finden <span class="muted small">über Modrinth – passend zu deiner Version</span></h3>
+            <div class="seg mod-types" id="mod-types"><button data-t="mod" class="on">Mods</button><button data-t="shader">Shader</button><button data-t="resourcepack">Texturen</button></div>
+            <form class="search" id="mod-search"><input id="mod-query" placeholder="z. B. Sodium, Iris, Lithium …">
+              <select class="field" id="mod-sort" aria-label="Sortierung"><option value="relevance">Relevanz</option><option value="downloads">Downloads</option><option value="follows">Beliebt</option><option value="updated">Aktualisiert</option><option value="newest">Neu</option></select>
+              <button class="btn primary" type="submit">Suchen</button></form>
+            <div class="chips mod-cats" id="mod-cats"></div>
             <div class="mod-list" id="mod-results"></div>
           </div>
         </div>

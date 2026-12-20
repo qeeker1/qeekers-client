@@ -6,6 +6,7 @@ const { spawn } = require('node:child_process');
 const { Client } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const fabric = require('./src/fabric');
+const javaRt = require('./src/java');
 const serverPing = require('./src/serverping');
 const { dailyPicks } = require('./src/shopdaily');
 
@@ -51,6 +52,7 @@ const DEFAULT_CONFIG = {
   outfits: [],
   equipped: [],
   sounds: true, soundVolume: 60,
+  discordUrl: '', // Einladung zum Qeekers-Discord (Tickets für Bugs & Vorschläge)
   cosAdjust: {}, // Höhe je Cosmetic in Pixeln (Brillen, Hüte, Bandanas)
 };
 
@@ -75,6 +77,7 @@ function loadConfig() {
   if (!cfg.profiles.some((p) => p.builtin)) cfg.profiles.unshift(DEFAULT_CONFIG.profiles[0]);
   if (!cfg.capeApi || cfg.capeApi === 'http://localhost:8080') cfg.capeApi = DEFAULT_CONFIG.capeApi; // alte Standard-Adresse ersetzen
   if (!cfg.shopUrl) cfg.shopUrl = DEFAULT_CONFIG.shopUrl; // Tebex-Store ist live
+  if (!cfg.discordUrl) cfg.discordUrl = DEFAULT_CONFIG.discordUrl;
   return cfg;
 }
 
@@ -149,6 +152,25 @@ async function mojang(method, url, body, isForm) {
 
 // ---------- Java ----------
 
+// Welche Java-Version braucht diese Minecraft-Version? (steht in der Versions-Datei von Mojang)
+const javaInfoCache = {};
+async function versionJava(id) {
+  if (javaInfoCache[id]) return javaInfoCache[id];
+  let info = null;
+  try {
+    const v = (await versionList()).find((x) => x.id === id);
+    if (v && v.url) {
+      const j = await (await fetch(v.url)).json();
+      if (j.javaVersion) info = { component: j.javaVersion.component, major: j.javaVersion.majorVersion };
+    }
+  } catch { /* offline */ }
+  if (!info) {
+    const major = requiredJava(id);
+    info = { component: major === 8 ? 'jre-legacy' : major === 17 ? 'java-runtime-gamma' : 'java-runtime-delta', major };
+  }
+  return (javaInfoCache[id] = info);
+}
+
 function requiredJava(version) {
   const m = String(version).match(/^1\.(\d+)(?:\.(\d+))?/);
   if (!m) return 21; // Snapshots o.ä.: neuestes Java
@@ -202,7 +224,7 @@ async function versionList() {
       fetch('https://meta.fabricmc.net/v2/versions/game').then((r) => r.json()).catch(() => []),
     ]);
     const fabricSet = new Set(f.map((v) => v.version));
-    manifestCache = m.versions.map((v) => ({ id: v.id, type: v.type, date: v.releaseTime, fabric: fabricSet.has(v.id) }));
+    manifestCache = m.versions.map((v) => ({ id: v.id, type: v.type, date: v.releaseTime, url: v.url, fabric: fabricSet.has(v.id) }));
   }
   return manifestCache;
 }
@@ -582,36 +604,52 @@ handle('mods:add', async ({ profileId }) => {
   return r.filePaths.length;
 });
 
-handle('mods:search', async ({ profileId, query }) => {
+// Modrinth: Mods, Shader und Ressourcenpakete – passend zur Version des Profils
+const PACK_DIR = { mod: 'mods', shader: 'shaderpacks', resourcepack: 'resourcepacks' };
+const LOADERS = { mod: ['fabric'], shader: ['iris'], resourcepack: ['minecraft'] };
+handle('mods:search', async ({ profileId, query, type = 'mod', category = '', sort = 'relevance', offset = 0 }) => {
   const p = getProfile(profileId);
-  const facets = [['project_type:mod'], ['categories:fabric'], [`versions:${p.version}`]];
-  const url = `${MODRINTH}/search?limit=20&index=relevance&query=${encodeURIComponent(query || '')}&facets=${encodeURIComponent(JSON.stringify(facets))}`;
+  if (!PACK_DIR[type]) throw new Error('Unbekannter Typ.');
+  const facets = [[`project_type:${type}`], [`versions:${p.version}`]];
+  if (type === 'mod') facets.push(['categories:fabric']);
+  if (category) facets.push([`categories:${category}`]);
+  const index = ['relevance', 'downloads', 'follows', 'newest', 'updated'].includes(sort) ? sort : 'relevance';
+  const url = `${MODRINTH}/search?limit=30&offset=${Math.max(0, Number(offset) || 0)}&index=${index}&query=${encodeURIComponent(query || '')}&facets=${encodeURIComponent(JSON.stringify(facets))}`;
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error('Modrinth ist gerade nicht erreichbar.');
   const data = await res.json();
-  return data.hits.map((h) => ({ id: h.project_id, title: h.title, description: h.description, icon: h.icon_url, downloads: h.downloads, author: h.author }));
+  const have = new Set(fs.existsSync(path.join(profileDir(p), PACK_DIR[type])) ? fs.readdirSync(path.join(profileDir(p), PACK_DIR[type])) : []);
+  return {
+    total: data.total_hits,
+    hits: data.hits.map((h) => ({ id: h.project_id, slug: h.slug, title: h.title, description: h.description, icon: h.icon_url,
+      downloads: h.downloads, follows: h.follows, author: h.author, categories: h.display_categories || h.categories || [],
+      installed: [...have].some((f) => f.toLowerCase().includes(String(h.slug || '').toLowerCase())) })),
+  };
 });
 
-async function installFromModrinth(p, projectId, seen = new Set()) {
+async function installFromModrinth(p, projectId, type = 'mod', seen = new Set()) {
   if (seen.has(projectId)) return 0;
   seen.add(projectId);
-  const url = `${MODRINTH}/project/${encodeURIComponent(projectId)}/version?loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([p.version]))}`;
+  const url = `${MODRINTH}/project/${encodeURIComponent(projectId)}/version?loaders=${encodeURIComponent(JSON.stringify(LOADERS[type]))}&game_versions=${encodeURIComponent(JSON.stringify([p.version]))}`;
   const versions = await (await fetch(url, { headers: { 'User-Agent': UA } })).json();
   if (!Array.isArray(versions) || !versions.length) throw new Error(`Keine passende Version für ${p.version} gefunden.`);
-  const v = versions[0];
+  const v = versions.find((x) => x.version_type === 'release') || versions[0];
   const file = v.files.find((f) => f.primary) || v.files[0];
-  await download(file.url, path.join(modsDir(p), path.basename(file.filename)));
+  await download(file.url, path.join(profileDir(p), PACK_DIR[type], path.basename(file.filename)));
   let count = 1;
   for (const dep of v.dependencies || []) {
-    if (dep.dependency_type === 'required' && dep.project_id) count += await installFromModrinth(p, dep.project_id, seen).catch(() => 0);
+    if (dep.dependency_type === 'required' && dep.project_id) count += await installFromModrinth(p, dep.project_id, 'mod', seen).catch(() => 0);
   }
+  // Shader brauchen Iris (+ Sodium) im Fabric-Profil
+  if (type === 'shader' && p.loader === 'fabric') count += await installFromModrinth(p, 'YL57xq9U', 'mod', seen).catch(() => 0);
   return count;
 }
 
-handle('mods:install', async ({ profileId, projectId }) => {
+handle('mods:install', async ({ profileId, projectId, type = 'mod' }) => {
   const p = getProfile(profileId);
-  if (p.loader !== 'fabric') throw new Error('Mods brauchen ein Fabric-Profil.');
-  return installFromModrinth(p, projectId);
+  if (!PACK_DIR[type]) throw new Error('Unbekannter Typ.');
+  if (type !== 'resourcepack' && p.loader !== 'fabric') throw new Error(type === 'shader' ? 'Shader brauchen ein Fabric-Profil (mit Iris).' : 'Mods brauchen ein Fabric-Profil.');
+  return installFromModrinth(p, projectId, type);
 });
 
 // ---------- IPC: Server ----------
@@ -625,13 +663,22 @@ handle('game:launch', async ({ profileId, server }) => {
   await accessToken();
   const p = getProfile(profileId);
 
-  const need = requiredJava(p.version);
-  const java = await checkJava(config.javaPath);
-  if (!java.ok) throw new Error(`Java wurde nicht gefunden. Installiere Java ${need}+ (z. B. Adoptium Temurin) oder trag den Pfad in den Einstellungen ein.`);
-  if (java.major < need) throw new Error(`Java ${java.major} ist zu alt – Minecraft ${p.version} braucht Java ${need} oder neuer.`);
-
   gameRunning = true;
   try {
+    // Java: eigener Pfad nur, wenn er passt – sonst lädt der Launcher die richtige Version selbst (1.8 → Java 8 usw.)
+    const jv = await versionJava(p.version);
+    let javaPath = '';
+    if (config.javaPath) {
+      const j = await checkJava(config.javaPath);
+      if (j.ok && (jv.major === 8 ? j.major === 8 : j.major >= jv.major)) javaPath = config.javaPath;
+    }
+    if (!javaPath) {
+      send('launch:status', `Java ${jv.major} wird vorbereitet …`);
+      javaPath = await javaRt.ensureRuntime(DATA_DIR, jv.component, (d, n) => {
+        if (d === n || d % 25 === 0) send('launch:status', `Java ${jv.major} wird geladen … ${Math.round((d / n) * 100)} %`);
+      });
+    }
+
     let custom;
     if (p.loader === 'fabric') {
       send('launch:status', 'Fabric wird vorbereitet …');
@@ -653,7 +700,7 @@ handle('game:launch', async ({ profileId, server }) => {
       customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, `-Dqeekers.thinCape=${config.thinCape !== false}`, ...extra],
       overrides: { maxSockets: 8, gameDirectory: profileDir(p) },
     };
-    if (config.javaPath) options.javaPath = config.javaPath;
+    options.javaPath = javaPath;
     if (server) options.quickPlay = { type: 'multiplayer', identifier: server };
 
     const launcher = new Client();

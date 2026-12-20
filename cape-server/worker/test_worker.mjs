@@ -78,4 +78,18 @@ let me = (await call('GET', '/shop/me', { headers: A })).b; ok(me.coins === befo
 raw = JSON.stringify({ id: 'p2', type: 'payment.refunded', subject: { transaction_id: 'tbx-1', products: [{ id: 7893129, quantity: 1, username: { id: '0123456789abcdef0123456789abcdef' } }] } });
 await call('POST', '/tebex/webhook', { headers: { 'X-Signature': sig(raw) }, body: raw });
 me = (await call('GET', '/shop/me', { headers: A })).b; ok(me.coins === before && !me.owned.includes('cape:qeeker'), 'refund reverted: ' + me.coins);
+// Nutzerliste + Bans
+r = await call('GET', '/shop/me', { headers: A }); // Nutzer wird dabei erfasst
+r = await call('GET', '/admin/users', { headers: AD }); ok(r.s === 200 && r.b.users.some((u) => u.uuid === '0123456789abcdef0123456789abcdef'), 'admin sees users list (' + r.b.count + ')');
+r = await call('POST', '/admin/ban', { headers: AD, body: JSON.stringify({ name: 'tester', reason: 'Cheating' }) }); ok(r.s === 200 && r.b.banned, 'player banned');
+r = await call('GET', '/shop/me', { headers: A }); ok(r.s === 403 && r.b.banned, 'banned player blocked from shop');
+r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['angel-wings'] }) }); ok(r.s === 403, 'banned player cannot equip cosmetics');
+r = await call('POST', '/admin/unban', { headers: AD, body: JSON.stringify({ name: 'tester' }) }); ok(r.s === 200 && !r.b.banned, 'player unbanned');
+r = await call('GET', '/shop/me', { headers: A }); ok(r.s === 200, 'unbanned player can use shop again');
+r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', coins: 100000000 }) }); ok(r.s === 200 && r.b.coins >= 100000000, 'admin can give 100 million coins: ' + r.b.coins);
 r = await W.fetch(new Request('https://x/health'), {}); ok(r.status === 500, 'missing KV binding message');
+r = await W.fetch(new Request('https://x/'), env); ok(r.status === 200 && (await r.text()).includes('Qeekers'), 'root shows status page');
+r = await W.fetch(new Request('https://x/admin'), env); ok(r.status === 200 && (await r.text()).includes('Owner-Men'), 'owner panel served at /admin');
+r = await call('GET', '/admin/catalog', { headers: AD }); ok(r.s === 200 && Array.isArray(r.b.items) && r.b.items.some((i) => i.name), 'catalog has item names');
+r = await call('POST', '/admin/config', { headers: AD, body: JSON.stringify({ news: 'Hallo', discordUrl: 'https://discord.gg/x', shopUrl: 'http://evil' }) }); ok(r.s === 200 && r.b.news === 'Hallo' && r.b.discordUrl === 'https://discord.gg/x' && r.b.shopUrl === '', 'client config saved, bad url dropped');
+r = await W.fetch(new Request('https://x/config'), env); ok(r.status === 200 && (await r.json()).news === 'Hallo', 'public /config serves news');

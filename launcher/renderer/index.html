@@ -82,7 +82,7 @@
         <div class="hero">
           <div class="qlogo hero-logo"></div>
           <div><h2>Qeekers</h2><p>Play. Build. Explore.</p></div>
-          <div class="hero-skin" title="Dein Skin mit Cape und Cosmetics"><div class="hero-glow"></div><div class="viewer-slot"></div><span class="hero-name" id="hero-name"></span><span class="hero-hint">Ziehen zum Drehen · Klicken für ein Emote</span></div>
+          <div class="hero-skin" title="Dein Skin mit Cape und Cosmetics"><div class="hero-glow"></div><div class="viewer-slot"></div><span class="hero-name" id="hero-name"></span><span class="hero-hint">Ziehen zum Drehen · Klicken für ein Emote · dreht sich nicht von selbst</span></div>
         </div>
         <div class="playbar glass">
           <label class="pick">
@@ -108,6 +108,7 @@
             </div>
           </div>
         </div>
+        <div class="news-live glass hidden" id="news-live"></div>
         <div class="news-row">
           <div class="news glass">
             <canvas class="news-cape" id="news-cape" width="160" height="256"></canvas>
@@ -257,7 +258,8 @@
           <input id="admin-q" placeholder="Minecraft-Name des Spielers (z. B. PurpleBlud)" maxlength="36" autocomplete="off" required>
           <button type="submit" class="btn primary">Suchen</button>
         </form>
-        <div id="admin-player" class="admin-player"><div class="empty">Such einen Spieler, um ihm Coins zu geben oder etwas zu schenken.</div></div>
+        <div id="admin-player" class="admin-player"><div class="empty">Such einen Spieler, um ihm Coins zu geben, etwas zu schenken oder ihn zu bannen.</div></div>
+        <div class="glass admin-users"><div class="admin-users-head"><h3>Wer nutzt den Client <span class="muted" id="admin-users-count"></span></h3><button class="btn ghost small-btn" id="admin-users-refresh">Aktualisieren</button></div><div id="admin-users" class="muted">Wird geladen …</div></div>
         <div class="glass admin-log"><h3>Letzte Aktionen</h3><div id="admin-log" class="muted">–</div></div>
       </section>
 
@@ -271,7 +273,8 @@
           </div>
           <div class="glass panel">
             <h3>Spiel</h3>
-            <label class="set-row"><span>Arbeitsspeicher <b id="mem-value">4 GB</b></span><input type="range" id="set-memory" min="1" max="16" step="1"></label>
+            <label class="set-row"><span>Arbeitsspeicher <b id="mem-value">4 GB</b></span><input type="range" id="set-memory" min="1" max="32" step="1"></label>
+            <p class="muted small" style="margin-top:-6px">Mehr RAM = flüssiger mit vielen Mods. Kostenlos – nimm höchstens so viel, wie dein PC hat.</p>
             <div class="set-row"><span>Fenstergröße</span><div class="row"><input class="field num" id="set-width" type="number" min="640"> <span class="muted">×</span> <input class="field num" id="set-height" type="number" min="480"></div></div>
             <label class="set-row"><span>Vollbild</span><input type="checkbox" class="switch" id="set-fullscreen"></label>
             <label class="set-row"><span>Blattdünne Capes &amp; Elytra</span><input type="checkbox" class="switch" id="set-thincape"></label>

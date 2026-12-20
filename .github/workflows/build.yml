@@ -70,7 +70,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: qeekers-client-windows
-          path: launcher/dist/*.exe
+          path: |
+            launcher/dist/*.exe
+            launcher/dist/*.blockmap
+            launcher/dist/latest.yml
 
   # Bei jedem Push auf main: Release v<Version aus launcher/package.json> anlegen bzw. aktualisieren
   # (Version mit "beta" im Namen = Vorabversion). So bleibt die Beta immer auf dem neuesten Stand.
@@ -109,6 +112,8 @@ jobs:
             Für Server-Betreiber: `QeekersEmotes.jar` (Paper-Plugin, zeigt Emotes allen Spielern).
           files: |
             out/qeekers-client-windows/*.exe
+            out/qeekers-client-windows/*.blockmap
+            out/qeekers-client-windows/latest.yml
             out/qeekers-mod/*.jar
             out/qeekers-emotes-plugin/*.jar
           fail_on_unmatched_files: false

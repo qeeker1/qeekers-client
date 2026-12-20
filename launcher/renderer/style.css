@@ -59,8 +59,8 @@ button { cursor: pointer; border: none; background: none; }
 .rail-settings { margin-top: auto; width: 72px; height: 56px; }
 .rail-settings.active { color: var(--accent-ink); background: var(--accent); }
 
-main { flex: 1; position: relative; overflow-y: auto; padding: 22px 32px 30px; background: linear-gradient(180deg, rgba(14,14,16,.1) 0%, rgba(14,14,16,.72) 50%, var(--bg) 100%), url("assets/hero.svg") center top / cover no-repeat; }
-main.subpage { background: linear-gradient(180deg, rgba(14,14,16,.85) 0%, var(--bg) 40%), url("assets/hero.svg") center top / cover no-repeat; }
+main { flex: 1; position: relative; overflow-y: auto; padding: 22px 32px 30px; background: linear-gradient(180deg, rgba(var(--accent-rgb, 255,255,255), .16), transparent 300px), linear-gradient(180deg, rgba(14,14,16,.1) 0%, rgba(14,14,16,.72) 50%, var(--bg) 100%), url("assets/hero.svg") center top / cover no-repeat; }
+main.subpage { background: linear-gradient(180deg, rgba(var(--accent-rgb, 255,255,255), .14), transparent 260px), linear-gradient(180deg, rgba(14,14,16,.85) 0%, var(--bg) 40%), url("assets/hero.svg") center top / cover no-repeat; }
 .glass { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(16px); }
 .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-bottom: 10px; }
 .page-heading { font-size: 28px; font-weight: 800; }
@@ -615,3 +615,24 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .titlebar-feedback { -webkit-app-region: no-drag; margin-left: auto; margin-right: 10px; height: 24px; padding: 0 10px; border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; }
 .titlebar-feedback:hover { background: #5865f2; border-color: #5865f2; color: #fff; }
+
+/* Akzentfarbe tönt den ganzen Client (Leiste, Ränder, Hintergrund) */
+.rail { box-shadow: inset -1px 0 0 rgba(var(--accent-rgb, 255,255,255), .14); }
+.titlebar { box-shadow: inset 0 -1px 0 rgba(var(--accent-rgb, 255,255,255), .12); }
+.glass { border-color: rgba(var(--accent-rgb, 255,255,255), .15); }
+body { background: linear-gradient(180deg, rgba(var(--accent-rgb, 255,255,255), .05), transparent 240px), var(--bg); }
+
+/* Admin: Nutzerliste + Bann */
+.admin-users { padding: 16px; margin-top: 14px; }
+.admin-users-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.admin-userlist { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.admin-user { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.admin-user.banned { background: rgba(224,48,74,.12); }
+.au-flag { font-size: 18px; text-align: center; }
+.au-name { font-weight: 600; }
+.au-meta { font-size: 12px; }
+.au-ban { font-size: 11px; font-weight: 700; color: #ff6b7e; background: rgba(224,48,74,.18); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+
+/* Live-News-Banner (vom Owner im Web-Menü gesetzt) */
+.news-live { padding:14px 18px; margin-bottom:14px; border-left:4px solid var(--accent); font-size:14.5px; line-height:1.5; white-space:pre-wrap; }
+.news-live::before { content:"📢 "; }

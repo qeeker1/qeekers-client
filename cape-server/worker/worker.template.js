@@ -14,6 +14,8 @@ const SHOP = __SHOP__;
 const TEBEX_PACKAGES = __TEBEX__;
 // Admins: diese Minecraft-Accounts dürfen Coins geben/abziehen und Items verschenken (zusätzlich Variable ADMIN_UUIDS)
 const ADMINS = __ADMINS__;
+const CATALOG = __CATALOG__;   // Namen der Capes/Cosmetics/Sets für das Owner-Menü
+const PANEL = __PANEL__;       // Owner-Menü (HTML-Seite unter /admin)
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const DAY_MS = 7 * 24 * 60 * 60 * 1000; // Belohnung: einmal pro Woche
@@ -210,6 +212,47 @@ async function tebexCredit(env, subject, sign) {
   return done;
 }
 
+// ---------- Nutzer-Verzeichnis & Bans (für Moderation) ----------
+// Alles in einem KV-Schlüssel "users" (uuid -> {name, first, last, country, ip, n, banned, reason}),
+// damit es wenig Nutzungsvolumen kostet: pro Login nur 1 Lesezugriff, geschrieben wird höchstens alle 6 Std.
+const USER_TTL = 6 * 3600 * 1000;
+const loadUsers = async (env) => (await env.QK.get('users', 'json')) || {};
+const saveUsers = (env, u) => env.QK.put('users', JSON.stringify(u));
+
+// Datensatz des Spielers zurückgeben und (sparsam) aktualisieren. Gibt null zurück, wenn gebannt.
+async function touchUser(env, req, user) {
+  const users = await loadUsers(env);
+  let e = users[user.uuid];
+  const country = (req.cf && req.cf.country) || req.headers.get('cf-ipcountry') || '??';
+  const ip = req.headers.get('cf-connecting-ip') || '';
+  if (e && e.banned) return { banned: true, reason: e.reason || '' };
+  const now = Date.now();
+  if (!e) { e = users[user.uuid] = { name: user.name, first: now, last: now, country, ip, n: 1 }; await trimAndSave(env, users); }
+  else if (now - (e.last || 0) > USER_TTL || e.ip !== ip || e.name !== user.name) {
+    e.last = now; e.name = user.name; e.country = country; e.ip = ip; e.n = (e.n || 0) + 1;
+    await trimAndSave(env, users);
+  }
+  return { banned: false };
+}
+async function trimAndSave(env, users) {
+  const ids = Object.keys(users);
+  if (ids.length > 1000) { // nur die zuletzt aktiven behalten
+    ids.sort((a, b) => (users[b].last || 0) - (users[a].last || 0));
+    for (const id of ids.slice(1000)) if (!users[id].banned) delete users[id];
+  }
+  await saveUsers(env, users);
+}
+async function bannedReason(env, uuid) {
+  const u = (await loadUsers(env))[uuid];
+  return u && u.banned ? (u.reason || '') : false;
+}
+async function isBannedIp(env, req) {
+  const ip = req.headers.get('cf-connecting-ip') || '';
+  if (!ip) return false;
+  const users = await loadUsers(env);
+  return Object.values(users).some((e) => e.banned && e.ip && e.ip === ip);
+}
+
 // ---------- Admin ----------
 function isAdmin(env, uuid) {
   const extra = String(env.ADMIN_UUIDS || '').split(',').map(normUuid).filter(Boolean);
@@ -247,7 +290,15 @@ async function handle(req, env) {
       'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Admin-Key',
     });
   }
-  if (method === 'GET' && (path === '/health' || path === '/')) return send(200, 'ok');
+  if (method === 'GET' && path === '/health') return send(200, 'ok');
+  // Owner-Menü (geschützt durch den Admin-Schlüssel, den man auf der Seite eingibt)
+  if (method === 'GET' && path === '/admin') return send(200, PANEL, { 'Content-Type': 'text/html; charset=utf-8' });
+  // Live-Einstellungen des Clients (News-Text, Links) – der Launcher liest das beim Start
+  if (method === 'GET' && path === '/config') {
+    const cfg = (await env.QK.get('clientconfig')) || '{}';
+    return send(200, cfg, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' });
+  }
+  if (method === 'GET' && path === '/') return send(200, `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qeekers Client API</title><style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% -10%,#1a1327,#0b0b0e);color:#eee;font:16px/1.5 system-ui,Segoe UI,sans-serif;text-align:center}.c{padding:40px}h1{margin:.2em 0;font-size:28px}.q{font-size:52px;font-weight:800;background:linear-gradient(90deg,#ffd228,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent}.ok{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:rgba(58,208,107,.15);color:#3ad06b;font-weight:600}.m{color:#9a9aa6;font-size:14px;margin-top:18px}</style></head><body><div class="c"><div class="q">Qeekers</div><h1>Client-Server läuft</h1><span class="ok">● Online</span><p class="m">Das ist der Server für Capes, Cosmetics und Q-Coins.<br>Hier gibt es nichts zu sehen – öffne den <b>Qeekers Client</b>.</p></div></body></html>`, { 'Content-Type': 'text/html; charset=utf-8' });
   // Prüft, ob die Mojang-Server vom Worker aus erreichbar sind (ohne echte Zugangsdaten)
   if (method === 'GET' && path === '/health/mojang') {
     const probe = async (url, opts) => { try { const r = await fetch(url, opts); return `${r.status} ${(await r.text()).slice(0, 80)}`; } catch (e) { return 'ERR ' + e.message; } };
@@ -290,6 +341,8 @@ async function handle(req, env) {
   if (path.startsWith('/shop/')) {
     const user = await authenticate(req);
     if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    const mod = await touchUser(env, req, user); // Nutzer merken + Bann prüfen
+    if (mod.banned) return json(403, { error: 'Du bist gebannt.' + (mod.reason ? ' Grund: ' + mod.reason : ''), banned: true });
     const acc = await loadAccount(env, user.uuid);
 
     if (method === 'GET' && path === '/shop/me') return json(200, accountView(acc));
@@ -340,7 +393,8 @@ async function handle(req, env) {
     if (method === 'GET' && path === '/admin/player') {
       const player = await resolvePlayer(url.searchParams.get('q'));
       if (!player) return json(404, { error: 'Spieler nicht gefunden' });
-      return json(200, { ...player, ...accountView(await loadAccount(env, player.uuid)) });
+      const banned = await bannedReason(env, player.uuid) !== false;
+      return json(200, { ...player, ...accountView(await loadAccount(env, player.uuid)), banned });
     }
     if (method === 'POST' && path === '/admin/grant') {
       let body;
@@ -349,7 +403,7 @@ async function handle(req, env) {
       if (!player) return json(404, { error: 'Spieler nicht gefunden' });
       const acc = await loadAccount(env, player.uuid);
       const delta = Math.trunc(Number(body.coins) || 0);
-      if (Math.abs(delta) > 10000000) return json(400, { error: 'Zu viele Coins auf einmal' });
+      if (Math.abs(delta) > 1000000000) return json(400, { error: 'Höchstens 1 Milliarde Coins auf einmal' });
       acc.coins = Math.max(0, acc.coins + delta);
       const add = (Array.isArray(body.items) ? body.items : []).filter((k) => itemOf(k));
       for (const id of Array.isArray(body.bundles) ? body.bundles : []) {
@@ -365,6 +419,44 @@ async function handle(req, env) {
       return json(200, { ...player, ...accountView(acc) });
     }
     if (method === 'GET' && path === '/admin/log') return json(200, ((await env.QK.get('adminlog', 'json')) || []).slice(-50).reverse());
+    if (method === 'GET' && path === '/admin/catalog') return json(200, CATALOG); // Capes/Cosmetics/Sets fürs Verschenken
+    // Live-Client-Einstellungen lesen/speichern (News-Text, Discord-/Shop-Link)
+    if (method === 'GET' && path === '/admin/config') return json(200, (await env.QK.get('clientconfig', 'json')) || {});
+    if (method === 'POST' && path === '/admin/config') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const clean = {
+        news: String(body.news || '').slice(0, 500),
+        discordUrl: /^https:\/\//.test(body.discordUrl || '') ? String(body.discordUrl).slice(0, 200) : '',
+        shopUrl: /^https:\/\//.test(body.shopUrl || '') ? String(body.shopUrl).slice(0, 200) : '',
+      };
+      await env.QK.put('clientconfig', JSON.stringify(clean));
+      return json(200, clean);
+    }
+
+    // Wer nutzt den Client? (Name, Land, zuletzt gesehen, Bann-Status) – IP nur hier für Moderation
+    if (method === 'GET' && path === '/admin/users') {
+      const users = await loadUsers(env);
+      const list = Object.entries(users).map(([uuid, e]) => ({ uuid, name: e.name, country: e.country, last: e.last, first: e.first, visits: e.n, banned: !!e.banned, reason: e.reason || '', ip: e.ip || '' }))
+        .sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 500);
+      return json(200, { count: Object.keys(users).length, users: list });
+    }
+    // Spieler bannen / entbannen (sperrt Coins, Shop, Capes & Cosmetics; IP wird mitgesperrt)
+    if (method === 'POST' && (path === '/admin/ban' || path === '/admin/unban')) {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const player = await resolvePlayer(body.uuid || body.name || body.q);
+      if (!player) return json(404, { error: 'Spieler nicht gefunden' });
+      const users = await loadUsers(env);
+      const e = users[player.uuid] || (users[player.uuid] = { name: player.name, first: Date.now(), last: Date.now(), country: '??', ip: '', n: 0 });
+      if (path === '/admin/ban') { e.banned = true; e.reason = String(body.reason || '').slice(0, 200); e.bannedAt = Date.now(); e.bannedBy = admin.name; }
+      else { e.banned = false; delete e.reason; }
+      await saveUsers(env, users);
+      const log = (await env.QK.get('adminlog', 'json')) || [];
+      log.push({ t: Date.now(), by: admin.name, to: player.name, action: path === '/admin/ban' ? 'ban' : 'unban', reason: e.reason || '' });
+      await env.QK.put('adminlog', JSON.stringify(log.slice(-200)));
+      return json(200, { ok: true, uuid: player.uuid, name: player.name, banned: !!e.banned });
+    }
     return send(404, 'not found');
   }
 
@@ -373,6 +465,7 @@ async function handle(req, env) {
   if (method === 'PUT' && pm) {
     const user = await authenticate(req);
     if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    if (await bannedReason(env, user.uuid) !== false) return json(403, { error: 'Du bist gebannt.' });
     const key = `cape:${pm[1]}`;
     if (!itemOf(key)) return json(404, { error: 'Cape nicht gefunden' });
     if (!owns(await loadAccount(env, user.uuid), key)) return json(402, { error: 'Dieses Cape musst du erst im Shop kaufen.' });
@@ -393,6 +486,7 @@ async function handle(req, env) {
     if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
     let body;
     try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+    if (await bannedReason(env, user.uuid) !== false) return json(403, { error: 'Du bist gebannt.' });
     const list = Array.isArray(body.equipped) ? body.equipped : null;
     if (!list || list.length > 8 || !list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id))) {
       return json(400, { error: 'Ungültige Cosmetics-Liste' });
@@ -418,6 +512,7 @@ async function handle(req, env) {
   if (path === '/capes' && (method === 'PUT' || method === 'DELETE')) {
     const user = await authenticate(req);
     if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    if (method === 'PUT' && await bannedReason(env, user.uuid) !== false) return json(403, { error: 'Du bist gebannt.' });
     if (method === 'DELETE') {
       await env.QK.delete(`cape:${user.uuid}`);
       return json(200, { ok: true });

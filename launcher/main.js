@@ -247,8 +247,28 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  setupAutoUpdate();
+});
 app.on('window-all-closed', () => app.quit());
+
+// Auto-Update: beim Start prüfen, im Hintergrund laden, beim Schließen installieren.
+function setupAutoUpdate() {
+  if (!app.isPackaged) return; // im Entwicklungsmodus gibt es nichts zu aktualisieren
+  let autoUpdater;
+  try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true; // installiert die neue Version beim nächsten Schließen/Öffnen
+  autoUpdater.allowPrerelease = true; // Beta-Versionen auch als Update anbieten
+  autoUpdater.on('update-available', (info) => send('update:status', { state: 'downloading', version: info && info.version }));
+  autoUpdater.on('download-progress', (p) => send('update:status', { state: 'downloading', percent: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', (info) => send('update:status', { state: 'ready', version: info && info.version }));
+  autoUpdater.on('error', (e) => log('Auto-Update-Fehler: ' + (e && e.message)));
+  autoUpdater.checkForUpdates().catch((e) => log('Update-Prüfung fehlgeschlagen: ' + (e && e.message)));
+  // regelmäßig nachsehen, falls der Launcher lange offen bleibt
+  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 2 * 60 * 60 * 1000);
+}
 
 const handle = (ch, fn) => ipcMain.handle(ch, (_e, arg) => fn(arg || {}));
 
@@ -505,6 +525,25 @@ function writeEmoteWheel(dir) {
   } catch (e) { log('Emote-Rad konnte nicht gespeichert werden: ' + e.message); }
 }
 
+// Vollbild & Auflösung schreibt Minecraft in options.txt – nur über den Startbefehl greift es seit 1.13 nicht mehr.
+function applyGameOptions(p) {
+  try {
+    const file = path.join(profileDir(p), 'options.txt');
+    const want = { fullscreen: config.fullscreen ? 'true' : 'false' };
+    if (config.width) want.overrideWidth = String(config.width);
+    if (config.height) want.overrideHeight = String(config.height);
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n') : [];
+    const seen = new Set();
+    const out = lines.map((ln) => {
+      const k = ln.split(':')[0];
+      if (k in want) { seen.add(k); return `${k}:${want[k]}`; }
+      return ln;
+    });
+    for (const k of Object.keys(want)) if (!seen.has(k)) out.push(`${k}:${want[k]}`);
+    fs.writeFileSync(file, out.filter((l, i) => l !== '' || i < out.length - 1).join('\n'));
+  } catch (e) { log('options.txt konnte nicht gesetzt werden: ' + e.message); }
+}
+
 handle('cosmetics:get', async () => {
   const p = profile();
   if (!p) return config.equipped;
@@ -563,6 +602,9 @@ handle('admin:grant', (payload) => {
   return capeServer('POST', '/admin/grant', JSON.stringify(body), 'application/json');
 });
 handle('admin:log', () => capeServer('GET', '/admin/log'));
+handle('admin:users', () => capeServer('GET', '/admin/users'));
+handle('admin:ban', ({ name, reason }) => capeServer('POST', '/admin/ban', JSON.stringify({ name: String(name || ''), reason: String(reason || '') }), 'application/json'));
+handle('admin:unban', ({ name }) => capeServer('POST', '/admin/unban', JSON.stringify({ name: String(name || '') }), 'application/json'));
 
 // ---------- IPC: Profile & Versionen ----------
 handle('versions:list', async () => {
@@ -692,6 +734,7 @@ handle('game:launch', async ({ profileId, server }) => {
     fs.mkdirSync(profileDir(p), { recursive: true });
     const modCount = installQeekersMod(p);
     writeEmoteWheel(profileDir(p));
+    applyGameOptions(p); // Vollbild & Auflösung zuverlässig über options.txt setzen
     if (hasQeekersMod(p) && !modCount) send('launch:status', 'Hinweis: Qeekers-Mod fehlt – Capes & Cosmetics sind deaktiviert');
 
     const mem = Math.max(1, Number(config.memory) || 4);

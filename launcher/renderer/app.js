@@ -34,8 +34,11 @@ const ACCENTS = [
 function applyAccent(hex) {
   const root = document.documentElement.style;
   root.setProperty('--accent', hex);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  root.setProperty('--accent-ink', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#111114' : '#ffffff');
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  root.setProperty('--accent-ink', lum > 0.55 ? '#111114' : '#ffffff');
+  // damit sich der ganze Client einfärbt: Akzent als RGB für Hintergründe, Ränder und Glow
+  root.setProperty('--accent-rgb', `${r}, ${g}, ${b}`);
 }
 
 function renderSwatches() {
@@ -218,7 +221,7 @@ function openPlay() {
   mountViewer('play');
   viewerFor('play');
   QViewer.setAnimation('idle');
-  QViewer.setAutoRotate(true);
+  QViewer.setAutoRotate(false); // dreht nicht von selbst – nur wenn man zieht
   QViewer.setZoom(0.78);
   QViewer.turn(-0.4);
   QViewer.setControls({ zoom: false });
@@ -236,7 +239,7 @@ function openPlay() {
     const wheel = (S.config.emoteWheel || []).filter((id) => id && emoteOf(id));
     const pick = wheel.length ? wheel[Math.floor(Math.random() * wheel.length)] : 'wave';
     const e2 = emoteOf(pick);
-    if (e2) { sfx('emote'); QViewer.setAutoRotate(false); QViewer.playEmote(e2, { onEnd: () => { if (S.page === 'play') QViewer.setAutoRotate(true); } }); }
+    if (e2) { sfx('emote'); QViewer.playEmote(e2); } // nach dem Emote bleibt der Skin stehen
   });
 })();
 
@@ -1544,12 +1547,27 @@ $('btn-save-settings').addEventListener('click', async () => {
   toast('Einstellungen gespeichert', 'ok');
 });
 
+// Live-Einstellungen vom Server (vom Owner im Web-Menü gesetzt): News-Banner + Links
+async function loadLiveConfig() {
+  try {
+    const api = S.config.capeApi;
+    if (!api) return;
+    const c = await fetch(`${api}/config`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {}));
+    if (c.discordUrl) S.config.discordUrl = c.discordUrl;
+    if (c.shopUrl) S.config.shopUrl = c.shopUrl;
+    const el = $('news-live');
+    if (el && c.news && c.news.trim()) { el.textContent = c.news.trim(); el.classList.remove('hidden'); }
+    else if (el) el.classList.add('hidden');
+  } catch { /* offline – dann eben ohne Live-News */ }
+}
+
 // ---------- Start ----------
 (async function init() {
   $$('.qlogo').forEach((el) => { el.innerHTML = logoSvg(); });
   S.config = await call('config:get');
   applyAccent(S.config.accent || '#ffffff');
   document.body.classList.toggle('no-anim', S.config.animations === false);
+  loadLiveConfig(); // News-Text und Links, die der Owner im Web-Menü setzt
   movePill();
   renderPlay();
   pingAll();
@@ -1568,6 +1586,44 @@ function openAdmin() {
   if (!S.admin) { showPage('play'); return; }
   renderAdminPlayer();
   loadAdminLog();
+  loadAdminUsers();
+}
+const COUNTRY_FLAG = (c) => (c && /^[A-Z]{2}$/.test(c) ? c.replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0))) : '🌐');
+async function loadAdminUsers() {
+  try {
+    const res = await call('admin:users');
+    const list = res.users || [];
+    $('admin-users-count').textContent = `(${res.count || list.length})`;
+    $('admin-users').innerHTML = list.length ? `<div class="admin-userlist">${list.map((u) => {
+      const ago = u.last ? timeAgo(u.last) : '';
+      return `<div class="admin-user${u.banned ? ' banned' : ''}">
+        <span class="au-flag" title="${esc(u.country || '')}">${COUNTRY_FLAG(u.country)}</span>
+        <span class="au-name">${esc(u.name)}${u.banned ? ' <span class="au-ban">gebannt</span>' : ''}</span>
+        <span class="au-meta muted">${esc(ago)}${u.visits ? ` · ${u.visits}×` : ''}</span>
+        <button class="btn ${u.banned ? 'ghost' : 'danger'} small-btn" data-ban="${esc(u.name)}" data-on="${u.banned ? 1 : 0}">${u.banned ? 'Entbannen' : 'Bannen'}</button>
+      </div>`;
+    }).join('')}</div>` : '<span class="muted">Noch niemand hat den Client benutzt.</span>';
+    $$('[data-ban]', $('admin-users')).forEach((b) => b.addEventListener('click', () => toggleBan(b.dataset.ban, b.dataset.on === '1')));
+  } catch { $('admin-users').textContent = 'Konnte nicht geladen werden.'; }
+}
+function timeAgo(ms) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return 'gerade eben';
+  if (s < 3600) return `vor ${Math.floor(s / 60)} Min.`;
+  if (s < 86400) return `vor ${Math.floor(s / 3600)} Std.`;
+  return `vor ${Math.floor(s / 86400)} Tag(en)`;
+}
+async function toggleBan(name, isBanned) {
+  if (!isBanned) {
+    const reason = prompt(`Warum wird ${name} gebannt? (optional)`);
+    if (reason === null) return;
+    try { await call('admin:ban', { name, reason }); sfx('error'); toast(`${name} gebannt`, 'ok'); } catch (e) { return toast(errMsg(e), 'error'); }
+  } else {
+    try { await call('admin:unban', { name }); toast(`${name} entbannt`, 'ok'); } catch (e) { return toast(errMsg(e), 'error'); }
+  }
+  loadAdminUsers();
+  loadAdminLog();
+  if (S.adminPlayer && S.adminPlayer.name.toLowerCase() === name.toLowerCase()) { S.adminPlayer.banned = !isBanned; renderAdminPlayer(); }
 }
 async function loadAdminLog() {
   try {
@@ -1595,13 +1651,14 @@ function renderAdminPlayer() {
     <div class="glass admin-card pop-in">
       <div class="admin-head">
         <canvas class="admin-avatar" width="48" height="48" id="admin-avatar"></canvas>
-        <div><h2>${esc(p.name)}</h2><p class="muted">${esc(p.uuid)}</p></div>
+        <div><h2>${esc(p.name)}${p.banned ? ' <span class="au-ban">gebannt</span>' : ''}</h2><p class="muted">${esc(p.uuid)}</p></div>
         <div class="admin-coins">${coinHtml}<b>${p.coins.toLocaleString('de-DE')}</b><span>Q-Coins</span></div>
+        <button class="btn ${p.banned ? 'ghost' : 'danger'}" id="admin-ban">${p.banned ? 'Entbannen' : 'Bannen'}</button>
       </div>
       <h3>Coins</h3>
       <div class="admin-row">
-        ${[100, 500, 1000, 5000].map((n) => `<button class="btn" data-coins="${n}">+${n.toLocaleString('de-DE')}</button>`).join('')}
-        <input type="number" id="admin-amount" placeholder="Eigene Menge" step="1">
+        ${[1000, 10000, 100000, 1000000, 100000000].map((n) => `<button class="btn" data-coins="${n}">+${n >= 1e6 ? (n / 1e6) + ' Mio' : n.toLocaleString('de-DE')}</button>`).join('')}
+        <input type="number" id="admin-amount" placeholder="Eigene Menge (bis 1 Mrd.)" step="1">
         <button class="btn primary" data-coins="custom">Geben</button>
         <button class="btn danger" data-coins="-custom">Abziehen</button>
       </div>
@@ -1633,6 +1690,7 @@ function renderAdminPlayer() {
     const k = b.dataset.remove;
     adminGrant({ removeItems: [k] }, `${(itemByKey(k) || {}).name || k} bei ${p.name} entfernt`);
   }));
+  $('admin-ban').addEventListener('click', () => toggleBan(p.name, !!p.banned));
   drawAdminHead(p.uuid);
 }
 function drawAdminHead(uuid) {
@@ -1664,10 +1722,17 @@ $('admin-search').addEventListener('submit', async (e) => {
   } catch (err) { toast(errMsg(err), 'error'); }
   btn.disabled = false;
 });
+$('admin-users-refresh').addEventListener('click', () => { sfx('click'); loadAdminUsers(); });
 
 $('set-volume').addEventListener('change', () => { const keep = S.config.soundVolume; S.config.soundVolume = Number($('set-volume').value); sfx('coins'); S.config.soundVolume = keep; });
 
 QViewer.onSound = (name) => sfx('e-' + name);
+
+// Auto-Update-Hinweis
+api.on('update:status', (u) => {
+  if (!u) return;
+  if (u.state === 'ready') toast(`Update ${u.version || ''} bereit – wird beim Schließen installiert`, 'ok');
+});
 
 // Bugs & Vorschläge: Discord-Ticket (Link kommt aus der Konfiguration)
 $('btn-feedback').addEventListener('click', () => {

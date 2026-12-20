@@ -27,6 +27,7 @@ window.QViewer = (function () {
     const v = new skinview3d.SkinViewer({
       canvas, width: host.clientWidth || 300, height: host.clientHeight || 400,
       preserveDrawingBuffer: !!opts.snapshots,
+      pixelRatio: opts.snapshots ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),   // weniger Pixel = flüssiger
     });
     v.fov = 40;
     v.zoom = 0.44;
@@ -489,6 +490,11 @@ window.QViewer = (function () {
   // Ein einziger unsichtbarer Viewer für alle Vorschaubilder: neue WebGL-Kontexte je Aufruf würden sonst
   // irgendwann den Haupt-Viewer verdrängen (Browser-Limit ~16 Kontexte → weiße Fläche).
   let snapV = null, snapHost = null, snapQueue = Promise.resolve();
+  // PNG-Kodierung im Hintergrund (toBlob) statt synchron (toDataURL) – blockiert die Seite nicht
+  const grabImage = (canvas) => new Promise((res) => {
+    if (!canvas.toBlob) return res(canvas.toDataURL('image/png'));
+    canvas.toBlob((b) => res(b ? URL.createObjectURL(b) : canvas.toDataURL('image/png')), 'image/png');
+  });
   function snapshots(...args) {
     const run = () => doSnapshots(...args);
     snapQueue = snapQueue.then(run, run);
@@ -500,6 +506,7 @@ window.QViewer = (function () {
       snapHost.style.cssText = `position:fixed;left:-9999px;top:0;width:${size}px;height:${Math.round(size * 1.15)}px`;
       document.body.appendChild(snapHost);
       snapV = create(snapHost, { snapshots: true });
+      snapV.renderPaused = true;   // nur auf Anfrage rendern, nicht 60x pro Sekunde im Hintergrund
     }
     const v = snapV;
     v.animation = null;
@@ -517,7 +524,7 @@ window.QViewer = (function () {
         applyPose(v, emotePose(entry.emote, entry.emoteT ?? entry.emote.duration * 0.45));
         v.playerObject.rotation.y = entry.rot ?? -0.45; v.playerObject.position.y = entry.y ?? -3; v.zoom = entry.zoom ?? 0.7;
         v.render();
-        out[key] = v.canvas.toDataURL('image/png');
+        out[key] = await grabImage(v.canvas);
         applyPose(v, null);
         continue;
       }
@@ -551,7 +558,7 @@ window.QViewer = (function () {
         fxRoot = keep;
       }
       v.render();
-      out[key] = v.canvas.toDataURL('image/png');
+      out[key] = await grabImage(v.canvas);
       if (tmpFx) { tmpFx.parent.remove(tmpFx); tmpFx.traverse((c) => { c.geometry && c.geometry.dispose(); }); }
       v.playerObject.position.x = 0;
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }

@@ -765,21 +765,71 @@ $('btn-cos-save').addEventListener('click', async () => {
 
 // Vorschaubilder für die Karten nach und nach erzeugen
 let snapRun = 0;
-async function makeSnapshots(force) {
-  if (!S.defs.length || !window.skinview3d) return;
-  const run = ++snapRun;
-  if (force) S.shots = {};
-  const first = new Set(S.shop ? S.shop.today.map((d) => d.key.split(':')[1]) : []); // sichtbare Tagesangebote zuerst
-  const ids = S.defs.map((d) => d.id).filter((id) => !S.shots[id]).sort((x, y) => first.has(y) - first.has(x));
-  for (let i = 0; i < ids.length; i += 5) {
-    if (run !== snapRun) return;
-    const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, ids.slice(i, i + 5)).catch(() => ({}));
-    Object.assign(S.shots, shots);
-    for (const [id, url] of Object.entries(shots)) {
-      $$(`.cos-card[data-id="${id}"] .cos-shot, .shop-card[data-key="cosmetic:${id}"] .cos-shot`).forEach((box) => { box.innerHTML = `<img src="${url}" alt="">`; });
+// Vorschaubilder erst erzeugen, wenn die Karte sichtbar wird – eins nach dem anderen, in Leerlauf-Pausen.
+// So ruckelt die große 3D-Figur nicht.
+const shotQueue = [];
+let shotBusy = false;
+const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 250 }) : setTimeout(r, 60)));
+function shotTarget(box) {
+  const card = box.closest('[data-key],[data-id],[data-emote]');
+  if (!card) return null;
+  if (card.dataset.emote) return { kind: 'emote', id: card.dataset.emote };
+  if (card.dataset.id) return { kind: 'cosmetic', id: card.dataset.id };
+  const key = card.dataset.key || '';
+  if (key.startsWith('cosmetic:')) return { kind: 'cosmetic', id: key.slice(9) };
+  if (key.startsWith('emote:')) return { kind: 'emote', id: key.slice(6) };
+  if (S.shop && S.shop.bundles.some((b) => b.id === key)) return { kind: 'set', id: key };
+  return null;
+}
+const shotStore = (k) => (k === 'emote' ? S.emoteShots : k === 'set' ? S.setShots : S.shots);
+function fillShots(kind, id, url) {
+  const sel = kind === 'cosmetic' ? `.cos-card[data-id="${id}"] .cos-shot, .shop-card[data-key="cosmetic:${id}"] .cos-shot`
+    : kind === 'emote' ? `.emote-card[data-emote="${id}"] .cos-shot, .shop-card[data-key="emote:${id}"] .cos-shot`
+      : `.shop-card[data-key="${id}"] .cos-shot`;
+  $$(sel).forEach((box) => { box.innerHTML = `<img src="${url}" alt="">${kind === 'emote' ? '<span class="play">▶</span>' : ''}`; });
+}
+async function pumpShots() {
+  if (shotBusy || !window.skinview3d || !S.defs.length) return;
+  shotBusy = true;
+  try {
+    while (shotQueue.length) {
+      const { kind, id, box } = shotQueue.pop();          // zuletzt sichtbar gewordene Karte zuerst
+      const store = shotStore(kind);
+      if (store[id]) { fillShots(kind, id, store[id]); continue; }
+      if (box && !box.isConnected) continue;              // Karte ist nicht mehr da (anderer Tab) – später erneut
+
+      let entry;
+      if (kind === 'cosmetic') entry = id;
+      else if (kind === 'emote') { const e = emoteOf(id); if (!e) continue; entry = { key: id, ids: [], emote: e }; }
+      else { const b = S.shop.bundles.find((x) => x.id === id); if (!b) continue; entry = { key: id, ids: onePerSlot(b.items.map((k) => k.split(':')[1])) }; }
+      const out = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, [entry]).catch(() => ({}));
+      if (out[id]) { store[id] = out[id]; fillShots(kind, id, out[id]); }
+      await idle();
     }
-    await new Promise((r) => setTimeout(r, 30));
+  } finally { shotBusy = false; }
+}
+const shotIO = new IntersectionObserver((entries) => {
+  for (const en of entries) {
+    if (!en.isIntersecting) continue;
+    shotIO.unobserve(en.target);
+    const t = shotTarget(en.target);
+    if (!t) continue;
+    if (shotStore(t.kind)[t.id]) { fillShots(t.kind, t.id, shotStore(t.kind)[t.id]); continue; }
+    const i = shotQueue.findIndex((q) => q.kind === t.kind && q.id === t.id);
+    if (i >= 0) shotQueue.splice(i, 1);
+    shotQueue.push({ ...t, box: en.target });
   }
+  pumpShots();
+}, { rootMargin: '150px' });
+function observeShots(root = document) {
+  $$('.cos-shot', root).forEach((box) => { if (!box.querySelector('img') && !box.querySelector('canvas')) shotIO.observe(box); });
+}
+let shotScan = 0;
+new MutationObserver(() => { cancelAnimationFrame(shotScan); shotScan = requestAnimationFrame(() => observeShots()); })
+  .observe(document.body, { childList: true, subtree: true });
+function makeSnapshots(force) {
+  if (force) { S.shots = {}; S.setShots = {}; S.emoteShots = {}; shotQueue.length = 0; }
+  observeShots();
 }
 
 // ---------- Emotes: Vorschau + Emote-Rad (8 Plätze, Taste B im Spiel) ----------
@@ -832,18 +882,7 @@ function renderEmotes() {
   $('btn-cos-save').disabled = true;
 }
 
-async function makeEmoteShots() {
-  if (!S.emotes || !S.emotes.length || !window.skinview3d) return;
-  const todo = S.emotes.filter((e) => !S.emoteShots[e.id]).map((e) => ({ key: e.id, ids: [], emote: e }));
-  for (let i = 0; i < todo.length; i += 6) {
-    const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, todo.slice(i, i + 6)).catch(() => ({}));
-    Object.assign(S.emoteShots, shots);
-    for (const [id, url] of Object.entries(shots)) {
-      $$(`.emote-card[data-emote="${id}"] .cos-shot, .shop-card[data-key="emote:${id}"] .cos-shot`).forEach((box) => { box.innerHTML = `<img src="${url}" alt=""><span class="play">▶</span>`; });
-    }
-    await new Promise((r) => setTimeout(r, 30));
-  }
-}
+function makeEmoteShots() { observeShots(); }
 
 
 // Vorschau eines Sets: höchstens ein Teil pro Platz (sonst überlagert sich alles)
@@ -1073,14 +1112,7 @@ function renderShopList() {
 $('shop-search').addEventListener('input', () => renderShopList());
 $('shop-sort').addEventListener('change', () => renderShopList());
 
-async function makeSetShots() {
-  if (!S.shop || !window.skinview3d) return;
-  const todo = S.shop.bundles.filter((b) => !S.setShots[b.id]).map((b) => ({ key: b.id, ids: onePerSlot(b.items.map((k) => k.split(':')[1])) }));
-  if (!todo.length) return;
-  const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, todo).catch(() => ({}));
-  Object.assign(S.setShots, shots);
-  for (const [id, url] of Object.entries(shots)) $$(`.shop-card[data-key="${id}"] .cos-shot`).forEach((b) => { b.innerHTML = `<img src="${url}" alt="">`; });
-}
+function makeSetShots() { observeShots(); }
 
 // ---------- Detail-Ansicht mit 3D und Kaufen ----------
 function openModal(html, cls = '') {

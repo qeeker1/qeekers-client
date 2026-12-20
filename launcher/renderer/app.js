@@ -846,6 +846,12 @@ async function makeEmoteShots() {
 }
 
 
+// Vorschau eines Sets: höchstens ein Teil pro Platz (sonst überlagert sich alles)
+function onePerSlot(ids) {
+  const seen = new Set();
+  return ids.filter((id) => { const sl = (defOf(id) || {}).slot; if (!sl || seen.has(sl)) return false; seen.add(sl); return true; });
+}
+
 // ---------- Shop & Q-Coins ----------
 const CAPE_CARD = { Animiert: ['#1a1405', '#ffc62e'], qeeker: ['#101012', '#ffffff'], Logo: ['#121214', '#d9d9de'], Muster: ['#0f1824', '#5cc8ff'],
   Saison: ['#0f2a3d', '#ffffff'], Farben: ['#18181b', '#c9c9d1'], Team: ['#1a0b2e', '#a05cff'] };
@@ -976,7 +982,7 @@ function renderHero(idx) {
   S.heroIdx = (idx + feats.length) % feats.length;
   const b = feats[S.heroIdx];
   const e = entryOfBundle(b);
-  const ids = b.items.map((k) => k.split(':')[1]);
+  const ids = onePerSlot(b.items.map((k) => k.split(':')[1]));
   $('shop-hero').style.setProperty('--hero-c', e.card[1]);
   const info = $('hero-info');
   info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
@@ -1069,7 +1075,7 @@ $('shop-sort').addEventListener('change', () => renderShopList());
 
 async function makeSetShots() {
   if (!S.shop || !window.skinview3d) return;
-  const todo = S.shop.bundles.filter((b) => !S.setShots[b.id]).map((b) => ({ key: b.id, ids: b.items.map((k) => k.split(':')[1]) }));
+  const todo = S.shop.bundles.filter((b) => !S.setShots[b.id]).map((b) => ({ key: b.id, ids: onePerSlot(b.items.map((k) => k.split(':')[1])) }));
   if (!todo.length) return;
   const shots = await QViewer.snapshots(S.defs, activeSkin(), S.account.slim, todo).catch(() => ({}));
   Object.assign(S.setShots, shots);
@@ -1096,7 +1102,7 @@ $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && $('
 
 function openDetail(e) {
   const isCape = e.type === 'cape';
-  const ids = e.kind === 'bundle' ? e.items.map((k) => k.split(':')[1]) : (e.type === 'cosmetic' ? [e.id] : []);
+  const ids = e.kind === 'bundle' ? onePerSlot(e.items.map((k) => k.split(':')[1])) : (e.type === 'cosmetic' ? [e.id] : []);
   const rows = e.kind === 'bundle' ? e.items.map((k) => {
     const it = itemByKey(k);
     return `<div><span>${esc(it ? it.name : k)}</span><span class="muted">${owned(k) ? '✓' : `${(it?.price || 0).toLocaleString('de-DE')}`}</span></div>`;

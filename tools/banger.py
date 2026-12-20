@@ -231,7 +231,7 @@ def add_snow(model, slot, bone, n=14, seed=3):
                                                      "phase": round(float(rng.uniform(0, 1)), 3)},
                         osc=[osc("x", 2, 0.8, k), osc("z", 25, rng.uniform(0.5, 1.2), k)], spin=float(rng.choice([-90, 90])), pulse=rng.uniform(2, 4))
         t = flake if k % 3 else dot
-        s = 0.4 if t is flake else 0.35
+        s = 0.34 if t is flake else 0.3
         for j in range(2):
             g2 = model.group((0, 0, 0), parent=g, rot=[0, 90 * j, 0])
             model.sprite(g2, t, (-t.w * s / 2, t.h * s / 2, 0), s, 0, edges=False)
@@ -244,7 +244,7 @@ def build_all(outdir):
     def emit(id_, name, slot, rarity, set_, card, model, base=None, extra=None):
         if id_ in FROST_IDS:
             bone = next((g.get("bone") for g in model.groups if "parent" not in g and g.get("bone")), None)
-            add_snow(model, slot, bone, n=18 if slot in ("wings", "effect", "overlay") else 12, seed=len(id_))
+            add_snow(model, slot, bone, n=8 if slot in ("wings", "effect", "overlay") else 5, seed=len(id_))
             for g in model.groups:
                 if "parent" not in g and not g.get("pulse"): g["pulse"] = 1.4
         img, emi = model.build()
@@ -553,16 +553,14 @@ def build_all(outdir):
     au("aura-fireflies", "Glühwürmchen", "Selten", ["#14200a", "#d8ff6a"], "cube", [[(220, 255, 110, 255)] * 7], n=12, size=0.25, spin=25, tumble=False)
     au("aura-qeeker", "qeeker Blitze", "Legendär", ["#101012", "#ffd228"], "bolt", [WR.obj_bolt((255, 210, 40, 255)), WR.obj_bolt((255, 255, 255, 255))], n=6, spin=70, sparkle=(255, 230, 120, 255), tumble=False, set_="qeeker")
 
+    # Sets: höchstens ein Teil pro Platz, damit es nicht überladen aussieht
     SETS = {
-        "qeeker": ["qeeker-crown", "qeeker-mech-wings", "qeeker-butterfly", "qeeker-katana", "qeeker-jetpack", 
-                   "qeeker-visor", "qeeker-sword", "pet-qeeker-drone", "buddy-qeeker-drone", "pet-mini-qeeker", "buddy-mini-qeeker", "qeeker-logo-float"],
-        "Himmel": ["angel-wings", "fairy-wings", "gold-halo", "royal-crown", "gold-rune-circle", "magic-wand", "gold-shades"],
-        "Inferno": ["demon-wings", "ember-dragon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "pet-mini-dragon", "buddy-mini-dragon", "blood-rune-circle",
-                    "pet-magma-slime", "buddy-magma-slime", "ember-sword-orbit"],
-        "Froststurm": ["frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "arctic-tail", "frost-dragon-tail",
-                       "frost-jetpack", "frost-sword", "pet-frost-mini-dragon", "buddy-frost-mini-dragon", "frost-rune-circle", "frost-crystals", "sword-orbit"],
-        "Void": ["fallen-wings", "crystal-wings", "void-dragon-wings", "void-crown", "void-halo", "void-horns", "void-tail", "void-sword",
-                 "pet-void-mini-dragon", "buddy-void-mini-dragon", "rune-circle", "void-crystals"],
+        "qeeker": ["qeeker-mech-wings", "qeeker-crown", "qeeker-sword", "pet-qeeker-drone", "aura-qeeker", "shoe-qeeker-sneaker"],
+        "Himmel": ["angel-wings", "gold-halo", "magic-wand", "gold-rune-circle", "aura-binary-stars"],
+        "Inferno": ["demon-wings", "devil-horns", "ember-sword", "pet-mini-dragon", "blood-rune-circle"],
+        "Froststurm": ["frost-dragon-wings", "snowstorm-halo", "frost-sword", "pet-frost-mini-dragon", "aura-first-snow", "shoe-frost-stiefel"],
+        "Void": ["void-dragon-wings", "void-crown", "void-sword", "pet-void-mini-dragon", "aura-void-pearls"],
+        "Winterzauber": ["cranberry-beanie", "cranberry-sweater", "shoe-winterstiefel", "pet-orange-cat-buddy"],
     }
     where = {i: k for k, ids in SETS.items() for i in ids}
     for d in items:

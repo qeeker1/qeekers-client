@@ -5,12 +5,15 @@
 //   KV-Namespace-Binding:  QK              (Speicher für Coins, Capes, Cosmetics)
 //   Variable:              PRESET_BASE     (z. B. https://qeekers-capes.pages.dev – dort liegen die Shop-Capes)
 //   Secret:                TEBEX_SECRET    (Webhook-Secret aus Tebex)
-//   Secret:                ADMIN_KEY       (frei gewählt, für /admin/grant)
+//   Variable (optional):   ADMIN_UUIDS     (weitere Admin-Accounts, kommagetrennt)
+//   Secret (optional):     ADMIN_KEY       (Notfall-Schlüssel für /admin/*)
 //
 // Endpunkte wie beim Node-Server: /capes, /cosmetics, /shop/*, /admin/grant, /tebex/webhook, /health
 
 const SHOP = __SHOP__;
 const TEBEX_PACKAGES = __TEBEX__;
+// Admins: diese Minecraft-Accounts dürfen Coins geben/abziehen und Items verschenken (zusätzlich Variable ADMIN_UUIDS)
+const ADMINS = __ADMINS__;
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const DAY_MS = 20 * 60 * 60 * 1000;
@@ -152,6 +155,34 @@ async function tebexCredit(env, subject, sign) {
   return done;
 }
 
+// ---------- Admin ----------
+function isAdmin(env, uuid) {
+  const extra = String(env.ADMIN_UUIDS || '').split(',').map(normUuid).filter(Boolean);
+  return ADMINS.includes(uuid) || extra.includes(uuid);
+}
+async function adminAuth(req, env) {
+  if (env.ADMIN_KEY && req.headers.get('X-Admin-Key') === env.ADMIN_KEY) return { uuid: null, name: 'Admin-Schlüssel' };
+  const user = await authenticate(req);
+  return user && isAdmin(env, user.uuid) ? user : null;
+}
+// Spieler per Name oder UUID finden (über Mojang)
+async function resolvePlayer(q) {
+  q = String(q || '').trim();
+  if (!q) return null;
+  const asUuid = normUuid(q);
+  if (asUuid) {
+    const r = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${asUuid}`);
+    const p = r.ok ? await r.json() : null;
+    return { uuid: asUuid, name: (p && p.name) || asUuid };
+  }
+  if (!/^[A-Za-z0-9_]{2,16}$/.test(q)) return null;
+  const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(q)}`);
+  if (!r.ok || r.status === 204) return null;
+  const p = await r.json();
+  const uuid = normUuid(p.id);
+  return uuid ? { uuid, name: p.name } : null;
+}
+
 // ---------- Anfragen ----------
 async function handle(req, env) {
   const url = new URL(req.url);
@@ -238,19 +269,41 @@ async function handle(req, env) {
     return send(404, 'not found');
   }
 
-  // Admin: Coins/Items gutschreiben
-  if (method === 'POST' && path === '/admin/grant') {
-    if (!env.ADMIN_KEY || req.headers.get('X-Admin-Key') !== env.ADMIN_KEY) return json(403, { error: 'Kein Zugriff' });
-    let body;
-    try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
-    const uuid = normUuid(body.uuid);
-    if (!uuid) return json(400, { error: 'UUID fehlt' });
-    const acc = await loadAccount(env, uuid);
-    acc.coins += Math.max(0, Math.floor(Number(body.coins) || 0));
-    for (const k of Array.isArray(body.items) ? body.items : []) if (itemOf(k)) acc.owned.push(k);
-    acc.owned = [...new Set(acc.owned)];
-    await saveAccount(env, uuid, acc);
-    return json(200, accountView(acc));
+  // ---------- Admin ----------
+  if (path.startsWith('/admin/')) {
+    const admin = await adminAuth(req, env);
+    if (method === 'GET' && path === '/admin/me') return json(200, { admin: !!admin });
+    if (!admin) return json(403, { error: 'Kein Admin-Zugriff' });
+
+    if (method === 'GET' && path === '/admin/player') {
+      const player = await resolvePlayer(url.searchParams.get('q'));
+      if (!player) return json(404, { error: 'Spieler nicht gefunden' });
+      return json(200, { ...player, ...accountView(await loadAccount(env, player.uuid)) });
+    }
+    if (method === 'POST' && path === '/admin/grant') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const player = await resolvePlayer(body.uuid || body.name || body.q);
+      if (!player) return json(404, { error: 'Spieler nicht gefunden' });
+      const acc = await loadAccount(env, player.uuid);
+      const delta = Math.trunc(Number(body.coins) || 0);
+      if (Math.abs(delta) > 10000000) return json(400, { error: 'Zu viele Coins auf einmal' });
+      acc.coins = Math.max(0, acc.coins + delta);
+      const add = (Array.isArray(body.items) ? body.items : []).filter((k) => itemOf(k));
+      for (const id of Array.isArray(body.bundles) ? body.bundles : []) {
+        const b = SHOP.bundles.find((x) => x.id === id);
+        if (b) add.push(...b.items);
+      }
+      const remove = Array.isArray(body.removeItems) ? body.removeItems : [];
+      acc.owned = [...new Set([...acc.owned, ...add])].filter((k) => !remove.includes(k));
+      await saveAccount(env, player.uuid, acc);
+      const log = (await env.QK.get('adminlog', 'json')) || [];
+      log.push({ t: Date.now(), by: admin.name, to: player.name, coins: delta, add, remove });
+      await env.QK.put('adminlog', JSON.stringify(log.slice(-200)));
+      return json(200, { ...player, ...accountView(acc) });
+    }
+    if (method === 'GET' && path === '/admin/log') return json(200, ((await env.QK.get('adminlog', 'json')) || []).slice(-50).reverse());
+    return send(404, 'not found');
   }
 
   // Shop-Cape anlegen (nur wenn kostenlos oder gekauft)

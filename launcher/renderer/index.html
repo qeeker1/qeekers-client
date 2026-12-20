@@ -54,6 +54,7 @@
         <button class="rail-btn" data-page="skins"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="9" rx="2"/><path d="M9.5 6.5h.01M14.5 6.5h.01M5 21.5v-5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5"/></svg><span>Skins</span></button>
         <button class="rail-btn" data-page="capes"><svg viewBox="0 0 24 24"><path d="M7 3h10l-.6 2.5L19 21l-3.5-1.6L12 21l-3.5-1.6L5 21 7.6 5.5z"/></svg><span>Capes</span></button>
         <button class="rail-btn" data-page="cosmetics"><svg viewBox="0 0 24 24"><path d="M3.5 17.5 2.8 7.5l5.2 4L12 4.5l4 7 5.2-4-.7 10z"/><path d="M4 20.5h16"/></svg><span>Cosmetics</span></button>
+        <button class="rail-btn hidden" data-page="admin" id="nav-admin"><svg viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.8v5.6c0 4.7 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5.1 7.5-9.8V5.8z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg><span>Admin</span></button>
         <button class="rail-btn" data-page="servers"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7.5 7.2h.01M7.5 16.8h.01M11 7.2h5M11 16.8h5"/></svg><span>Server</span></button>
       </nav>
       <button class="rail-btn rail-settings" data-page="settings" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.3"/></svg></button>
@@ -233,6 +234,16 @@
           <input id="srv-address" placeholder="Adresse (z. B. thundersmp.net)" maxlength="120" required>
           <button type="submit" class="btn primary">Hinzufügen</button>
         </form>
+      </section>
+
+      <!-- ADMIN -->
+      <section class="page" id="page-admin" data-title="Admin">
+        <form class="glass admin-search" id="admin-search">
+          <input id="admin-q" placeholder="Minecraft-Name des Spielers (z. B. PurpleBlud)" maxlength="36" autocomplete="off" required>
+          <button type="submit" class="btn primary">Suchen</button>
+        </form>
+        <div id="admin-player" class="admin-player"><div class="empty">Such einen Spieler, um ihm Coins zu geben oder etwas zu schenken.</div></div>
+        <div class="glass admin-log"><h3>Letzte Aktionen</h3><div id="admin-log" class="muted">–</div></div>
       </section>
 
       <!-- EINSTELLUNGEN -->

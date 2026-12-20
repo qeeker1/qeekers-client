@@ -5,12 +5,15 @@
 //   KV-Namespace-Binding:  QK              (Speicher für Coins, Capes, Cosmetics)
 //   Variable:              PRESET_BASE     (z. B. https://qeekers-capes.pages.dev – dort liegen die Shop-Capes)
 //   Secret:                TEBEX_SECRET    (Webhook-Secret aus Tebex)
-//   Secret:                ADMIN_KEY       (frei gewählt, für /admin/grant)
+//   Variable (optional):   ADMIN_UUIDS     (weitere Admin-Accounts, kommagetrennt)
+//   Secret (optional):     ADMIN_KEY       (Notfall-Schlüssel für /admin/*)
 //
 // Endpunkte wie beim Node-Server: /capes, /cosmetics, /shop/*, /admin/grant, /tebex/webhook, /health
 
 const SHOP = {"currency":{"name":"Q-Coins","daily":50,"start":200},"daily":{"count":6,"discounted":2,"discount":0.3},"items":[{"key":"cape:qeeker-white","price":300,"exclusive":false},{"key":"cape:qeeker","price":300,"exclusive":false},{"key":"cape:qeeker-thunder","price":300,"exclusive":false},{"key":"cape:qeeker-galaxy","price":300,"exclusive":false},{"key":"cape:qeeker-gold","price":300,"exclusive":false},{"key":"cape:logo-black","price":0,"exclusive":false},{"key":"cape:logo-white","price":0,"exclusive":false},{"key":"cape:logo-gold","price":0,"exclusive":false},{"key":"cape:logo-yellow","price":0,"exclusive":false},{"key":"cape:logo-purple","price":0,"exclusive":false},{"key":"cape:logo-ice","price":0,"exclusive":false},{"key":"cape:logo-red","price":0,"exclusive":false},{"key":"cape:purpleblud","price":null,"exclusive":true},{"key":"cape:thundersmp","price":null,"exclusive":true},{"key":"cape:team-staff","price":null,"exclusive":true},{"key":"cape:winter","price":300,"exclusive":false},{"key":"cape:xmas","price":300,"exclusive":false},{"key":"cape:sakura","price":300,"exclusive":false},{"key":"cape:aurora","price":300,"exclusive":false},{"key":"cape:lava","price":300,"exclusive":false},{"key":"cape:marble","price":300,"exclusive":false},{"key":"cape:carbon","price":300,"exclusive":false},{"key":"cape:neon","price":300,"exclusive":false},{"key":"cape:sunset","price":300,"exclusive":false},{"key":"cape:thunder","price":0,"exclusive":false},{"key":"cape:ember","price":0,"exclusive":false},{"key":"cape:ocean","price":0,"exclusive":false},{"key":"cape:mint","price":0,"exclusive":false},{"key":"cape:anim-qeeker","price":600,"exclusive":false},{"key":"cape:anim-storm","price":600,"exclusive":false},{"key":"cape:anim-galaxy","price":600,"exclusive":false},{"key":"cape:anim-snow","price":600,"exclusive":false},{"key":"cape:anim-rainbow","price":600,"exclusive":false},{"key":"cape:anim-neon","price":600,"exclusive":false},{"key":"cape:anim-lava","price":600,"exclusive":false},{"key":"cape:anim-aurora","price":600,"exclusive":false},{"key":"cosmetic:qeeker-logo","price":800,"exclusive":false},{"key":"cosmetic:qeeker-halo","price":450,"exclusive":false},{"key":"cosmetic:qeeker-crown","price":450,"exclusive":false},{"key":"cosmetic:qeeker-cap","price":250,"exclusive":false},{"key":"cosmetic:qeeker-wings","price":800,"exclusive":false},{"key":"cosmetic:qeeker-banner","price":450,"exclusive":false},{"key":"cosmetic:qeeker-backpack","price":250,"exclusive":false},{"key":"cosmetic:qeeker-orb","price":450,"exclusive":false},{"key":"cosmetic:aura-sparkle","price":250,"exclusive":false},{"key":"cosmetic:beanie","price":250,"exclusive":false},{"key":"cosmetic:santa","price":250,"exclusive":false},{"key":"cosmetic:antlers","price":450,"exclusive":false},{"key":"cosmetic:earmuffs","price":0,"exclusive":false},{"key":"cosmetic:scarf","price":0,"exclusive":false},{"key":"cosmetic:gift","price":250,"exclusive":false},{"key":"cosmetic:snowman","price":800,"exclusive":false},{"key":"cosmetic:aura-snow","price":450,"exclusive":false},{"key":"cosmetic:frost-crown","price":800,"exclusive":false},{"key":"cosmetic:frost-wings","price":800,"exclusive":false},{"key":"cosmetic:frost-shield","price":450,"exclusive":false},{"key":"cosmetic:phoenix-wings","price":800,"exclusive":false},{"key":"cosmetic:phoenix-crown","price":450,"exclusive":false},{"key":"cosmetic:aura-flame","price":450,"exclusive":false},{"key":"cosmetic:thunder-wings","price":800,"exclusive":false},{"key":"cosmetic:storm-cloud","price":450,"exclusive":false},{"key":"cosmetic:aura-spark","price":250,"exclusive":false},{"key":"cosmetic:void-wings","price":800,"exclusive":false},{"key":"cosmetic:void-halo","price":450,"exclusive":false},{"key":"cosmetic:ghost","price":450,"exclusive":false},{"key":"cosmetic:aura-portal","price":250,"exclusive":false},{"key":"cosmetic:angel-wings","price":250,"exclusive":false},{"key":"cosmetic:crown","price":250,"exclusive":false},{"key":"cosmetic:halo","price":0,"exclusive":false},{"key":"cosmetic:tophat","price":0,"exclusive":false},{"key":"cosmetic:headphones","price":0,"exclusive":false},{"key":"cosmetic:horns","price":0,"exclusive":false},{"key":"cosmetic:bunny","price":0,"exclusive":false},{"key":"cosmetic:cat-ears","price":0,"exclusive":false},{"key":"cosmetic:fox-tail","price":250,"exclusive":false},{"key":"cosmetic:aura-cherry","price":250,"exclusive":false}],"bundles":[{"id":"set-qeeker","items":["cosmetic:qeeker-logo","cosmetic:qeeker-halo","cosmetic:qeeker-crown","cosmetic:qeeker-cap","cosmetic:qeeker-wings","cosmetic:qeeker-banner","cosmetic:qeeker-backpack","cosmetic:qeeker-orb","cosmetic:aura-sparkle"],"price":3100,"fullPrice":4150},{"id":"set-winterzauber","items":["cosmetic:beanie","cosmetic:santa","cosmetic:antlers","cosmetic:gift","cosmetic:snowman","cosmetic:aura-snow"],"price":1850,"fullPrice":2450},{"id":"set-froststurm","items":["cosmetic:frost-crown","cosmetic:frost-wings","cosmetic:frost-shield"],"price":1550,"fullPrice":2050},{"id":"set-phoenix","items":["cosmetic:phoenix-wings","cosmetic:phoenix-crown","cosmetic:aura-flame"],"price":1300,"fullPrice":1700},{"id":"set-donner","items":["cosmetic:thunder-wings","cosmetic:storm-cloud","cosmetic:aura-spark"],"price":1100,"fullPrice":1500},{"id":"set-void","items":["cosmetic:void-wings","cosmetic:void-halo","cosmetic:ghost","cosmetic:aura-portal"],"price":1450,"fullPrice":1950}]};
 const TEBEX_PACKAGES = {"7893120":{"coins":500},"7893122":{"coins":1100},"7893124":{"coins":2400},"7893126":{"coins":5000},"7893128":{"coins":11000},"7893129":{"coins":1000,"items":["cape:qeeker"]}};
+// Admins: diese Minecraft-Accounts dürfen Coins geben/abziehen und Items verschenken (zusätzlich Variable ADMIN_UUIDS)
+const ADMINS = ["6ff570e199e24eeeb81776ea711420b0"];
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const DAY_MS = 20 * 60 * 60 * 1000;
@@ -152,6 +155,34 @@ async function tebexCredit(env, subject, sign) {
   return done;
 }
 
+// ---------- Admin ----------
+function isAdmin(env, uuid) {
+  const extra = String(env.ADMIN_UUIDS || '').split(',').map(normUuid).filter(Boolean);
+  return ADMINS.includes(uuid) || extra.includes(uuid);
+}
+async function adminAuth(req, env) {
+  if (env.ADMIN_KEY && req.headers.get('X-Admin-Key') === env.ADMIN_KEY) return { uuid: null, name: 'Admin-Schlüssel' };
+  const user = await authenticate(req);
+  return user && isAdmin(env, user.uuid) ? user : null;
+}
+// Spieler per Name oder UUID finden (über Mojang)
+async function resolvePlayer(q) {
+  q = String(q || '').trim();
+  if (!q) return null;
+  const asUuid = normUuid(q);
+  if (asUuid) {
+    const r = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${asUuid}`);
+    const p = r.ok ? await r.json() : null;
+    return { uuid: asUuid, name: (p && p.name) || asUuid };
+  }
+  if (!/^[A-Za-z0-9_]{2,16}$/.test(q)) return null;
+  const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(q)}`);
+  if (!r.ok || r.status === 204) return null;
+  const p = await r.json();
+  const uuid = normUuid(p.id);
+  return uuid ? { uuid, name: p.name } : null;
+}
+
 // ---------- Anfragen ----------
 async function handle(req, env) {
   const url = new URL(req.url);
@@ -238,19 +269,41 @@ async function handle(req, env) {
     return send(404, 'not found');
   }
 
-  // Admin: Coins/Items gutschreiben
-  if (method === 'POST' && path === '/admin/grant') {
-    if (!env.ADMIN_KEY || req.headers.get('X-Admin-Key') !== env.ADMIN_KEY) return json(403, { error: 'Kein Zugriff' });
-    let body;
-    try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
-    const uuid = normUuid(body.uuid);
-    if (!uuid) return json(400, { error: 'UUID fehlt' });
-    const acc = await loadAccount(env, uuid);
-    acc.coins += Math.max(0, Math.floor(Number(body.coins) || 0));
-    for (const k of Array.isArray(body.items) ? body.items : []) if (itemOf(k)) acc.owned.push(k);
-    acc.owned = [...new Set(acc.owned)];
-    await saveAccount(env, uuid, acc);
-    return json(200, accountView(acc));
+  // ---------- Admin ----------
+  if (path.startsWith('/admin/')) {
+    const admin = await adminAuth(req, env);
+    if (method === 'GET' && path === '/admin/me') return json(200, { admin: !!admin });
+    if (!admin) return json(403, { error: 'Kein Admin-Zugriff' });
+
+    if (method === 'GET' && path === '/admin/player') {
+      const player = await resolvePlayer(url.searchParams.get('q'));
+      if (!player) return json(404, { error: 'Spieler nicht gefunden' });
+      return json(200, { ...player, ...accountView(await loadAccount(env, player.uuid)) });
+    }
+    if (method === 'POST' && path === '/admin/grant') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const player = await resolvePlayer(body.uuid || body.name || body.q);
+      if (!player) return json(404, { error: 'Spieler nicht gefunden' });
+      const acc = await loadAccount(env, player.uuid);
+      const delta = Math.trunc(Number(body.coins) || 0);
+      if (Math.abs(delta) > 10000000) return json(400, { error: 'Zu viele Coins auf einmal' });
+      acc.coins = Math.max(0, acc.coins + delta);
+      const add = (Array.isArray(body.items) ? body.items : []).filter((k) => itemOf(k));
+      for (const id of Array.isArray(body.bundles) ? body.bundles : []) {
+        const b = SHOP.bundles.find((x) => x.id === id);
+        if (b) add.push(...b.items);
+      }
+      const remove = Array.isArray(body.removeItems) ? body.removeItems : [];
+      acc.owned = [...new Set([...acc.owned, ...add])].filter((k) => !remove.includes(k));
+      await saveAccount(env, player.uuid, acc);
+      const log = (await env.QK.get('adminlog', 'json')) || [];
+      log.push({ t: Date.now(), by: admin.name, to: player.name, coins: delta, add, remove });
+      await env.QK.put('adminlog', JSON.stringify(log.slice(-200)));
+      return json(200, { ...player, ...accountView(acc) });
+    }
+    if (method === 'GET' && path === '/admin/log') return json(200, ((await env.QK.get('adminlog', 'json')) || []).slice(-50).reverse());
+    return send(404, 'not found');
   }
 
   // Shop-Cape anlegen (nur wenn kostenlos oder gekauft)

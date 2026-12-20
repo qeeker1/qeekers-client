@@ -8,6 +8,7 @@ const INVOKE = [
   'capes:presets', 'capes:mine', 'capes:pick', 'capes:removeMine', 'cape:current', 'cape:apply', 'cape:remove', 'cape:mojang',
   'cosmetics:defs', 'cosmetics:get', 'cosmetics:set',
   'shop:catalog', 'shop:me', 'shop:daily', 'shop:buy',
+  'admin:me', 'admin:player', 'admin:grant', 'admin:log',
   'versions:list', 'mods:list', 'mods:toggle', 'mods:remove', 'mods:add', 'mods:search', 'mods:install',
   'server:ping', 'game:launch',
 ];

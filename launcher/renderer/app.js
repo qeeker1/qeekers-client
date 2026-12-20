@@ -145,7 +145,7 @@ function movePill() {
 }
 addEventListener('resize', movePill);
 
-const PAGE_ORDER = ['play', 'shop', 'profiles', 'mods', 'skins', 'capes', 'cosmetics', 'servers', 'settings'];
+const PAGE_ORDER = ['play', 'shop', 'profiles', 'mods', 'skins', 'capes', 'cosmetics', 'admin', 'servers', 'settings'];
 function showPage(name) {
   const back = PAGE_ORDER.indexOf(name) < PAGE_ORDER.indexOf(S.page);
   if (name !== 'shop') stopShopTimers();
@@ -157,7 +157,7 @@ function showPage(name) {
   movePill();
   const handlers = {
     shop: openShop, profiles: renderProfiles, mods: openMods, skins: openSkins, capes: openCapes,
-    cosmetics: openCosmetics, servers: renderServers, settings: renderSettings,
+    cosmetics: openCosmetics, admin: openAdmin, servers: renderServers, settings: renderSettings,
   };
   if (handlers[name]) handlers[name]();
 }
@@ -224,6 +224,9 @@ async function afterLogin() {
   if (news) drawCape($('news-cape'), news.image);
   S.shop = await call('shop:catalog').catch(() => null);
   await refreshMe();
+  S.admin = await call('admin:me').catch(() => false);
+  $('nav-admin').classList.toggle('hidden', !S.admin);
+  movePill();
   makeSnapshots();
   if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) showPage(S.page);
 }
@@ -1167,3 +1170,106 @@ $('btn-save-settings').addEventListener('click', async () => {
   $('splash').classList.add('leaving');
   setTimeout(() => $('splash').remove(), 600);
 })();
+
+
+// ---------- Admin: Coins geben/abziehen, Items verschenken ----------
+function openAdmin() {
+  if (!S.admin) { showPage('play'); return; }
+  renderAdminPlayer();
+  loadAdminLog();
+}
+async function loadAdminLog() {
+  try {
+    const log = await call('admin:log');
+    const name = (k) => (itemByKey(k) || {}).name || k;
+    $('admin-log').innerHTML = log.length ? log.slice(0, 12).map((e) => {
+      const parts = [];
+      if (e.coins) parts.push(`${e.coins > 0 ? '+' : ''}${e.coins.toLocaleString('de-DE')} Coins`);
+      if (e.add && e.add.length) parts.push(`geschenkt: ${e.add.map(name).slice(0, 4).join(', ')}${e.add.length > 4 ? ' …' : ''}`);
+      if (e.remove && e.remove.length) parts.push(`entfernt: ${e.remove.map(name).join(', ')}`);
+      return `<div class="log-row"><b>${esc(e.to)}</b> <span>${esc(parts.join(' · ') || '–')}</span><time>${new Date(e.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time></div>`;
+    }).join('') : 'Noch keine Aktionen.';
+  } catch { $('admin-log').textContent = '–'; }
+}
+function renderAdminPlayer() {
+  const p = S.adminPlayer;
+  const box = $('admin-player');
+  if (!p) { box.innerHTML = '<div class="empty">Such einen Spieler, um ihm Coins zu geben oder etwas zu schenken.</div>'; return; }
+  const items = S.shop ? S.shop.items : [];
+  const group = (type) => items.filter((i) => i.type === type)
+    .map((i) => `<option value="${esc(i.key)}" ${p.owned.includes(i.key) ? 'disabled' : ''}>${esc(i.name)}${i.exclusive ? ' (exklusiv)' : ''}${p.owned.includes(i.key) ? ' ✓' : ''}</option>`).join('');
+  const bundles = S.shop ? S.shop.bundles.map((b) => `<option value="bundle:${esc(b.id)}">${esc(b.name)} (ganzes Set)</option>`).join('') : '';
+  const owned = p.owned.map((k) => `<span class="chip owned-chip">${esc((itemByKey(k) || {}).name || k)}<button type="button" data-remove="${esc(k)}" title="Wegnehmen">×</button></span>`).join('');
+  box.innerHTML = `
+    <div class="glass admin-card pop-in">
+      <div class="admin-head">
+        <canvas class="admin-avatar" width="48" height="48" id="admin-avatar"></canvas>
+        <div><h2>${esc(p.name)}</h2><p class="muted">${esc(p.uuid)}</p></div>
+        <div class="admin-coins">${coinHtml}<b>${p.coins.toLocaleString('de-DE')}</b><span>Q-Coins</span></div>
+      </div>
+      <h3>Coins</h3>
+      <div class="admin-row">
+        ${[100, 500, 1000, 5000].map((n) => `<button class="btn" data-coins="${n}">+${n.toLocaleString('de-DE')}</button>`).join('')}
+        <input type="number" id="admin-amount" placeholder="Eigene Menge" step="1">
+        <button class="btn primary" data-coins="custom">Geben</button>
+        <button class="btn danger" data-coins="-custom">Abziehen</button>
+      </div>
+      <h3>Verschenken</h3>
+      <div class="admin-row">
+        <select class="field" id="admin-item"><option value="">Cape, Cosmetic oder Set wählen …</option>
+          <optgroup label="Sets">${bundles}</optgroup><optgroup label="Capes">${group('cape')}</optgroup><optgroup label="Cosmetics">${group('cosmetic')}</optgroup></select>
+        <button class="btn primary" id="admin-gift">Schenken</button>
+      </div>
+      <h3>Besitzt <span class="muted">(${p.owned.length})</span></h3>
+      <div class="admin-owned">${owned || '<span class="muted">Noch nichts gekauft – kostenlose Capes hat jeder.</span>'}</div>
+    </div>`;
+  $$('[data-coins]', box).forEach((b) => b.addEventListener('click', () => {
+    let n = b.dataset.coins;
+    if (n.endsWith('custom')) {
+      const v = Math.trunc(Number($('admin-amount').value) || 0);
+      if (!v) { toast('Gib eine Menge ein.', 'error'); return; }
+      n = n.startsWith('-') ? -Math.abs(v) : Math.abs(v);
+    }
+    adminGrant({ coins: Number(n) }, `${Number(n) > 0 ? '+' : ''}${Number(n).toLocaleString('de-DE')} Coins für ${p.name}`);
+  }));
+  $('admin-gift').addEventListener('click', () => {
+    const v = $('admin-item').value;
+    if (!v) { toast('Wähl erst etwas aus.', 'error'); return; }
+    if (v.startsWith('bundle:')) adminGrant({ bundles: [v.slice(7)] }, `Set an ${p.name} verschenkt`);
+    else adminGrant({ items: [v] }, `${(itemByKey(v) || {}).name || v} an ${p.name} verschenkt`);
+  });
+  $$('[data-remove]', box).forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.remove;
+    adminGrant({ removeItems: [k] }, `${(itemByKey(k) || {}).name || k} bei ${p.name} entfernt`);
+  }));
+  drawAdminHead(p.uuid);
+}
+function drawAdminHead(uuid) {
+  const c = $('admin-avatar');
+  if (!c) return;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, 48, 48);
+  g.font = '700 22px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.fillText((S.adminPlayer.name || '?')[0].toUpperCase(), 24, 25);
+}
+async function adminGrant(change, okMsg) {
+  try {
+    S.adminPlayer = await call('admin:grant', { name: S.adminPlayer.uuid, ...change });
+    toast(okMsg, 'ok');
+    renderAdminPlayer();
+    loadAdminLog();
+    if (S.user && S.adminPlayer.uuid === String(S.user.uuid || '').replace(/-/g, '')) refreshMe();
+  } catch (err) { toast(errMsg(err), 'error'); }
+}
+$('admin-search').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('admin-q').value.trim();
+  if (!q) return;
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  try {
+    S.adminPlayer = await call('admin:player', { q });
+    renderAdminPlayer();
+  } catch (err) { toast(errMsg(err), 'error'); }
+  btn.disabled = false;
+});

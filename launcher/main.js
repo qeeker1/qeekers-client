@@ -466,6 +466,21 @@ handle('shop:me', () => capeServer('GET', '/shop/me'));
 handle('shop:daily', () => capeServer('POST', '/shop/daily'));
 handle('shop:buy', ({ key, bundle }) => capeServer('POST', '/shop/buy', JSON.stringify(bundle ? { bundle } : { key }), 'application/json'));
 
+// ---------- IPC: Admin (nur für Admin-Accounts, prüft der Cape-Server) ----------
+handle('admin:me', () => capeServer('GET', '/admin/me').then((r) => !!r.admin).catch(() => false));
+handle('admin:player', ({ q }) => capeServer('GET', `/admin/player?q=${encodeURIComponent(String(q || '').trim())}`));
+handle('admin:grant', (payload) => {
+  const body = {
+    name: String(payload.name || ''),
+    coins: Math.trunc(Number(payload.coins) || 0),
+    items: Array.isArray(payload.items) ? payload.items.map(String) : [],
+    bundles: Array.isArray(payload.bundles) ? payload.bundles.map(String) : [],
+    removeItems: Array.isArray(payload.removeItems) ? payload.removeItems.map(String) : [],
+  };
+  return capeServer('POST', '/admin/grant', JSON.stringify(body), 'application/json');
+});
+handle('admin:log', () => capeServer('GET', '/admin/log'));
+
 // ---------- IPC: Profile & Versionen ----------
 handle('versions:list', async () => {
   try { return await versionList(); } catch { throw new Error('Versionsliste konnte nicht geladen werden. Bist du online?'); }

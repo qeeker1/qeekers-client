@@ -15,9 +15,13 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (u, o) => {
   if (String(u).includes('minecraftservices')) {
     const t = o.headers.Authorization;
-    if (t === 'Bearer good') return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'qeeker' }), { status: 200 });
+    if (t === 'Bearer good') return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'tester' }), { status: 200 });
+    if (t === 'Bearer admin') return new Response(JSON.stringify({ id: '6ff570e199e24eeeb81776ea711420b0', name: 'qeeker' }), { status: 200 });
     return new Response('no', { status: 401 });
   }
+  if (String(u).includes('api.mojang.com/users/profiles/minecraft/tester')) return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'tester' }), { status: 200 });
+  if (String(u).includes('api.mojang.com/users/profiles/minecraft/')) return new Response(null, { status: 404 });
+  if (String(u).includes('sessionserver.mojang.com')) return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'tester' }), { status: 200 });
   return realFetch(u, o);
 };
 const call = async (method, path, { body, headers = {} } = {}) => {
@@ -38,6 +42,17 @@ r = await call('GET', '/capes/0123456789abcdef0123456789abcdef.png'); ok(r.s ===
 r = await call('POST', '/shop/buy', { headers: { ...A, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'cosmetic:beanie' }) }); ok(r.s === 200 || r.s === 402, 'buy beanie: ' + r.s + ' ' + JSON.stringify(r.b).slice(0, 80));
 r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 402, 'locked cosmetic rejected');
 r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'bad' }, body: '{}' }); ok(r.s === 403, 'admin bad key');
+r = await call('GET', '/admin/me', { headers: A }); ok(r.b.admin === false, 'normal player is not admin');
+r = await call('POST', '/admin/grant', { headers: A, body: JSON.stringify({ name: 'tester', coins: 999 }) }); ok(r.s === 403, 'normal player cannot grant');
+const AD = { Authorization: 'Bearer admin' };
+r = await call('GET', '/admin/me', { headers: AD }); ok(r.b.admin === true, 'qeeker is admin');
+r = await call('GET', '/admin/player?q=tester', { headers: AD }); ok(r.s === 200 && r.b.uuid === '0123456789abcdef0123456789abcdef', 'admin finds player by name: ' + r.b.name + ' ' + r.b.coins);
+r = await call('GET', '/admin/player?q=niemand123', { headers: AD }); ok(r.s === 404, 'unknown player 404');
+r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', coins: 100, items: ['cape:purpleblud'] }) }); ok(r.s === 200 && r.b.owned.includes('cape:purpleblud'), 'admin gifts exclusive cape + 100 coins: ' + r.b.coins);
+r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', coins: -50, removeItems: ['cape:purpleblud'] }) }); ok(r.s === 200 && !r.b.owned.includes('cape:purpleblud'), 'admin removes item + takes 50: ' + r.b.coins);
+r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', coins: -100000 }) }); ok(r.b.coins === 0, 'coins never below 0');
+r = await call('POST', '/admin/grant', { headers: AD, body: JSON.stringify({ name: 'tester', bundles: ['set-void'] }) }); ok(r.b.owned.some((k) => k.includes('void')), 'admin gifts a whole set');
+r = await call('GET', '/admin/log', { headers: AD }); ok(Array.isArray(r.b) && r.b.length === 4 && r.b[0].by === 'qeeker', 'admin log written: ' + r.b.length);
 r = await call('POST', '/admin/grant', { headers: { 'X-Admin-Key': 'adm' }, body: JSON.stringify({ uuid: '0123456789abcdef0123456789abcdef', coins: 5000 }) }); ok(r.s === 200, 'admin grant: ' + r.b.coins);
 r = await call('POST', '/shop/buy', { headers: A, body: JSON.stringify({ bundle: 'set-phoenix' }) }); ok(r.s === 200, 'bundle phoenix: ' + JSON.stringify(r.b).slice(0, 100));
 r = await call('PUT', '/cosmetics', { headers: A, body: JSON.stringify({ equipped: ['phoenix-wings'] }) }); ok(r.s === 200, 'equip owned cosmetic');

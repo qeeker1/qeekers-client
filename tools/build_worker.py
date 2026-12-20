@@ -15,5 +15,7 @@ packages = json.load(open(tebex_file))["packages"]
 src = open(os.path.join(W, "worker.template.js")).read()
 src = src.replace("__SHOP__", json.dumps(shop, separators=(",", ":"), ensure_ascii=False))
 src = src.replace("__TEBEX__", json.dumps(packages, separators=(",", ":")))
+ADMINS = ["6ff570e199e24eeeb81776ea711420b0"]  # qeeker
+src = src.replace("__ADMINS__", json.dumps(ADMINS))
 open(os.path.join(W, "worker.js"), "w").write(src)
 print("worker.js:", len(src), "Bytes")

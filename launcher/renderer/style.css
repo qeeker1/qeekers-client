@@ -464,3 +464,36 @@ select.field option { background: #1c1c20; }
 .login-screen.leaving { animation: leave .45s var(--ease) forwards; pointer-events: none; }
 body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Admin ---------- */
+.admin-search { display: flex; gap: 10px; padding: 12px; margin-bottom: 16px; }
+.admin-search input { flex: 1; }
+.admin-card { padding: 20px 22px; }
+.admin-card h3 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.admin-head { display: flex; align-items: center; gap: 14px; }
+.admin-head h2 { margin: 0; font-size: 22px; }
+.admin-head p { margin: 2px 0 0; font-size: 12px; }
+.admin-avatar { width: 48px; height: 48px; border-radius: 12px; }
+.admin-coins { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 14px; background: rgba(255,210,40,.1); border: 1px solid rgba(255,210,40,.25); }
+.admin-coins b { font-size: 22px; }
+.admin-coins span { color: var(--muted); font-size: 12px; }
+.admin-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-row input { width: 140px; }
+.admin-row select { flex: 1; min-width: 240px; }
+.admin-owned { display: flex; flex-wrap: wrap; gap: 6px; }
+.owned-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--border); font-size: 12.5px; }
+.owned-chip button { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; line-height: 1; }
+.owned-chip button:hover { background: rgba(217,58,58,.45); }
+.admin-log { margin-top: 16px; padding: 16px 20px; }
+.admin-log h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.log-row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.log-row:first-child { border-top: 0; }
+.log-row span { color: var(--muted); flex: 1; }
+.log-row time { color: var(--muted); font-size: 11.5px; }
+.pop-in { animation: popIn .35s cubic-bezier(.2,.9,.3,1.2) backwards; }
+@keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+/* Mit Admin-Button kompaktere Leiste, damit alles auf kleine Fenster passt */
+#nav:has(#nav-admin:not(.hidden)) { gap: 2px; }
+#nav:has(#nav-admin:not(.hidden)) .rail-btn { height: 54px; gap: 3px; font-size: 11.5px; }
+#nav:has(#nav-admin:not(.hidden)) .rail-btn svg { width: 23px; height: 23px; }
+#nav:has(#nav-admin:not(.hidden)) .rail-pill, #nav:has(#nav-admin:not(.hidden)) #rail-pill { height: 54px; }

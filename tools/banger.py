@@ -199,11 +199,54 @@ def crown(model, gold, gemc, gem2, glow_gems=True, h=5.0, r=4.45, n=4):
 # =====================================================================
 # Katalog
 # =====================================================================
+
+FROST_IDS = {"frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "arctic-tail", "frost-dragon-tail",
+             "frost-jetpack", "frost-sword", "pet-frost-mini-dragon", "buddy-frost-mini-dragon", "frost-rune-circle", "frost-crystals",
+             "sword-orbit", "snowstorm-halo", "freezing-overlay", "fjord-beanie", "fjord-earflap", "fjord-sweater", "shoe-frost-stiefel",
+             "shield-frostschild", "arctic-fox-buddy"}
+# Bereich (x0, x1, y0, y1, z0, z1) im Knochen-Raum, in dem Schnee rieselt
+SNOW_BOX = {
+    "wings": (-18, 18, -12, 12, -10, -3), "hat": (-7, 7, 6, 15, -7, 7), "back": (-5, 5, -22, -8, -16, -3),
+    "hand": (-3, 3, -18, -6, -2, 12), "pet": (3, 10, 0, 8, -4, 4), "buddy": (6, 17, -24, -10, -19, -7),
+    "effect": (-12, 12, -24, 2, -12, 12), "overlay": (-6, 6, -24, 10, -5, 5), "suit": (-6, 6, -14, 2, -4, 4),
+    "shoes": (-4, 4, -13, -6, -4, 5), "shield": (2, 6, -14, 0, -6, 6),
+}
+
+
+def add_snow(model, slot, bone, n=14, seed=3):
+    """Rieselnde Schneeflocken + Glitzer (Animation 'fall')."""
+    import numpy as _np
+    box = SNOW_BOX.get(slot)
+    if not box: return
+    x0, x1, y0, y1, z0, z1 = box
+    rng = _np.random.RandomState(seed)
+    flake = Tex(5, 5)
+    for x, y in [(2, 0), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (2, 4)]:
+        flake.c[y, x] = (235, 250, 255, 255); flake.e[y, x] = True
+    flake.c[2, 2] = (255, 255, 255, 255)
+    dot = Tex(2, 2); dot.c[:] = (190, 240, 255, 255); dot.e[:] = True
+    for k in range(n):
+        x, z = rng.uniform(x0, x1), rng.uniform(z0, z1)
+        g = model.group((x, y1, z), bone=bone, fall={"dist": round(float(y1 - y0), 2), "speed": round(float(rng.uniform(1.6, 3.2)), 2),
+                                                     "phase": round(float(rng.uniform(0, 1)), 3)},
+                        osc=[osc("x", 2, 0.8, k), osc("z", 25, rng.uniform(0.5, 1.2), k)], spin=float(rng.choice([-90, 90])), pulse=rng.uniform(2, 4))
+        t = flake if k % 3 else dot
+        s = 0.4 if t is flake else 0.35
+        for j in range(2):
+            g2 = model.group((0, 0, 0), parent=g, rot=[0, 90 * j, 0])
+            model.sprite(g2, t, (-t.w * s / 2, t.h * s / 2, 0), s, 0, edges=False)
+
+
 def build_all(outdir):
     os.makedirs(outdir, exist_ok=True)
     items = []
 
     def emit(id_, name, slot, rarity, set_, card, model, base=None, extra=None):
+        if id_ in FROST_IDS:
+            bone = next((g.get("bone") for g in model.groups if "parent" not in g and g.get("bone")), None)
+            add_snow(model, slot, bone, n=18 if slot in ("wings", "effect", "overlay") else 12, seed=len(id_))
+            for g in model.groups:
+                if "parent" not in g and not g.get("pulse"): g["pulse"] = 1.4
         img, emi = model.build()
         has = save_tex(img, emi, os.path.join(outdir, id_))
         d = {"id": id_, "name": name, "slot": slot, "rarity": rarity, "set": set_, "card": card,

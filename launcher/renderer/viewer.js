@@ -212,7 +212,8 @@ window.QViewer = (function () {
       if (spec.spin) rot[1] += t * spec.spin;
       node.rotation.set(rot[0] * DEG, rot[1] * DEG, rot[2] * DEG);
       if (spec.scale) node.scale.setScalar(spec.scale);
-      node.position.y = base + (spec.bob ? Math.sin(t * spec.bob.speed * 2) * spec.bob.amp : 0);
+      node.position.y = base + (spec.bob ? Math.sin(t * spec.bob.speed * 2) * spec.bob.amp : 0)
+        - (spec.fall ? ((t * spec.fall.speed + spec.fall.phase * spec.fall.dist) % spec.fall.dist) : 0);
       if (spec.pulse) {
         const k = 0.55 + 0.45 * Math.sin(t * spec.pulse * 2);
         g.glows.forEach((mt, i) => { mt.emissiveIntensity = g.glowBase[i] * k; });

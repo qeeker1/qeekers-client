@@ -156,13 +156,25 @@ function showPage(name) {
   $('main').classList.toggle('subpage', name !== 'play');
   movePill();
   const handlers = {
-    shop: openShop, profiles: renderProfiles, mods: openMods, skins: openSkins, capes: openCapes,
+    play: openPlay, shop: openShop, profiles: renderProfiles, mods: openMods, skins: openSkins, capes: openCapes,
     cosmetics: openCosmetics, admin: openAdmin, servers: renderServers, settings: renderSettings,
   };
   if (handlers[name]) handlers[name]();
 }
 $$('.rail-btn').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
 $$('[data-send]').forEach((b) => b.addEventListener('click', () => api.send(b.dataset.send)));
+
+// ---------- Startseite: eigener Skin in 3D ----------
+function openPlay() {
+  if (!S.user || !window.skinview3d) return;
+  mountViewer('play');
+  viewerFor('play');
+  QViewer.setAnimation('idle');
+  QViewer.setAutoRotate(true);
+  QViewer.setZoom(0.78);
+  QViewer.turn(-0.4);
+  const n = $('hero-name'); if (n) n.textContent = S.user.name;
+}
 
 // ---------- 3D-Vorschau ----------
 function mountViewer(page) {
@@ -230,7 +242,7 @@ async function afterLogin() {
   movePill();
   makeSnapshots();
   makeEmoteShots();
-  if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) showPage(S.page);
+  if (['play', 'skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) showPage(S.page);
 }
 
 async function login() {
@@ -1060,7 +1072,7 @@ function closeModal() {
   $('modal').classList.add('hidden');
   $('modal').classList.remove('open');
   $('modal-card').className = 'modal-card glass';
-  if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) { mountViewer(S.page); S.page === 'shop' ? renderHero(S.heroIdx) : viewerFor(S.page); }
+  if (S.page === 'play') openPlay(); else if (['skins', 'capes', 'cosmetics', 'shop'].includes(S.page)) { mountViewer(S.page); S.page === 'shop' ? renderHero(S.heroIdx) : viewerFor(S.page); }
 }
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && $('modal').classList.contains('open')) closeModal(); });
 

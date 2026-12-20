@@ -28,7 +28,7 @@ public final class CosmeticDefs {
     /** bone: head | body | armL | armR | legL | legR (null = nach Slot) */
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
                         List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone,
-                        List<Part> parts, List<Cube> cubes, float scale) {}
+                        List<Part> parts, List<Cube> cubes, float scale, float fallDist, float fallSpeed, float fallPhase) {}
 
     /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). */
     public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive) {}
@@ -108,6 +108,8 @@ public final class CosmeticDefs {
         int parent = g.has("parent") ? g.get("parent").getAsInt() : -1;
         String bone = g.has("bone") ? g.get("bone").getAsString() : null;
         float scale = g.has("scale") ? g.get("scale").getAsFloat() : 1f;
-        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts, cubes, scale);
+        float fd = 0, fs = 0, fp = 0;
+        if (g.has("fall")) { JsonObject f = g.getAsJsonObject("fall"); fd = f.get("dist").getAsFloat(); fs = f.get("speed").getAsFloat(); fp = f.get("phase").getAsFloat(); }
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts, cubes, scale, fd, fs, fp);
     }
 }

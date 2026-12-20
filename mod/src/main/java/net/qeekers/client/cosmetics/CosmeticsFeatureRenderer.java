@@ -121,6 +121,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         CosmeticDefs.Group g = groups.get(index);
         if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
         float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
+        if (g.fallDist() > 0) bob -= (float) ((t * g.fallSpeed() + g.fallPhase() * g.fallDist()) % g.fallDist());
         matrices.translate(g.px(), g.py() + bob, g.pz());
         float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
         for (CosmeticDefs.Osc o : g.osc()) rot[o.axis()] += (float) Math.sin(t * o.speed() * 2 + o.phase()) * o.amp();

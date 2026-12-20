@@ -571,3 +571,14 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .wheel-slot.empty span { font-size: 22px; background: none; color: rgba(255, 255, 255, .35); margin-bottom: 22px; }
 .wheel-slot:hover { transform: translate(-50%, -50%) scale(1.06); border-color: rgba(255, 255, 255, .35); }
 .wheel-slot.sel { border-color: var(--accent, #fff); box-shadow: 0 0 0 3px rgba(255, 255, 255, .18), 0 0 24px rgba(255, 255, 255, .25); }
+
+/* ---------- Startseite: Skin in 3D ---------- */
+.hero { position: relative; }
+.hero-skin { position: relative; width: 230px; height: 300px; margin: -44px 0 -60px 30px; }
+.hero-skin .viewer-slot { position: absolute; inset: 0; }
+.hero-skin .viewer-slot canvas { width: 100% !important; height: 100% !important; }
+.hero-glow { position: absolute; left: 50%; bottom: 70px; width: 150px; height: 26px; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .18), transparent); filter: blur(2px); }
+.hero-name { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); white-space: nowrap; }
+.hero-name:empty { display: none; }

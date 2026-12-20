@@ -352,13 +352,26 @@ def box6(front, other, top=None, bottom=None):
     return {"f": front, "b": other, "l": other, "r": other, "t": top or other, "d": bottom or other}
 
 
-def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5):
+PLACE = "pet"   # "pet" = sitzt auf der Schulter, "buddy" = läuft hinter dir her, "float" = schwebt
+
+
+def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5, ground=3.6, flying=False):
+    if PLACE == "pet":
+        s = 0.72
+        y = 0.2 + ground * s if not flying else 3.2
+        return m.group((6.0, y, -0.4), rot=[0, -10, 0], scale=s, bob={"amp": 0.25 if not flying else 0.7, "speed": 1.2},
+                       osc=[osc("y", 10, 0.5), osc("z", 2, 0.8)])
+    if PLACE == "buddy":
+        s = 1.35
+        y = -24 + ground * s if not flying else -12.0
+        return m.group((11.0, y, -13.0), rot=[0, 8, 0], scale=s, bob={"amp": 0.7 if not flying else bob, "speed": 3.2 if not flying else speed},
+                       osc=[osc("z", 5, 1.6), osc("x", 4, 3.2)])
     return m.group(BUDDY, rot=[0, -22, 0], scale=scale, bob={"amp": bob, "speed": speed},
                    osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
 
 
 def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
-    root = buddy_root(m, 1.4, 1.1)
+    root = buddy_root(m, 1.4, 1.1, flying=True)
     m.cube(root, (-1.8, -2.4, -3.2), (3.6, 3.4, 4.2), box6(furry(body), furry(body), bottom=flat(belly)))
     m.cube(root, (-1.3, -2.45, -1.6), (2.6, 2.6, 2.6), {"f": flat(belly), "b": None, "l": None, "r": None, "t": None, "d": None})
     head = m.group((0, 0.6, 0.6), parent=root, osc=[osc("x", 6, 1.1, 1.0)])
@@ -391,7 +404,7 @@ def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
 
 
 def ghost(m, body, cheek, op=220):
-    root = buddy_root(m, 1.6, 0.9)
+    root = buddy_root(m, 1.6, 0.9, flying=True)
     def front(pw, ph, s):
         t = eyes_face(body, blush=cheek, eye_y=0.3, gap=0.2, eh=4, mouth=(40, 30, 50, 255))(pw, ph, s)
         yy, xx = np.mgrid[0:ph, 0:pw]
@@ -412,7 +425,7 @@ def ghost(m, body, cheek, op=220):
 
 
 def bee(m):
-    root = buddy_root(m, 1.0, 1.6, osc_z=8)
+    root = buddy_root(m, 1.0, 1.6, osc_z=8, flying=True)
     Y, B = shades("#ffc21a", light=0.5), shades("#2a2420")
     def stripes(pw, ph, s):
         t = Tex(pw, ph); t.bevel(solid(t), Y, outline=False, noise=0.08, grad=1, rim=False, inner_shadow=False)
@@ -438,7 +451,7 @@ def bee(m):
 
 
 def slime(m, inner, outer):
-    root = buddy_root(m, 1.8, 1.4, osc_z=3)
+    root = buddy_root(m, 1.8, 1.4, osc_z=3, ground=3.6)
     m.cube(root, (-1.8, -2.6, -1.8), (3.6, 3.6, 3.6), box6(eyes_face(inner, eye=(16, 40, 16, 255), eye_y=0.2, gap=0.24, ew=2, eh=2, mouth=(16, 40, 16, 255), blush=None), flat(inner)))
     def gel(pw, ph, s):
         t = flat(outer, noise=0.04)(pw, ph, s)
@@ -450,7 +463,7 @@ def slime(m, inner, outer):
 
 
 def axolotl(m, body, gill):
-    root = buddy_root(m, 1.1, 1.0)
+    root = buddy_root(m, 1.1, 1.0, ground=2.4)
     m.cube(root, (-1.8, -1.6, -3.6), (3.6, 2.6, 5.0), box6(flat(body), flat(body), bottom=flat(lighten(body, 0.2))))
     m.cube(root, (-2.6, -1.8, 1.2), (5.2, 3.6, 3.6), box6(eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.3, ew=2, eh=2, mouth=shades("#c2407a")[2]), flat(body)))
     for sx in (1, -1):
@@ -505,7 +518,7 @@ def cat(m, fur, light, eye=(110, 220, 90, 255)):
 
 
 def drone(m, body, light, rotor):
-    root = buddy_root(m, 1.0, 1.2, osc_z=4)
+    root = buddy_root(m, 1.0, 1.2, osc_z=4, flying=True)
     def face(pw, ph, s):
         t = Tex(pw, ph); t.bevel(solid(t), body, outline=True)
         ring = t.ellipse(pw / 2, ph / 2, pw * 0.32, ph * 0.32)
@@ -525,7 +538,7 @@ def drone(m, body, light, rotor):
 
 def mini_qeeker(m, skin_c=None):
     """Kleiner Würfel-qeeker: weißer Kopf mit Smiley (wie sein Skin)."""
-    root = buddy_root(m, 1.2, 1.0)
+    root = buddy_root(m, 1.2, 1.0, ground=3.5)
     Wt = shades("#f4f4f8", light=0.5)
     def face(pw, ph, s):
         t = Tex(pw, ph); t.bevel(solid(t), Wt, outline=False, noise=0.05)

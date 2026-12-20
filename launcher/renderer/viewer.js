@@ -179,7 +179,7 @@ window.QViewer = (function () {
     for (const id of ids) {
       const def = defs.find((d) => d.id === id);
       if (!def) continue;
-      if (def.slot === 'aura') { auras.push(def.particle); continue; }
+      if (def.particle) { auras.push(def.particle); continue; }
       const nodes = [];
       for (const g of def.groups || []) {
         const node = new C.Mesh(); // leerer Knoten als Drehpunkt
@@ -517,12 +517,13 @@ window.QViewer = (function () {
       const onlyHead = slots.every((sl) => HEAD_SLOTS.includes(sl) || sl === 'aura') && !slots.every((sl) => sl === 'aura');
       let view = { rot: -0.55, y: -3, zoom: 0.74, x: 0 };
       if (onlyHead) view = { rot: -0.55, y: -9, zoom: 1.0, x: 0 };
-      if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -3, zoom: 0.72, x: 0 };
+      if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -1, zoom: 0.6, x: 0 };
+      if (has('pet') && slots.length === 1) view = { rot: -0.75, y: -7, zoom: 0.95, x: 0 };
       if (has('wings', 'back')) view = { rot: Math.PI * 0.86, y: -4, zoom: 0.6, x: 0 };
       if (has('shield')) view = { rot: -1.15, y: 0, zoom: 0.9, x: 0 };
       if (has('hand') && slots.length === 1) view = { rot: 1.05, y: 0, zoom: 0.85, x: 0 };
       if (has('shoes') && slots.length === 1) view = { rot: -0.5, y: 9, zoom: 1.25, x: 0 };
-      if (has('buddy') && slots.length === 1) view = { rot: -0.3, y: 2, zoom: 0.78, x: -9 };
+      if (has('buddy') && slots.length === 1) view = { rot: -1.05, y: 4, zoom: 0.56, x: 0 };
       v.playerObject.rotation.y = entry.rot ?? view.rot;
       v.playerObject.position.y = entry.y ?? view.y;
       v.playerObject.position.x = entry.x ?? view.x;

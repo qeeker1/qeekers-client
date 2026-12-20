@@ -34,7 +34,7 @@ for e in emotes:
 
 # Sets als Bundles: alle kostenpflichtigen Teile eines Sets (inkl. Varianten) mit 25 % Rabatt
 bundles = []
-for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void"]:
+for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void", "Winterzauber"]:
     keys = [i["key"] for i in items if i["type"] == "cosmetic" and i["category"] == set_name and i["price"]]
     full = sum(i["price"] for i in items if i["key"] in keys)
     bundles.append({"id": f"set-{set_name.lower().replace('ö', 'oe')}", "name": f"{set_name} Set", "set": set_name,
@@ -43,7 +43,7 @@ for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void"]:
 shop = {
     "currency": {"name": "Q-Coins", "daily": 50, "start": 200},
     "daily": {"count": 6, "discounted": 2, "discount": 0.3},  # Tages-Shop: 6 Items, 2 davon 30 % günstiger
-    "featured": ["set-qeeker", "set-inferno", "set-froststurm", "set-himmel", "set-void"],
+    "featured": ["set-qeeker", "set-inferno", "set-froststurm", "set-winterzauber", "set-himmel", "set-void"],
     "items": items,
     "bundles": bundles,
 }

@@ -16,11 +16,11 @@ def main():
     tex = os.path.join(RES, "cosmetics", "tex")
     shutil.rmtree(tex, ignore_errors=True)
     items = banger.build_all(tex)
-    auras = json.load(open(os.path.join(HERE, "auras.json")))
+    auras = []   # alte Partikel-Auren ersetzt durch Modell-Auren in banger.py
     allc = items + auras
     ids = [c["id"] for c in allc]
     assert len(ids) == len(set(ids)), "doppelte IDs"
-    slots = ["hat", "face", "wings", "back", "hand", "buddy", "effect", "aura"]
+    slots = ["hat", "bandana", "face", "wings", "back", "shield", "hand", "suit", "overlay", "shoes", "pet", "buddy", "effect", "aura"]
     out = os.path.join(RES, "cosmetics.json")
     json.dump({"_info": "Erzeugt von tools/make_cosmetics.py", "slots": slots, "cosmetics": allc}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
     n = sum(len(g.get("cubes", [])) for c in allc for g in c.get("groups", []))

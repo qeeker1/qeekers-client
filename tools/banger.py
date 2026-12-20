@@ -9,8 +9,8 @@ import numpy as np
 from wingart2 import angel2, demon2, butterfly2
 from wingart import angel as angel_art, demon as demon_art, split as wsplit, butterfly as bfly_art, mech_blade, crystal_shard, fairy as fairy_art
 import hats, items as IT
-import dragonwing
-from qtex import Tex, Model, shades, rgb, mix, nb, erode, dilate, dist_inside, face_flat, save_tex, R3
+import dragonwing, wear as WR
+from qtex import Tex, Model, shades, rgb, hexc, mix, nb, erode, dilate, dist_inside, face_flat, save_tex, R3
 
 
 def osc(axis, amp, speed, phase=0):
@@ -321,10 +321,6 @@ def build_all(outdir):
     hat("diamond-crown", "Diamantkrone", "Legendär", ["#06243d", "#9ef0ff"], hats.royal_crown, S("#d8dde8", light=0.6), S("#5cf0ff"), S("#ffffff"), base="royal-crown")
     hat("void-crown", "Void-Krone", "Legendär", ["#0d0418", "#a05cff"], hats.royal_crown, S("#2a2236"), S("#c77dff"), S("#ff5fd2"), base="royal-crown")
     hat("qeeker-crown", "qeeker Krone", "Legendär", ["#101012", "#ffd228"], hats.royal_crown, S("#f4f4f8", light=0.6), S("#ffd228"), S("#18181b"), base="royal-crown", set_="qeeker")
-    hat("witch-hat", "Hexenhut", "Episch", ["#140a20", "#a05cff"], hats.witch_hat, S("#2a1a3e"), S("#7b2fe0"), S("#ffd228"))
-    hat("frost-witch-hat", "Frosthexe", "Episch", ["#06243d", "#5cc8ff"], hats.witch_hat, S("#1d3f73"), S("#bfeaff"), S("#e8fbff"), base="witch-hat")
-    hat("top-hat", "Zylinder", "Selten", ["#18181b", "#e8283c"], hats.top_hat, S("#232329"), S("#c81e3a"))
-    hat("qeeker-top-hat", "qeeker Zylinder", "Episch", ["#101012", "#ffd228"], hats.top_hat, S("#18181d"), S("#ffd228"), S("#ffd228"), base="top-hat")
     hat("cat-ears", "Katzenohren", "Selten", ["#2a1a22", "#ffb3c8"], hats.ears, S("#2a2a30"), S("#ff9ec0"))
     hat("white-cat-ears", "Weiße Katzenohren", "Selten", ["#2a2a33", "#ffffff"], hats.ears, S("#f0f0f5", light=0.5), S("#ffb3c8"), base="cat-ears")
     hat("fox-ears", "Fuchsohren", "Episch", ["#2a1206", "#ff8a3d"], hats.ears, S("#e8742a"), S("#fff1e6"), S("#2a1a14"), fox=True, base="cat-ears")
@@ -332,12 +328,8 @@ def build_all(outdir):
     hat("gold-halo", "Heiligenschein", "Episch", ["#2a2410", "#ffe27a"], hats.halo, S("#ffd228", light=0.7))
     hat("void-halo", "Void-Heiligenschein", "Episch", ["#0d0418", "#a05cff"], hats.halo, S("#b06cff", light=0.6), base="gold-halo")
     hat("frost-halo", "Frost-Heiligenschein", "Episch", ["#06243d", "#5cc8ff"], hats.halo, S("#7fdcff", light=0.7), base="gold-halo")
-    hat("viking-helmet", "Wikingerhelm", "Legendär", ["#1d1d22", "#c9c9d1"], hats.viking, S("#8e939e", light=0.5), S("#f0e6cf"), S("#d9a441"))
-    hat("santa-hat", "Weihnachtsmütze", "Selten", ["#3a0a0e", "#ff4a5c"], hats.santa, S("#d8283a"), S("#f6f6f8", light=0.6), set_="Winterzauber")
     hat("devil-horns", "Teufelshörner", "Episch", ["#2a0508", "#e0304a"], hats.horns, S("#b0182e"), S("#ff5a2a"))
     hat("void-horns", "Void-Hörner", "Episch", ["#0d0418", "#a05cff"], hats.horns, S("#2a1a3e"), S("#c77dff"), base="devil-horns")
-    hat("neon-headphones", "Neon-Kopfhörer", "Episch", ["#14141a", "#5cf0ff"], hats.headphones, S("#22232a"), S("#16161a"), S("#5cf0ff"))
-    hat("qeeker-headphones", "qeeker Kopfhörer", "Episch", ["#101012", "#ffd228"], hats.headphones, S("#f0f0f4", light=0.5), S("#16161a"), S("#ffd228"), base="neon-headphones")
 
     # ---- Rücken ----
     def mk(id_, name, slot, rar, card, fn, *args, base=None, set_=None, **kw):
@@ -353,7 +345,6 @@ def build_all(outdir):
     mk("jetpack", "Jetpack", "back", "Legendär", ["#14141a", "#ff8a1c"], IT.jetpack, S("#9aa0ab", light=0.5), S("#e8283c"), ((255, 250, 220, 255), (255, 190, 40, 255), (255, 90, 20, 255)))
     mk("frost-jetpack", "Frost-Jetpack", "back", "Legendär", ["#06243d", "#5cc8ff"], IT.jetpack, S("#e8f2fb", light=0.5), S("#2a74cc"), ((255, 255, 255, 255), (150, 230, 255, 255), (60, 140, 255, 255)), base="jetpack")
     mk("qeeker-jetpack", "qeeker Jetpack", "back", "Legendär", ["#101012", "#ffd228"], IT.jetpack, S("#26262c"), S("#ffd228"), ((255, 255, 255, 255), (255, 230, 120, 255), (255, 200, 40, 255)), base="jetpack", set_="qeeker")
-    mk("qeeker-backpack", "qeeker Rucksack", "back", "Episch", ["#101012", "#ffffff"], IT.backpack, S("#1c1c22"), S("#ffd228"), set_="qeeker")
 
     # ---- Gesicht ----
     mk("pixel-shades", "Deal-With-It-Brille", "face", "Episch", ["#18181b", "#ffffff"], IT.shades_face, (16, 16, 18, 255), (16, 16, 18, 255))
@@ -374,24 +365,30 @@ def build_all(outdir):
     mk("lollipop", "Riesenlolli", "hand", "Selten", ["#3a0f24", "#ff4f86"], IT.held, IT.lollipop_tex(S("#ff4f86"), S("#ffffff", light=0.3)), tilt=30)
     mk("thunder-hammer", "Donnerhammer", "hand", "Legendär", ["#14151c", "#ffd228"], IT.held, IT.hammer_tex(S("#9aa0ab", light=0.5), S("#5a3a22"), (255, 210, 40, 255)), tilt=40)
 
-    # ---- Begleiter ----
-    mk("mini-dragon", "Mini-Drache", "buddy", "Legendär", ["#2a0508", "#e0304a"], IT.mini_dragon, S("#c8283a"), S("#ffc76b"), S("#8a1424"), S("#4a1018"))
-    mk("frost-mini-dragon", "Mini-Frostdrache", "buddy", "Legendär", ["#06243d", "#5cc8ff"], IT.mini_dragon, S("#4aa8ff"), S("#e8fbff", light=0.5), S("#2a64b0"), S("#1d3f73"), eye=(190, 250, 255, 255), base="mini-dragon")
-    mk("void-mini-dragon", "Mini-Void-Drache", "buddy", "Legendär", ["#0d0418", "#a05cff"], IT.mini_dragon, S("#4a1c8a"), S("#c77dff"), S("#2c0f52"), S("#14081f"), eye=(255, 95, 210, 255), base="mini-dragon")
-    mk("ghost", "Geistchen", "buddy", "Episch", ["#1a1a22", "#f0f0ff"], IT.ghost, S("#f4f6ff", light=0.5), (255, 160, 190, 255))
-    mk("pink-ghost", "Rosa Geistchen", "buddy", "Episch", ["#3a0f24", "#ffb3d1"], IT.ghost, S("#ffc6dc", light=0.5), (255, 110, 150, 255), base="ghost")
-    mk("bee", "Biene", "buddy", "Episch", ["#2a2206", "#ffc21a"], IT.bee)
-    mk("slime", "Schleimi", "buddy", "Selten", ["#0a2a10", "#7ee05a"], IT.slime, S("#4cc23a"), S("#8af06a"))
-    mk("magma-slime", "Magma-Schleimi", "buddy", "Episch", ["#2a0705", "#ff6a1a"], IT.slime, S("#c8381a"), S("#ff8a3d"), base="slime")
-    mk("qeeker-drone", "qeeker Drohne", "buddy", "Legendär", ["#101012", "#ffd228"], IT.drone, S("#26262c"), S("#ffd228"), S("#9aa0ab"), set_="qeeker")
-    mk("cyber-drone", "Cyber-Drohne", "buddy", "Legendär", ["#06243d", "#5cf0ff"], IT.drone, S("#e8ecf4", light=0.5), S("#2ef2ff"), S("#3a3d46"), base="qeeker-drone")
-    mk("fox-buddy", "Mini-Fuchs", "buddy", "Episch", ["#2a1206", "#ff8a3d"], IT.fox, S("#e8742a"), S("#fff4ea", light=0.5), S("#2a1a14"))
-    mk("arctic-fox-buddy", "Mini-Polarfuchs", "buddy", "Episch", ["#06243d", "#bfeaff"], IT.fox, S("#eef4fa", light=0.5), S("#ffffff", light=0.3), S("#5a6a80"), base="fox-buddy")
-    mk("cat-buddy", "Katze", "buddy", "Selten", ["#1e1e24", "#9ae06a"], IT.cat, S("#2a2a32"), S("#e8e8ee", light=0.5))
-    mk("orange-cat-buddy", "Orange Katze", "buddy", "Selten", ["#2a1206", "#ffb36b"], IT.cat, S("#f08a3a"), S("#fff1e0", light=0.5), eye=(90, 170, 255, 255), base="cat-buddy")
-    mk("axolotl", "Axolotl", "buddy", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
-    mk("blue-axolotl", "Blauer Axolotl", "buddy", "Legendär", ["#06243d", "#7fb0ff"], IT.axolotl, S("#7f9cff"), S("#3a4fd0"), base="axolotl")
-    mk("mini-qeeker", "Mini-qeeker", "buddy", "Legendär", ["#101012", "#ffffff"], IT.mini_qeeker, set_="qeeker")
+    # ---- Pets (Schulter) und Buddys (laufen hinterher) ----
+    def creature(id_, name, rar, card, fn, *args, base=None, set_=None, **kw):
+        for place, slot, pre, label in (("pet", "pet", "pet-", ""), ("buddy", "buddy", "buddy-", " (Buddy)")):
+            IT.PLACE = place
+            m = Model(density=2); fn(m, *args, **kw)
+            emit(pre + id_, name + label, slot, rar, set_, card, m, base=(pre + base) if base else None)
+
+    creature("mini-dragon", "Mini-Drache", "Legendär", ["#2a0508", "#e0304a"], IT.mini_dragon, S("#c8283a"), S("#ffc76b"), S("#8a1424"), S("#4a1018"))
+    creature("frost-mini-dragon", "Mini-Frostdrache", "Legendär", ["#06243d", "#5cc8ff"], IT.mini_dragon, S("#4aa8ff"), S("#e8fbff", light=0.5), S("#2a64b0"), S("#1d3f73"), eye=(190, 250, 255, 255), base="mini-dragon")
+    creature("void-mini-dragon", "Mini-Void-Drache", "Legendär", ["#0d0418", "#a05cff"], IT.mini_dragon, S("#4a1c8a"), S("#c77dff"), S("#2c0f52"), S("#14081f"), eye=(255, 95, 210, 255), base="mini-dragon")
+    creature("ghost", "Geistchen", "Episch", ["#1a1a22", "#f0f0ff"], IT.ghost, S("#f4f6ff", light=0.5), (255, 160, 190, 255))
+    creature("pink-ghost", "Rosa Geistchen", "Episch", ["#3a0f24", "#ffb3d1"], IT.ghost, S("#ffc6dc", light=0.5), (255, 110, 150, 255), base="ghost")
+    creature("bee", "Biene", "Episch", ["#2a2206", "#ffc21a"], IT.bee)
+    creature("slime", "Schleimi", "Selten", ["#0a2a10", "#7ee05a"], IT.slime, S("#4cc23a"), S("#8af06a"))
+    creature("magma-slime", "Magma-Schleimi", "Episch", ["#2a0705", "#ff6a1a"], IT.slime, S("#c8381a"), S("#ff8a3d"), base="slime")
+    creature("qeeker-drone", "qeeker Drohne", "Legendär", ["#101012", "#ffd228"], IT.drone, S("#26262c"), S("#ffd228"), S("#9aa0ab"), set_="qeeker")
+    creature("cyber-drone", "Cyber-Drohne", "Legendär", ["#06243d", "#5cf0ff"], IT.drone, S("#e8ecf4", light=0.5), S("#2ef2ff"), S("#3a3d46"), base="qeeker-drone")
+    creature("fox-buddy", "Mini-Fuchs", "Episch", ["#2a1206", "#ff8a3d"], IT.fox, S("#e8742a"), S("#fff4ea", light=0.5), S("#2a1a14"))
+    creature("arctic-fox-buddy", "Mini-Polarfuchs", "Episch", ["#06243d", "#bfeaff"], IT.fox, S("#eef4fa", light=0.5), S("#ffffff", light=0.3), S("#5a6a80"), base="fox-buddy")
+    creature("cat-buddy", "Katze", "Selten", ["#1e1e24", "#9ae06a"], IT.cat, S("#2a2a32"), S("#e8e8ee", light=0.5))
+    creature("orange-cat-buddy", "Orange Katze", "Selten", ["#2a1206", "#ffb36b"], IT.cat, S("#f08a3a"), S("#fff1e0", light=0.5), eye=(90, 170, 255, 255), base="cat-buddy")
+    creature("axolotl", "Axolotl", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
+    creature("blue-axolotl", "Blauer Axolotl", "Legendär", ["#06243d", "#7fb0ff"], IT.axolotl, S("#7f9cff"), S("#3a4fd0"), base="axolotl")
+    creature("mini-qeeker", "Mini-qeeker", "Legendär", ["#101012", "#ffffff"], IT.mini_qeeker, set_="qeeker")
 
     # ---- Effekte ----
     mk("rune-circle", "Runenkreis", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.rune_circle, (180, 110, 255, 255), (255, 140, 230, 255))
@@ -404,16 +401,125 @@ def build_all(outdir):
     mk("sword-orbit", "Schwerterkreis", "effect", "Legendär", ["#06243d", "#9fe2ff"], IT.orbit_swords, IT.sword_tex(S("#9fe2ff", light=0.6), S("#ffffff"), S("#2a74cc"), S("#1d2a44"), S("#bfeaff"), glow=True))
     mk("ember-sword-orbit", "Glut-Schwerterkreis", "effect", "Legendär", ["#2a0705", "#ff6a1a"], IT.orbit_swords, IT.sword_tex(S("#ff7a2a", light=0.6), S("#ffe27a"), S("#2a1208"), S("#3a1a10"), S("#ffb02e"), glow=True), base="sword-orbit")
     mk("qeeker-logo-float", "Schwebendes qeeker-Logo", "effect", "Legendär", ["#101012", "#ffd228"], IT.floating_logo, set_="qeeker")
+
+    # ---- Coole Hüte ----
+    KN = {
+        "cabin": (S("#d8c8b0"), [(1, 3, S("#a8283a"), None, None), (5, 5, S("#d8c8b0"), WR.MOTIF_DIAMOND, (60, 70, 90, 255))], S("#efe6d6", light=0.5)),
+        "cranberry": (S("#c8283a"), [(1, 3, S("#f4f4f8", light=0.5), None, None), (5, 5, S("#2a4a9c"), WR.MOTIF_CHECK, (255, 255, 255, 255))], S("#f4f4f8", light=0.5)),
+        "evergreen": (S("#4a7a3a"), [(1, 3, S("#efe6d6", light=0.5), None, None), (5, 5, S("#efe6d6", light=0.5), WR.MOTIF_TREE, (170, 30, 40, 255))], S("#efe6d6", light=0.5)),
+        "fjord": (S("#f0f0f4", light=0.5), [(1, 3, S("#24407c"), None, None), (5, 5, S("#24407c"), WR.MOTIF_FLAKE, (255, 255, 255, 255))], S("#24407c")),
+        "qeeker": (S("#1c1c22"), [(1, 3, S("#ffd228"), None, None), (5, 5, S("#1c1c22"), WR.MOTIF_DIAMOND, (255, 210, 40, 255))], S("#ffd228")),
+    }
+    names = {"cabin": "Hütten", "cranberry": "Preiselbeer", "evergreen": "Tannen", "fjord": "Fjord", "qeeker": "qeeker"}
+    for k, (base_, bands, pom) in KN.items():
+        card = [hexc(base_[1]), hexc(bands[0][2][4])]
+        m = Model(density=2); WR.beanie(m, base_, bands, pom)
+        emit(f"{k}-beanie", f"{names[k]}-Mütze", "hat", "Episch", "qeeker" if k == "qeeker" else "Winterzauber", card, m, base=None if k == "cabin" else "cabin-beanie")
+        m = Model(density=2); WR.beanie(m, base_, bands, pom, flaps=True)
+        emit(f"{k}-earflap", f"{names[k]}-Ohrenmütze", "hat", "Episch", "qeeker" if k == "qeeker" else "Winterzauber", card, m, base=None if k == "cabin" else "cabin-earflap")
+    for k, (n, col, card) in enumerate([("Malachit", "#2ad06b", ["#062a17", "#3ad06b"]), ("Rhodonit", "#ff4f9a", ["#3a0f24", "#ff6fb0"]),
+                                         ("Tansanit", "#8a7bff", ["#140a3d", "#9a8bff"]), ("Saphir", "#2a8bff", ["#06243d", "#46a4ff"])]):
+        m = Model(density=2); WR.crystal_horns(m, S(col, light=0.65))
+        emit(f"{n.lower()}-horns", f"{n}-Hörner", "hat", "Legendär", None, card, m, base=None if k == 0 else "malachit-horns")
+    m = Model(density=2); WR.snow_halo(m, S("#5cc8ff", light=0.7))
+    emit("snowstorm-halo", "Schneesturm-Halo", "hat", "Legendär", "Froststurm", ["#06243d", "#5cc8ff"], m)
+
+    # ---- Bandanas ----
+    for k, (n, col, dot, card) in enumerate([("Rot", "#c8283a", (255, 255, 255, 255), ["#3a0a0e", "#ff4a5c"]), ("Blau", "#2a4a9c", (255, 255, 255, 255), ["#0a1a3d", "#4a7aff"]),
+                                              ("Schwarz", "#1c1c22", (255, 255, 255, 255), ["#101012", "#c9c9d1"]), ("Grün", "#3a8a3a", (255, 240, 120, 255), ["#062a17", "#3ad06b"]),
+                                              ("qeeker", "#ffd228", (24, 24, 28, 255), ["#101012", "#ffd228"]), ("Lila", "#7b2fe0", (255, 200, 255, 255), ["#140a20", "#a05cff"])]):
+        m = Model(density=2); WR.bandana(m, S(col), dot)
+        emit(f"bandana-{n.lower()}", f"Bandana {n}", "bandana", "Selten", "qeeker" if n == "qeeker" else None, card, m, base=None if k == 0 else "bandana-rot")
+        m = Model(density=2); WR.bandana(m, S(col), dot, neck=True)
+        emit(f"neck-bandana-{n.lower()}", f"Halstuch {n}", "bandana", "Selten", "qeeker" if n == "qeeker" else None, card, m, base=None if k == 0 else "neck-bandana-rot")
+
+    # ---- Schuhe ----
+    SH = [("sneaker", "Sneaker", "#f4f4f8", "#2a2a30", "#e8283c", (40, 40, 48, 255), ["#18181b", "#e8283c"]),
+          ("sneaker", "Sneaker Blau", "#f4f4f8", "#2a2a30", "#2a74ff", (40, 40, 48, 255), ["#0a1a3d", "#46a4ff"]),
+          ("sneaker", "qeeker Sneaker", "#1c1c22", "#f4f4f8", "#ffd228", (255, 210, 40, 255), ["#101012", "#ffd228"]),
+          ("sneaker", "Neon Sneaker", "#22232a", "#2ef2ff", "#ff4fd8", (46, 242, 255, 255), ["#06243d", "#2ef2ff"]),
+          ("boot", "Winterstiefel", "#7a4a26", "#2a1a10", "#c81e3a", None, ["#2a1206", "#d9a441"]),
+          ("boot", "Frost-Stiefel", "#d8eaf8", "#2a3a50", "#5cc8ff", None, ["#06243d", "#5cc8ff"]),
+          ("boot", "Kampfstiefel", "#2a2c26", "#121210", "#6a7a3a", None, ["#14151c", "#8a9a5a"])]
+    for k, (style, n, up, sole, acc, lace, card) in enumerate(SH):
+        m = Model(density=2)
+        WR.shoes(m, S(up, light=0.5), S(sole), S(acc), lace=lace, style=style, fur=S("#f6f6f8", light=0.5) if style == "boot" and k != 6 else None)
+        id_ = "shoe-" + n.lower().replace(" ", "-").replace("ü", "ue")
+        emit(id_, n, "shoes", "Selten" if k < 4 else "Episch", "qeeker" if "qeeker" in n else None, card, m,
+             base=None if k in (0, 4) else ("shoe-sneaker" if style == "sneaker" else "shoe-winterstiefel"))
+
+    # ---- Anzüge ----
+    for k, (n, (base_, bands, cuff)) in enumerate(KN.items()):
+        m = Model(density=2)
+        sb = [(2, 3, bands[0][2], None, None), (7, 6, bands[1][2], bands[1][3], bands[1][4]), (15, 3, bands[0][2], None, None)]
+        WR.sweater(m, base_, sb, bands[0][2])
+        emit(f"{n}-sweater", f"{names[n]}-Pullover", "suit", "Episch", "qeeker" if n == "qeeker" else "Winterzauber", [hexc(base_[1]), hexc(bands[0][2][4])], m,
+             base=None if k == 0 else "cabin-sweater")
+    for k, (n, col, card) in enumerate([("Cyan", "#2ef2ff", ["#06243d", "#2ef2ff"]), ("Pink", "#ff4fd8", ["#3a0f24", "#ff6fd8"]),
+                                         ("Gold", "#ffd228", ["#2a1d05", "#ffd228"]), ("Rot", "#ff3a4a", ["#2a0508", "#ff3a4a"])]):
+        m = Model(density=2); WR.neon_suit(m, S("#16161c"), S(col, light=0.6))
+        emit(f"neon-suit-{n.lower()}", f"Neon-Anzug {n}", "suit", "Episch", None, card, m, base=None if k == 0 else "neon-suit-cyan")
+
+    # ---- Schilde ----
+    for k, (n, face_, rim_, emb, ec, glow, card) in enumerate([
+            ("Ritterschild", "#2a4a9c", "#d9a441", "cross", None, False, ["#0a1a3d", "#d9a441"]),
+            ("Kreuzritter", "#f0f0f4", "#9aa0ab", "cross", (200, 30, 50, 255), False, ["#18181b", "#e8283c"]),
+            ("Donnerschild", "#22242c", "#ffd228", "bolt", (255, 210, 40, 255), True, ["#14151c", "#ffd228"]),
+            ("Frostschild", "#1f5aa8", "#e8f6ff", "flake", (190, 245, 255, 255), True, ["#06243d", "#5cc8ff"]),
+            ("Glutschild", "#3a0f08", "#d9a441", "flame", (255, 130, 40, 255), True, ["#2a0705", "#ff6a1a"]),
+            ("qeeker Schild", "#1c1c22", "#ffd228", "half", (255, 210, 40, 255), False, ["#101012", "#ffd228"])]):
+        m = Model(density=2); WR.shield(m, WR.shield_tex(S(face_), S(rim_, light=0.5), emb, ec, glow))
+        emit("shield-" + n.lower().replace(" ", "-"), n, "shield", "Episch" if k < 2 else "Legendär", "qeeker" if "qeeker" in n else None, card, m,
+             base=None if k == 0 else "shield-ritterschild")
+
+    # ---- Overlays ----
+    for k, (n, col, card) in enumerate([("Kleeblatt", "#3ad06b", ["#062a17", "#3ad06b"]), ("Kornblume", "#4a7aff", ["#0a1a3d", "#4a7aff"]),
+                                         ("Ringelblume", "#ffb02e", ["#2a1a05", "#ffb02e"]), ("Rose", "#ff4f86", ["#3a0f24", "#ff6fa0"]),
+                                         ("Void", "#a05cff", ["#0d0418", "#a05cff"]), ("Gold", "#ffd228", ["#2a1d05", "#ffd228"])]):
+        m = Model(density=2); WR.glint(m, WR.C(col))
+        emit(f"glint-{n.lower()}", f"{n}-Glanz", "overlay", "Legendär", None, card, m, base=None if k == 0 else "glint-kleeblatt")
+    m = Model(density=2); WR.frost_overlay(m, WR.C("#8fd6ff"))
+    emit("freezing-overlay", "Frost-Overlay", "overlay", "Legendär", "Froststurm", ["#06243d", "#bfeaff"], m)
+    m = Model(density=2); WR.frost_overlay(m, WR.C("#ff9ec8"))
+    emit("blossom-overlay", "Blüten-Overlay", "overlay", "Legendär", None, ["#3a0f24", "#ff9ec8"], m, base="freezing-overlay")
+
+    # ---- Auren (schwebende Objekte) ----
+    def au(id_, name, rar, card, kind, cols, base=None, set_=None, **kw):
+        m = Model(density=2); WR.aura(m, kind, cols, **kw); emit(id_, name, "aura", rar, set_, card, m, base=base)
+    W_ = (255, 255, 255, 255)
+    au("aura-first-snow", "Erster Schnee", "Episch", ["#06243d", "#ffffff"], "flake", [WR.obj_snowflake(W_)], n=10, spin=18, sparkle=W_, tumble=False, set_="Froststurm")
+    au("aura-ice-butterflies", "Eis-Schmetterlinge", "Legendär", ["#06243d", "#9ef0ff"], "butterfly", [S("#9ef0ff", light=0.6)], n=6, spin=55, sparkle=(190, 245, 255, 255), tumble=False)
+    au("aura-gold-butterflies", "Gold-Schmetterlinge", "Legendär", ["#2a1d05", "#ffd228"], "butterfly", [S("#ffd228", light=0.6)], n=6, spin=55, sparkle=(255, 240, 160, 255), tumble=False, base="aura-ice-butterflies")
+    au("aura-pink-butterflies", "Rosa Schmetterlinge", "Legendär", ["#3a0f24", "#ff9ec8"], "butterfly", [S("#ff9ec8", light=0.6)], n=6, spin=55, sparkle=(255, 210, 230, 255), tumble=False, base="aura-ice-butterflies")
+    au("aura-abyss-pearls", "Abgrund-Perlen", "Legendär", ["#06143d", "#46a4ff"], "cube", [S("#1f3f9c", light=0.6)], n=5, spin=35, sparkle=(120, 240, 255, 255), size=0.7)
+    au("aura-void-pearls", "Void-Perlen", "Legendär", ["#0d0418", "#a05cff"], "cube", [S("#5a1fb0", light=0.6)], n=5, spin=35, sparkle=(230, 150, 255, 255), size=0.7, base="aura-abyss-pearls", set_="Void")
+    au("aura-twins", "Polarlicht-Zwillinge", "Legendär", ["#062a2a", "#7effc8"], "orb", [S("#7effc8"), S("#c99bff")], n=2, r=(7, 8), ys=(-8, -2), spin=90, sparkle=(200, 255, 230, 255), tumble=False)
+    au("aura-binary-stars", "Doppelsterne", "Legendär", ["#2a2410", "#ffd228"], "star", [WR.obj_star((255, 210, 40, 255)), WR.obj_star((120, 200, 255, 255))], n=4, spin=70, sparkle=(255, 240, 160, 255), tumble=False, set_="Himmel")
+    au("aura-blaze-rods", "Lohenruten", "Legendär", ["#2a1205", "#ffb02e"], "rod", [S("#ffb02e", light=0.6)], n=6, r=(8, 10), ys=(-18, -4), spin=30, sparkle=(255, 200, 120, 255), tumble=False, set_="Inferno")
+    au("aura-blue-chip", "Blue Chip", "Legendär", ["#06243d", "#46a4ff"], "chip", [S("#2a74ff")], n=6, spin=40, sparkle=(200, 230, 255, 255))
+    au("aura-red-chip", "Red Chip", "Legendär", ["#2a0508", "#ff4a5c"], "chip", [S("#e8283c")], n=6, spin=40, sparkle=(255, 210, 210, 255), base="aura-blue-chip")
+    au("aura-bucks", "Geldregen", "Legendär", ["#062a17", "#3ad06b"], "bill", [WR.obj_bill((40, 140, 60, 255), (110, 210, 120, 255))], n=7, spin=35, sparkle=(255, 240, 160, 255))
+    au("aura-bubblegum-bucks", "Kaugummi-Geld", "Legendär", ["#3a0f24", "#ff9ec8"], "bill", [WR.obj_bill((220, 90, 140, 255), (255, 180, 210, 255))], n=7, spin=35, sparkle=(255, 240, 160, 255), base="aura-bucks")
+    au("aura-hearts", "Herzschlag", "Episch", ["#3a0f24", "#ff4f86"], "heart", [WR.obj_heart((255, 79, 134, 255))], n=7, spin=30, sparkle=(255, 200, 220, 255), tumble=False)
+    au("aura-notes", "Ohrwurm", "Episch", ["#14141a", "#c9c9d1"], "note", [WR.obj_note((255, 255, 255, 255)), WR.obj_note((255, 210, 40, 255))], n=7, spin=30, sparkle=(255, 255, 255, 255), tumble=False)
+    au("aura-autumn", "Herbstwind", "Episch", ["#2a1206", "#ff8a3d"], "leaf", [WR.obj_leaf((230, 110, 30, 255), (150, 60, 20, 255)), WR.obj_leaf((240, 180, 40, 255), (160, 100, 20, 255)), WR.obj_leaf((200, 50, 30, 255), (120, 30, 20, 255))], n=9, spin=45)
+    au("aura-sakura", "Sakura-Sturm", "Episch", ["#3a0f24", "#ff9ec8"], "petal", [WR.obj_petal((255, 170, 205, 255), (255, 225, 240, 255))], n=10, spin=40, sparkle=(255, 230, 240, 255))
+    au("aura-storm", "Gewitter", "Legendär", ["#14151c", "#ffd228"], "bolt", [WR.obj_bolt((255, 210, 40, 255))], n=5, spin=60, sparkle=(255, 250, 200, 255), tumble=False)
+    au("aura-gems", "Juwelen", "Legendär", ["#062a17", "#3ad06b"], "gem", [WR.obj_gem((40, 200, 110, 255), (190, 255, 210, 255)), WR.obj_gem((60, 130, 255, 255), (200, 230, 255, 255)), WR.obj_gem((230, 50, 90, 255), (255, 200, 210, 255))], n=6, spin=40, sparkle=(255, 255, 255, 255), tumble=False)
+    au("aura-runes", "Runenkreis-Aura", "Legendär", ["#0d0418", "#a05cff"], "rune", [WR.obj_rune((200, 130, 255, 255))], n=8, r=(9, 10), ys=(-12, -10), spin=50, sparkle=(230, 180, 255, 255), tumble=False, set_="Void")
+    au("aura-fireflies", "Glühwürmchen", "Selten", ["#14200a", "#d8ff6a"], "cube", [[(220, 255, 110, 255)] * 7], n=12, size=0.25, spin=25, tumble=False)
+    au("aura-qeeker", "qeeker Blitze", "Legendär", ["#101012", "#ffd228"], "bolt", [WR.obj_bolt((255, 210, 40, 255)), WR.obj_bolt((255, 255, 255, 255))], n=6, spin=70, sparkle=(255, 230, 120, 255), tumble=False, set_="qeeker")
+
     SETS = {
-        "qeeker": ["qeeker-crown", "qeeker-mech-wings", "qeeker-butterfly", "qeeker-top-hat", "qeeker-headphones", "qeeker-katana", "qeeker-jetpack", "qeeker-backpack",
-                   "qeeker-visor", "qeeker-sword", "qeeker-drone", "mini-qeeker", "qeeker-logo-float"],
+        "qeeker": ["qeeker-crown", "qeeker-mech-wings", "qeeker-butterfly", "qeeker-katana", "qeeker-jetpack", 
+                   "qeeker-visor", "qeeker-sword", "pet-qeeker-drone", "buddy-qeeker-drone", "pet-mini-qeeker", "buddy-mini-qeeker", "qeeker-logo-float"],
         "Himmel": ["angel-wings", "fairy-wings", "gold-halo", "royal-crown", "gold-rune-circle", "magic-wand", "gold-shades"],
-        "Inferno": ["demon-wings", "ember-dragon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "mini-dragon", "blood-rune-circle",
-                    "magma-slime", "ember-sword-orbit"],
-        "Froststurm": ["frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "frost-witch-hat", "arctic-tail", "frost-dragon-tail",
-                       "frost-jetpack", "frost-sword", "frost-mini-dragon", "frost-rune-circle", "frost-crystals", "sword-orbit"],
+        "Inferno": ["demon-wings", "ember-dragon-wings", "phoenix-wings", "devil-horns", "dragon-tail", "ember-sword", "pet-mini-dragon", "buddy-mini-dragon", "blood-rune-circle",
+                    "pet-magma-slime", "buddy-magma-slime", "ember-sword-orbit"],
+        "Froststurm": ["frost-angel-wings", "ice-crystal-wings", "frost-dragon-wings", "frost-halo", "arctic-tail", "frost-dragon-tail",
+                       "frost-jetpack", "frost-sword", "pet-frost-mini-dragon", "buddy-frost-mini-dragon", "frost-rune-circle", "frost-crystals", "sword-orbit"],
         "Void": ["fallen-wings", "crystal-wings", "void-dragon-wings", "void-crown", "void-halo", "void-horns", "void-tail", "void-sword",
-                 "void-mini-dragon", "rune-circle", "void-crystals"],
+                 "pet-void-mini-dragon", "buddy-void-mini-dragon", "rune-circle", "void-crystals"],
     }
     where = {i: k for k, ids in SETS.items() for i in ids}
     for d in items:

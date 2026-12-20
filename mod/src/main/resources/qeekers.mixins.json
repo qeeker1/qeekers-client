@@ -8,7 +8,11 @@
     "CapeFeatureRendererMixin",
     "ElytraEntityModelMixin",
     "PlayerEntityRendererMixin",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "CustomPayloadReadMixin",
+    "MinecraftClientTickMixin",
+    "PlayerEntityModelEmoteMixin"
   ],
   "injectors": {
     "defaultRequire": 1

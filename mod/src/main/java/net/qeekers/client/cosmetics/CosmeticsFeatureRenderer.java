@@ -61,7 +61,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         for (String id : ids) {
             CosmeticDefs.Def def = CosmeticDefs.get(id);
             if (def == null) continue;
-            if ("aura".equals(def.slot())) { particles(player, def.particle()); continue; }
+            if (def.particle() != null) { particles(player, def.particle()); continue; }
 
             boolean headSlot = HEAD_SLOTS.contains(def.slot());
             boolean slim = player.getSkinTextures().model() == SkinTextures.Model.SLIM;

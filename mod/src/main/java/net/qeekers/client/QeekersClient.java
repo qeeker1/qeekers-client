@@ -24,6 +24,8 @@ public class QeekersClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CosmeticDefs.load();
+        net.qeekers.client.emotes.EmoteDefs.load();
+        net.qeekers.client.emotes.EmoteManager.loadWheel();
         LOGGER.info("{} geladen – Cape-Server: {}", NAME, capeApi());
     }
 }

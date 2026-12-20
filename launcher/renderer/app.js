@@ -667,7 +667,7 @@ $('btn-cape-upload').addEventListener('click', async () => {
 });
 
 // ---------- Cosmetics ----------
-const SLOTS = { hat: 'Hüte', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', hand: 'Hand', buddy: 'Begleiter', effect: 'Effekte', aura: 'Auren' };
+const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Hand', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', pet: 'Pets', buddy: 'Buddys', effect: 'Effekte', aura: 'Auren' };
 const BACK_SLOTS = ['wings', 'back']; // verdecken das Cape
 const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', null];
 const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
@@ -977,13 +977,19 @@ const SHOP_CATS = [
   ['emotes', 'Emotes', 'M12 4a2 2 0 1 0 0 .1M12 7v6M12 9l-5-3M12 9l5 3M12 13l-3 7M12 13l3 7'],
   ['capes', 'Capes', 'M7 3h10l-.6 2.5L19 21l-3.5-1.6L12 21l-3.5-1.6L5 21 7.6 5.5z'],
   ['wings', 'Flügel', 'M12 8c-3-4-8-4-9 0 2 0 3 2 4 4-1 2 0 4 2 4 1-2 2-5 3-8zM12 8c3-4 8-4 9 0-2 0-3 2-4 4 1 2 0 4-2 4-1-2-2-5-3-8z'],
+  ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
   ['hat', 'Hüte', 'M4 16h16M6 16c0-5 2.5-9 6-9s6 4 6 9'],
+  ['bandana', 'Bandanas', 'M4 10h16v3H4zM18 13l2 5M16 13l1 5'],
+  ['pet', 'Pets', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
+  ['buddy', 'Buddys', 'M5 14h10l3-4h2v5l-2 3H6zM7 18v3M15 18v3'],
   ['back', 'Rücken', 'M8 6h8l1 14H7zM10 6V4h4v2'],
-  ['buddy', 'Begleiter', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
+  ['suit', 'Anzüge', 'M8 4l4 2 4-2 4 4-3 2v10H7V10L4 8z'],
+  ['overlay', 'Overlays', 'M8 3h8v18H8zM5 7l3 1M19 7l-3 1M5 17l3-1M19 17l-3-1'],
+  ['shoes', 'Schuhe', 'M4 15V9l5 1 3 4 8 1v3H4z'],
+  ['shield', 'Schilde', 'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z'],
   ['effect', 'Effekte', 'M12 3l2 6 6 .5-4.6 3.8 1.6 6L12 16l-5 3.3 1.6-6L4 9.5 10 9z'],
   ['hand', 'Hand', 'M14 3l7 7-9 9-4 1 1-4zM6 18l-3 3'],
   ['face', 'Gesicht', 'M4 10h16v4H4zM9 10v4M15 10v4'],
-  ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
 ];
 const isWished = (key) => (S.config.wishlist || []).includes(key);
 async function toggleWish(key) {

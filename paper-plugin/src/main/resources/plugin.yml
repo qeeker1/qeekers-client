@@ -1,0 +1,6 @@
+name: QeekersEmotes
+version: '1.0.0'
+main: net.qeekers.emotes.QeekersEmotes
+api-version: '1.20'
+description: Leitet Emotes vom Qeekers Client an Spieler in der Nähe weiter.
+authors: [qeeker]

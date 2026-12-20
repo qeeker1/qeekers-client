@@ -1,12 +1,12 @@
 {
-  "_info": "Tebex-Paket-ID -> was gutgeschrieben wird. Die IDs siehst du in Tebex unter Packages (Zahl in der URL). Datei als tebex.json speichern.",
+  "_info": "Tebex-Paket-ID -> was gutgeschrieben wird. Das sind die echten IDs aus deinem Qeekers Client Store. Datei als tebex.json speichern.",
   "packages": {
-    "1000001": { "coins": 500 },
-    "1000002": { "coins": 1100 },
-    "1000003": { "coins": 2400 },
-    "1000004": { "coins": 5000 },
-    "1000005": { "coins": 11000 },
-    "1000006": { "coins": 1000, "items": ["cape:qeeker"] }
+    "7893120": { "coins": 500 },
+    "7893122": { "coins": 1100 },
+    "7893124": { "coins": 2400 },
+    "7893126": { "coins": 5000 },
+    "7893128": { "coins": 11000 },
+    "7893129": { "coins": 1000, "items": ["cape:qeeker"] }
   },
   "processed": []
 }

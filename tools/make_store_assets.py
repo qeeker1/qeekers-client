@@ -28,7 +28,7 @@ def coin(size, x, y, rot=0):
 
 def player_shots(page):
     """3D-Figuren für das Banner (mit den echten Cosmetics und Capes)."""
-    skin = b64(os.path.join(L, "resources", "skins", "default.png"))
+    skin = b64(os.path.join(ROOT, "branding", "qeeker-skin.png"))  # Skin von qeeker
     defs = json.load(open(os.path.join(L, "resources", "cosmetics.json")))["cosmetics"]
     page.set_content(f"<html><body style='margin:0;background:transparent'><script>{open(os.path.join(L, 'renderer', 'vendor', 'skinview3d.bundle.js')).read()}</script>"
                      f"<script>{open(os.path.join(L, 'renderer', 'viewer.js')).read()}</script></body></html>")

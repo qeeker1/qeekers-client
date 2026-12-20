@@ -146,8 +146,35 @@ async function resolvePlayer(q) {
   return uuid ? { uuid, name: p.name } : null;
 }
 
+// Mojang-Spielerzertifikat prüfen (gleich wie im Cloudflare-Worker, siehe launcher/src/qkauth.js)
+const MOJANG_CERT_KEYS = [
+  'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==',
+  'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ==',
+].map((k) => crypto.createPublicKey({ key: Buffer.from(k, 'base64'), format: 'der', type: 'spki' }));
+function certUser(req, header) {
+  let d;
+  try { d = JSON.parse(Buffer.from(header.slice(4).trim(), 'base64').toString('utf8')); } catch { return null; }
+  const uuid = normUuid(d.u);
+  const p = new URL(req.url, 'http://x').pathname;
+  if (!uuid || !(d.e > Date.now()) || Math.abs(Date.now() - Number(d.t)) > 5 * 60 * 1000 || d.m !== req.method || d.p !== p) return null;
+  try {
+    const keyDer = Buffer.from(d.k, 'base64');
+    const payload = Buffer.alloc(24 + keyDer.length);
+    payload.writeBigUInt64BE(BigInt('0x' + uuid.slice(0, 16)), 0);
+    payload.writeBigUInt64BE(BigInt('0x' + uuid.slice(16)), 8);
+    payload.writeBigUInt64BE(BigInt(Math.floor(d.e)), 16);
+    keyDer.copy(payload, 24);
+    const sig = Buffer.from(d.s, 'base64');
+    if (!MOJANG_CERT_KEYS.some((k) => crypto.verify('sha1', payload, k, sig))) return null;
+    const pk = crypto.createPublicKey({ key: keyDer, format: 'der', type: 'spki' });
+    if (!crypto.verify('sha256', Buffer.from(`${d.t}|${d.m}|${d.p}`), pk, Buffer.from(d.x, 'base64'))) return null;
+  } catch { return null; }
+  return { uuid, name: /^[A-Za-z0-9_]{1,16}$/.test(d.n || '') ? d.n : uuid };
+}
+
 async function authenticate(req) {
   const header = req.headers.authorization || '';
+  if (header.startsWith('QK1 ')) return certUser(req, header);
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return null;
   const key = crypto.createHash('sha256').update(token).digest('hex');

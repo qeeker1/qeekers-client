@@ -19,9 +19,9 @@ globalThis.fetch = async (u, o) => {
     if (t === 'Bearer admin') return new Response(JSON.stringify({ id: '6ff570e199e24eeeb81776ea711420b0', name: 'qeeker' }), { status: 200 });
     return new Response('no', { status: 401 });
   }
-  if (String(u).includes('api.mojang.com/users/profiles/minecraft/tester')) return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'tester' }), { status: 200 });
-  if (String(u).includes('api.mojang.com/users/profiles/minecraft/')) return new Response(null, { status: 404 });
-  if (String(u).includes('sessionserver.mojang.com')) return new Response(JSON.stringify({ id: '0123456789abcdef0123456789abcdef', name: 'tester' }), { status: 200 });
+  const pdb = { success: true, data: { player: { id: '01234567-89ab-cdef-0123-456789abcdef', raw_id: '0123456789abcdef0123456789abcdef', username: 'tester' } } };
+  if (String(u).includes('playerdb.co/api/player/minecraft/tester') || String(u).includes('playerdb.co/api/player/minecraft/0123456789abcdef')) return new Response(JSON.stringify(pdb), { status: 200 });
+  if (String(u).includes('playerdb.co')) return new Response(JSON.stringify({ success: false }), { status: 400 });
   return realFetch(u, o);
 };
 const call = async (method, path, { body, headers = {} } = {}) => {

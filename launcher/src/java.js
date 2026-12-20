@@ -74,7 +74,7 @@ async function ensureRuntime(dataDir, component, onProgress = () => {}) {
       onProgress(++done, todo.length);
     }
   };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  await Promise.all(Array.from({ length: 24 }, worker));
   if (process.platform !== 'win32') {
     for (const [rel, f] of files) {
       if (f.type !== 'link') continue;

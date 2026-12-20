@@ -7,6 +7,7 @@ const { Client } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const fabric = require('./src/fabric');
 const javaRt = require('./src/java');
+const qkauth = require('./src/qkauth');
 const serverPing = require('./src/serverping');
 const { dailyPicks } = require('./src/shopdaily');
 
@@ -419,11 +420,15 @@ handle('cape:current', async () => {
 });
 
 async function capeServer(method, pathname, body, type) {
-  const token = await accessToken();
+  const p = profile();
+  if (!p) throw new Error('Bitte zuerst mit Microsoft einloggen.');
+  // Anmeldung mit dem Mojang-Spielerzertifikat (der Minecraft-Token bleibt auf diesem PC)
+  const cert = await qkauth.getCert(p.uuid, accessToken);
   let res;
   try {
-    res = await fetch(`${config.capeApi}${pathname}`, { method, headers: { Authorization: `Bearer ${token}`, ...(type ? { 'Content-Type': type } : {}) }, body });
+    res = await fetch(`${config.capeApi}${pathname}`, { method, headers: { Authorization: qkauth.header(cert, p.uuid, p.name, method, pathname), ...(type ? { 'Content-Type': type } : {}) }, body });
   } catch { throw new Error('Cape-Server nicht erreichbar. Prüfe die Adresse in den Einstellungen.'); }
+  if (res.status === 401) qkauth.reset(); // beim nächsten Mal neues Zertifikat holen
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Fehler vom Cape-Server (HTTP ${res.status})`);
   return data;
@@ -698,7 +703,7 @@ handle('game:launch', async ({ profileId, server }) => {
       memory: { max: `${mem}G`, min: '1G' },
       window: { width: config.width, height: config.height, fullscreen: !!config.fullscreen },
       customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, `-Dqeekers.thinCape=${config.thinCape !== false}`, ...extra],
-      overrides: { maxSockets: 8, gameDirectory: profileDir(p) },
+      overrides: { maxSockets: 48, gameDirectory: profileDir(p) }, // viele Dateien gleichzeitig laden = schnellerer erster Start
     };
     options.javaPath = javaPath;
     if (server) options.quickPlay = { type: 'multiplayer', identifier: server };
@@ -721,7 +726,8 @@ handle('game:launch', async ({ profileId, server }) => {
       if (config.afterLaunch === 'minimize' && win && !win.isDestroyed()) win.restore();
     });
 
-    send('launch:status', `Minecraft ${p.version} wird vorbereitet …`);
+    const firstRun = !fs.existsSync(path.join(GAME_DIR, 'versions', p.version));
+    send('launch:status', firstRun ? `Erster Start mit ${p.version}: wird einmalig heruntergeladen, danach geht's schnell …` : `Minecraft ${p.version} wird vorbereitet …`);
     const proc = await launcher.launch(options);
     if (!proc) throw new Error('Minecraft konnte nicht gestartet werden (siehe launcher.log).');
     return true;

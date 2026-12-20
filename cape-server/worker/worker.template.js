@@ -80,8 +80,63 @@ const accountView = (acc) => ({
 });
 
 // ---------- Minecraft-Login prüfen ----------
+// Mojang blockt Anfragen von Cloudflare-Servern (HTTP 403). Deshalb prüft der Worker den Login ohne Mojang:
+// Der Launcher holt sich bei Mojang sein Spieler-Zertifikat (Schlüsselpaar, von Mojang signiert) und schickt
+//   Header  Authorization: QK1 <base64(JSON {u, n, e, k, s, t, m, p, x})>
+//   u = UUID, n = Name, e = Ablauf (ms), k = öffentlicher Schlüssel (DER, base64), s = Mojang-Signatur (V2),
+//   t = Zeit (ms), m/p = Methode/Pfad, x = Signatur von "t|m|p" mit dem privaten Schlüssel (SHA256withRSA).
+// Geprüft wird: Mojang hat Schlüssel + UUID signiert (SHA1withRSA, wie in Minecraft) und der Absender besitzt den Schlüssel.
+const MOJANG_CERT_KEYS = [
+  'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==',
+  'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ==',
+];
+const b64bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+let mojangKeys = null;
+async function mojangCertKeys() {
+  if (!mojangKeys) mojangKeys = await Promise.all(MOJANG_CERT_KEYS.map((k) => crypto.subtle.importKey('spki', b64bytes(k), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-1' }, false, ['verify'])));
+  return mojangKeys;
+}
+const certOk = new Map(); // bereits geprüfte Zertifikate
+
 async function authenticate(req) {
   const header = req.headers.get('Authorization') || '';
+  if (header.startsWith('QK1 ')) {
+    let d;
+    try { d = JSON.parse(new TextDecoder().decode(b64bytes(header.slice(4).trim()))); } catch { return null; }
+    const uuid = normUuid(d.u);
+    const url = new URL(req.url);
+    if (!uuid || typeof d.k !== 'string' || typeof d.s !== 'string' || typeof d.x !== 'string') return null;
+    if (!(d.e > Date.now()) || Math.abs(Date.now() - Number(d.t)) > 5 * 60 * 1000) return null;
+    if (d.m !== req.method || d.p !== url.pathname) return null;
+    let keyDer;
+    try { keyDer = b64bytes(d.k); } catch { return null; }
+    const ck = `${uuid}|${d.e}|${d.s}`;
+    if (!certOk.has(ck)) {
+      // Mojang-Signatur über UUID (16 Byte) + Ablauf (8 Byte, ms) + Schlüssel (DER)
+      const payload = new Uint8Array(24 + keyDer.length);
+      const dv = new DataView(payload.buffer);
+      dv.setBigUint64(0, BigInt('0x' + uuid.slice(0, 16)));
+      dv.setBigUint64(8, BigInt('0x' + uuid.slice(16)));
+      dv.setBigUint64(16, BigInt(Math.floor(d.e)));
+      payload.set(keyDer, 24);
+      let sig;
+      try { sig = b64bytes(d.s); } catch { return null; }
+      let valid = false;
+      for (const k of await mojangCertKeys()) if (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, sig, payload)) { valid = true; break; }
+      if (!valid) return null;
+      if (certOk.size > 2000) certOk.clear();
+      certOk.set(ck, true);
+    }
+    // Besitz des privaten Schlüssels
+    try {
+      const pk = await crypto.subtle.importKey('spki', keyDer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+      const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', pk, b64bytes(d.x), new TextEncoder().encode(`${d.t}|${d.m}|${d.p}`));
+      if (!ok) return null;
+    } catch { return null; }
+    const name = typeof d.n === 'string' && /^[A-Za-z0-9_]{1,16}$/.test(d.n) ? d.n : uuid;
+    return { uuid, name };
+  }
+  // alter Weg (nur, falls Mojang den Worker durchlässt)
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return null;
   const key = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
@@ -165,22 +220,19 @@ async function adminAuth(req, env) {
   const user = await authenticate(req);
   return user && isAdmin(env, user.uuid) ? user : null;
 }
-// Spieler per Name oder UUID finden (über Mojang)
+// Spieler per Name oder UUID finden (über playerdb.co – Mojang selbst blockt Cloudflare)
 async function resolvePlayer(q) {
   q = String(q || '').trim();
   if (!q) return null;
   const asUuid = normUuid(q);
-  if (asUuid) {
-    const r = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${asUuid}`);
-    const p = r.ok ? await r.json() : null;
-    return { uuid: asUuid, name: (p && p.name) || asUuid };
-  }
-  if (!/^[A-Za-z0-9_]{2,16}$/.test(q)) return null;
-  const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(q)}`);
-  if (!r.ok || r.status === 204) return null;
-  const p = await r.json();
-  const uuid = normUuid(p.id);
-  return uuid ? { uuid, name: p.name } : null;
+  if (!asUuid && !/^[A-Za-z0-9_]{2,16}$/.test(q)) return null;
+  try {
+    const r = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(asUuid || q)}`, { headers: { 'User-Agent': 'QeekersClient/1.0 (thunder-smp@gmx.de)' } });
+    const j = r.ok ? await r.json() : null;
+    const p = j && j.success && j.data && j.data.player;
+    if (p) { const uuid = normUuid(p.raw_id || p.id); if (uuid) return { uuid, name: p.username || uuid }; }
+  } catch { /* nicht erreichbar */ }
+  return asUuid ? { uuid: asUuid, name: asUuid } : null;
 }
 
 // ---------- Anfragen ----------
@@ -196,6 +248,16 @@ async function handle(req, env) {
     });
   }
   if (method === 'GET' && (path === '/health' || path === '/')) return send(200, 'ok');
+  // Prüft, ob die Mojang-Server vom Worker aus erreichbar sind (ohne echte Zugangsdaten)
+  if (method === 'GET' && path === '/health/mojang') {
+    const probe = async (url, opts) => { try { const r = await fetch(url, opts); return `${r.status} ${(await r.text()).slice(0, 80)}`; } catch (e) { return 'ERR ' + e.message; } };
+    return json(200, {
+      profile: await probe(PROFILE_URL, { headers: { Authorization: 'Bearer x' } }),
+      session: await probe('https://sessionserver.mojang.com/session/minecraft/hasJoined?username=qeeker&serverId=test'),
+      lookup: await probe('https://api.mojang.com/users/profiles/minecraft/qeeker'),
+      playerdb: await probe('https://playerdb.co/api/player/minecraft/qeeker', { headers: { 'User-Agent': 'QeekersClient/1.0' } }),
+    });
+  }
 
   // Cape eines Spielers
   const m = path.match(/^\/capes\/([0-9a-fA-F-]{32,36})\.png$/);

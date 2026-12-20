@@ -405,7 +405,10 @@ async function onCommand(env, ctx, i) {
   }
   if (name === 'profil') {
     const n = String(opt(i.data, 'spieler') || '');
-    const prof = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(n)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    // Mojang blockt Cloudflare – Name -> UUID über playerdb.co
+    const pdb = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(n)}`, { headers: { 'User-Agent': 'QeekersServerBot/1.0' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const pl = pdb && pdb.success && pdb.data && pdb.data.player;
+    const prof = pl ? { id: String(pl.raw_id || pl.id).replace(/-/g, ''), name: pl.username } : null;
     if (!prof) return reply(`Spieler **${n}** nicht gefunden.`);
     const cos = await fetch(`${QK_API}/cosmetics/${prof.id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const list = cos && cos.equipped && cos.equipped.length ? cos.equipped.map((x) => `• ${x.replace(/-/g, ' ')}`).join('\n') : 'Noch keine Cosmetics angelegt.';

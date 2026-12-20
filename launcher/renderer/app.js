@@ -340,10 +340,38 @@ $('btn-logout').addEventListener('click', async () => {
 const profileById = (id) => S.config.profiles.find((p) => p.id === id) || S.config.profiles[0];
 const profileSub = (p) => `${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${p.version}${p.version === S.config.qeekersVersion && p.loader === 'fabric' ? ' · Qeekers' : ''}`;
 
+
+// ---------- Jede Minecraft-Version direkt auswählen (legt das Profil automatisch an) ----------
+async function loadVersions() {
+  if (!S.versions) S.versions = await call('versions:list').catch(() => null);
+  return S.versions;
+}
+function versionGroup() {
+  if (!S.versions) return '<optgroup label="Andere Version spielen"><option value="ver:load" disabled>Versionen werden geladen …</option></optgroup>';
+  const have = new Set(S.config.profiles.filter((p) => !p.builtin).map((p) => p.version));
+  const rel = S.versions.filter((v) => v.type === 'release' && (!v.date || v.date >= '2014-09-02') && !have.has(v.id));
+  return `<optgroup label="Andere Version spielen (1.8 bis neueste)">${rel.map((v) => `<option value="ver:${esc(v.id)}">Minecraft ${esc(v.id)}${v.fabric ? '' : ' (Vanilla)'}</option>`).join('')}</optgroup>`;
+}
+async function profileForVersion(id) {
+  await loadVersions();
+  const v = (S.versions || []).find((x) => x.id === id);
+  let p = S.config.profiles.find((x) => x.version === id && !x.builtin);
+  if (!p) {
+    p = { id: `v${id.replace(/\W/g, '_')}`, name: `Minecraft ${id}`, version: id, loader: v && v.fabric ? 'fabric' : 'vanilla' };
+    S.config = await call('config:set', { profiles: [...S.config.profiles, p] });
+    toast(`Minecraft ${id} hinzugefügt${p.loader === 'fabric' ? ' (mit Fabric für Mods)' : ''}`, 'ok');
+  }
+  return p;
+}
+function fillProfileSelect(sel, value) {
+  sel.innerHTML = `<optgroup label="Deine Profile">${S.config.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} – ${esc(profileSub(p))}</option>`).join('')}</optgroup>` + versionGroup();
+  sel.value = value;
+  if (!S.versions) loadVersions().then(() => { if (S.versions) { const cur = sel.value; fillProfileSelect(sel, cur); } });
+}
+
 function renderPlay() {
   const ps = $('play-profile');
-  ps.innerHTML = S.config.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} – ${esc(profileSub(p))}</option>`).join('');
-  ps.value = profileById(S.config.selectedProfile).id;
+  fillProfileSelect(ps, profileById(S.config.selectedProfile).id);
   const p = profileById(ps.value);
   $('play-profile-name').textContent = p.name;
   $('play-profile-sub').textContent = profileSub(p);
@@ -365,7 +393,11 @@ function renderPlay() {
       <p class="small">${esc(fp && fp.motd ? fp.motd : first.address)}</p></div></div>` : '<p class="muted">Noch keine Server gespeichert.</p>';
 }
 
-$('play-profile').addEventListener('change', async (e) => { S.config = await call('config:set', { selectedProfile: e.target.value }); renderPlay(); });
+$('play-profile').addEventListener('change', async (e) => {
+  let id = e.target.value;
+  if (id.startsWith('ver:')) id = (await profileForVersion(id.slice(4))).id;
+  S.config = await call('config:set', { selectedProfile: id }); renderPlay();
+});
 $('play-server').addEventListener('change', async (e) => { S.config = await call('config:set', { lastServer: e.target.value }); renderPlay(); });
 
 const STEP = { assets: 'Assets', natives: 'Natives', classes: 'Bibliotheken', 'classes-custom': 'Fabric', 'classes-maven-custom': 'Fabric', 'version-jar': 'Minecraft' };
@@ -501,14 +533,17 @@ $('btn-new-profile').addEventListener('click', () => editProfile(null));
 // ---------- Mods ----------
 function openMods() {
   const sel = $('mods-profile');
-  sel.innerHTML = S.config.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} – ${esc(profileSub(p))}</option>`).join('');
-  sel.value = profileById(S.modsProfile || S.config.selectedProfile).id;
-  S.modsProfile = sel.value;
+  S.modsProfile = profileById(S.modsProfile || S.config.selectedProfile).id;
+  fillProfileSelect(sel, S.modsProfile);
   loadMods();
   renderModCats();
   if (!$('mod-results').children.length) { $('mod-sort').value = 'downloads'; searchMods(); }
 }
-$('mods-profile').addEventListener('change', (e) => { S.modsProfile = e.target.value; loadMods(); searchMods(); });
+$('mods-profile').addEventListener('change', async (e) => {
+  let id = e.target.value;
+  if (id.startsWith('ver:')) { id = (await profileForVersion(id.slice(4))).id; fillProfileSelect(e.target, id); }
+  S.modsProfile = id; loadMods(); searchMods();
+});
 
 async function loadMods() {
   const p = profileById(S.modsProfile);

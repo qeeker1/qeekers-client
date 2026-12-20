@@ -38,7 +38,7 @@ const DEFAULT_CONFIG = {
   // Launcher
   afterLaunch: 'keep', // keep | minimize | close
   showSnapshots: false,
-  capeApi: 'http://localhost:8080',
+  capeApi: 'https://qeekers-api.qeekers.workers.dev', // Cloudflare Worker (cape-server/worker)
   shopUrl: '', // z. B. dein Tebex-Store zum Coins kaufen
   // Inhalte
   servers: [{ name: 'ThunderSMP', address: 'thundersmp.my-mc.net' }],
@@ -69,6 +69,7 @@ function loadConfig() {
   try { cfg = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch { cfg = { ...DEFAULT_CONFIG }; }
   if ('closeOnLaunch' in cfg) { cfg.afterLaunch = cfg.closeOnLaunch ? 'close' : 'keep'; delete cfg.closeOnLaunch; }
   if (!cfg.profiles.some((p) => p.builtin)) cfg.profiles.unshift(DEFAULT_CONFIG.profiles[0]);
+  if (!cfg.capeApi || cfg.capeApi === 'http://localhost:8080') cfg.capeApi = DEFAULT_CONFIG.capeApi; // alte Standard-Adresse ersetzen
   return cfg;
 }
 

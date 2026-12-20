@@ -1145,7 +1145,7 @@ $('btn-save-settings').addEventListener('click', async () => {
     animations: $('set-animations').checked, memory: Number($('set-memory').value),
     width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked,
     jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
-    showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'http://localhost:8080',
+    showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'https://qeekers-api.qeekers.workers.dev',
     shopUrl: /^https:\/\//.test($('set-shopurl').value.trim()) ? $('set-shopurl').value.trim() : '',
   });
   S.versions = null;

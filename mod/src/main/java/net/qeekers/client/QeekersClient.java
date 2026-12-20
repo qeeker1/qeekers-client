@@ -12,7 +12,7 @@ public class QeekersClient implements ClientModInitializer {
 
     /** Wird vom Launcher per -Dqeekers.capeApi=... gesetzt. */
     public static String capeApi() {
-        String url = System.getProperty("qeekers.capeApi", "http://localhost:8080");
+        String url = System.getProperty("qeekers.capeApi", "https://qeekers-api.qeekers.workers.dev");
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 

@@ -209,7 +209,11 @@ window.QViewer = (function () {
     for (const g of groups) {
       const { node, spec, base } = g;
       const rot = [...(spec.rot || [0, 0, 0])];
-      for (const o of spec.osc || []) rot['xyz'.indexOf(o.axis)] += Math.sin(t * o.speed * 2 + (o.phase || 0)) * o.amp;
+      for (const o of spec.osc || []) {
+        const amp = o.amp * (1 + (o.move || 0) * motion), sp = o.speed * (1 + (o.moveSpeed || 0) * motion);
+        rot['xyz'.indexOf(o.axis)] += wave(o.shape, t * sp * 2 + (o.phase || 0)) * amp;
+      }
+      if (spec.moveRot) for (let k = 0; k < 3; k++) rot[k] += spec.moveRot[k] * motion;
       if (spec.spin) rot[1] += t * spec.spin;
       node.rotation.set(rot[0] * DEG, rot[1] * DEG, rot[2] * DEG);
       if (spec.scale) node.scale.setScalar(spec.scale);
@@ -308,6 +312,19 @@ window.QViewer = (function () {
   }
 
 
+  // ---------- Bewegungsformen für Animationen (gleich in der Mod) ----------
+  // sine: gleichmäßig · flap: Flügelschlag (schneller Abschlag, langsamer Aufschlag) · noise: unruhig/organisch
+  function wave(shape, x) {
+    if (shape === 'flap') {
+      const p = ((x / (Math.PI * 2)) % 1 + 1) % 1;
+      return p < 0.35 ? Math.cos(Math.PI * p / 0.35) : -Math.cos(Math.PI * (p - 0.35) / 0.65);
+    }
+    if (shape === 'noise') return (Math.sin(x) + 0.5 * Math.sin(2.3 * x + 1.7) + 0.25 * Math.sin(4.1 * x + 3.1)) / 1.75;
+    return Math.sin(x);
+  }
+  // 0 = steht, 1 = läuft/rennt/fliegt – Schweife und Flügel reagieren darauf
+  let motion = 0, motionTarget = 0;
+
   // ---------- Emotes (Keyframes aus resources/emotes.json) ----------
   const EBONES = { head: 'head', body: 'body', armL: 'leftArm', armR: 'rightArm', legL: 'leftLeg', legR: 'rightLeg' };
   let emote = null; // { def, start, prevAnim, onEnd }
@@ -366,6 +383,7 @@ window.QViewer = (function () {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
+    motion += (motionTarget - motion) * Math.min(1, dt * 3);
     poseGroups(time);
     stepEmote();
     stepParticles(dt);
@@ -474,6 +492,7 @@ window.QViewer = (function () {
   }
 
   function setAnimation(kind) {
+    motionTarget = kind === 'walk' ? 0.6 : kind === 'run' || kind === 'fly' ? 1 : 0;
     if (!viewer) return;
     viewer.animation = kind === 'walk' ? new skinview3d.WalkingAnimation()
       : kind === 'run' ? new skinview3d.RunningAnimation()

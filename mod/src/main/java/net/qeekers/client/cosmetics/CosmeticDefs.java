@@ -20,7 +20,8 @@ public final class CosmeticDefs {
                        float r, float g, float b, float a, boolean glow, float rx, float ry, float rz) {}
 
     /** Schwingen um eine Achse (0 = x, 1 = y, 2 = z). */
-    public record Osc(int axis, float amp, float speed, float phase) {}
+    /** shape: 0 sine, 1 flap (Flügelschlag), 2 noise (organisch). move/moveSpeed: stärker/schneller beim Laufen. */
+    public record Osc(int axis, float amp, float speed, float phase, int shape, float move, float moveSpeed) {}
 
     /** Texturierter Würfel. faces: Seite (f b l r t d) -> {u, v, w, h} in Texeln; fehlende Seite = null. */
     public record Cube(float x, float y, float z, float w, float h, float d, float rx, float ry, float rz, float[][] faces) {}
@@ -28,7 +29,7 @@ public final class CosmeticDefs {
     /** bone: head | body | armL | armR | legL | legR (null = nach Slot) */
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
                         List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone,
-                        List<Part> parts, List<Cube> cubes, float scale, float fallDist, float fallSpeed, float fallPhase) {}
+                        List<Part> parts, List<Cube> cubes, float scale, float fallDist, float fallSpeed, float fallPhase, float[] moveRot) {}
 
     /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). */
     public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive) {}
@@ -78,7 +79,10 @@ public final class CosmeticDefs {
         if (g.has("osc")) for (JsonElement oe : g.getAsJsonArray("osc")) {
             JsonObject o = oe.getAsJsonObject();
             int axis = "xyz".indexOf(o.get("axis").getAsString());
-            osc.add(new Osc(Math.max(0, axis), o.get("amp").getAsFloat(), o.get("speed").getAsFloat(), o.has("phase") ? o.get("phase").getAsFloat() : 0));
+            String shp = o.has("shape") ? o.get("shape").getAsString() : "sine";
+            osc.add(new Osc(Math.max(0, axis), o.get("amp").getAsFloat(), o.get("speed").getAsFloat(), o.has("phase") ? o.get("phase").getAsFloat() : 0,
+                    "flap".equals(shp) ? 1 : "noise".equals(shp) ? 2 : 0,
+                    o.has("move") ? o.get("move").getAsFloat() : 0, o.has("moveSpeed") ? o.get("moveSpeed").getAsFloat() : 0));
         }
         List<Part> parts = new ArrayList<>();
         if (g.has("parts")) for (JsonElement pe : g.getAsJsonArray("parts")) {
@@ -110,6 +114,7 @@ public final class CosmeticDefs {
         float scale = g.has("scale") ? g.get("scale").getAsFloat() : 1f;
         float fd = 0, fs = 0, fp = 0;
         if (g.has("fall")) { JsonObject f = g.getAsJsonObject("fall"); fd = f.get("dist").getAsFloat(); fs = f.get("speed").getAsFloat(); fp = f.get("phase").getAsFloat(); }
-        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts, cubes, scale, fd, fs, fp);
+        float[] mr = vec(g, "moveRot", 0);
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], List.copyOf(osc), spin, bobAmp, bobSpeed, pulse, parent, bone, parts, cubes, scale, fd, fs, fp, mr);
     }
 }

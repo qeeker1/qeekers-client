@@ -52,6 +52,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
     public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player,
                        float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
         if (player.isInvisible()) return;
+        motion = Math.min(1f, limbDistance * 1.4f);
         List<String> ids = CosmeticsManager.get(player.getUuid());
         if (ids.isEmpty()) return;
         ensureWhite();
@@ -117,6 +118,19 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
     }
 
     /** Verschiebt/dreht an den Drehpunkt einer Gruppe – zuerst die Eltern-Gruppe. */
+    /** Gleiche Formen wie wave() in viewer.js. */
+    private static float wave(int shape, double x) {
+        if (shape == 1) {
+            double p = ((x / (Math.PI * 2)) % 1 + 1) % 1;
+            return (float) (p < 0.35 ? Math.cos(Math.PI * p / 0.35) : -Math.cos(Math.PI * (p - 0.35) / 0.65));
+        }
+        if (shape == 2) return (float) ((Math.sin(x) + 0.5 * Math.sin(2.3 * x + 1.7) + 0.25 * Math.sin(4.1 * x + 3.1)) / 1.75);
+        return (float) Math.sin(x);
+    }
+
+    /** 0 = steht, 1 = läuft (aus der Beinbewegung des Spielers). */
+    private static float motion = 0f;
+
     private static void applyGroup(MatrixStack matrices, List<CosmeticDefs.Group> groups, int index, float t) {
         CosmeticDefs.Group g = groups.get(index);
         if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
@@ -124,7 +138,11 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         if (g.fallDist() > 0) bob -= (float) ((t * g.fallSpeed() + g.fallPhase() * g.fallDist()) % g.fallDist());
         matrices.translate(g.px(), g.py() + bob, g.pz());
         float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
-        for (CosmeticDefs.Osc o : g.osc()) rot[o.axis()] += (float) Math.sin(t * o.speed() * 2 + o.phase()) * o.amp();
+        for (CosmeticDefs.Osc o : g.osc()) {
+            float amp = o.amp() * (1 + o.move() * motion), sp = o.speed() * (1 + o.moveSpeed() * motion);
+            rot[o.axis()] += wave(o.shape(), t * sp * 2 + o.phase()) * amp;
+        }
+        for (int k = 0; k < 3; k++) rot[k] += g.moveRot()[k] * motion;
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rot[0]));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rot[1]));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot[2]));

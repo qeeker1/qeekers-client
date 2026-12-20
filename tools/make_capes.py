@@ -198,10 +198,8 @@ ANIMATED = [
 def page_html(w, h, bg, deco, lg, glow, text, tcol, tsize, frame, elytra=False):
     sc = w / 160  # Inhalte sind für 160 px Breite entworfen
     c = ""
-    if lg:
-        if elytra:
-            c += f'<div style="position:absolute;top:{h*0.18:.0f}px;left:0;right:0;display:flex;justify-content:center">{logo(*lg, int(w*.5), glow)}</div>'
-        else:
+    if lg and not elytra:
+        if True:
             top = (40 if text else 86) * sc
             c += f'<div style="position:absolute;top:{top:.0f}px;left:0;right:0;display:flex;justify-content:center">{logo(*lg, int(84*sc), glow)}</div>'
     if text and not elytra:
@@ -221,22 +219,27 @@ def shot(pg, w, h, html):
 
 
 def elytra_mask(S):
-    """Flügel-Silhouette für eine Elytra-Seite (10x20 Pixel)."""
+    """Geschlossene Flügelform (10x20 Pixel): nur die unteren Ecken leicht gerundet – keine Löcher."""
     m = Image.new("L", (10 * S, 20 * S), 0)
-    pts = [(0, 0), (10, 0), (10, 13.5), (9.4, 16.8), (8.0, 19.4), (6.4, 20), (4.6, 18.6), (2.2, 14.8), (0, 10.5)]
+    pts = [(0, 0), (10, 0), (10, 18.2), (9.3, 19.4), (8.1, 20), (1.9, 20), (0.7, 19.4), (0, 18.2)]
     ImageDraw.Draw(m).polygon([(x * S, y * S) for x, y in pts], fill=255)
     return m
 
 
 def elytra_face(wing, S):
-    """Motiv + Federlinien + helle Kante, außerhalb der Silhouette transparent."""
-    face = wing.resize((10 * S, 20 * S)).copy()
-    d = ImageDraw.Draw(face, "RGBA")
-    for k in range(1, 6):  # Federlinien schräg nach außen unten
-        y0, y1 = (2 + k * 2.6) * S, (k * 3.3) * S
-        d.line([(0, y0), (10 * S, y1)], fill=(0, 0, 0, 55), width=max(1, S // 3))
-        d.line([(0, y0 + S // 3), (10 * S, y1 + S // 3)], fill=(255, 255, 255, 28), width=max(1, S // 4))
-    d.line([(0, 0), (10 * S, 0)], fill=(255, 255, 255, 90), width=max(1, S // 2))
+    """Muster des Capes + sanfter Glanz oben und Schatten unten, vollständig deckend."""
+    face = wing.resize((10 * S, 20 * S)).convert("RGBA")
+    shade = Image.new("RGBA", face.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(shade)
+    H = 20 * S
+    for y in range(H):
+        t = y / H
+        a = int(70 * max(0, t - 0.55) / 0.45)        # unten etwas dunkler
+        g = int(40 * max(0, 0.18 - t) / 0.18)         # oben heller Glanz
+        if a: d.line([(0, y), (10 * S, y)], fill=(0, 0, 0, a))
+        if g: d.line([(0, y), (10 * S, y)], fill=(255, 255, 255, g))
+    face = Image.alpha_composite(face, shade)
+    face.putalpha(255)
     out = Image.new("RGBA", face.size, (0, 0, 0, 0))
     out.paste(face, (0, 0), elytra_mask(S))
     return out
@@ -252,12 +255,14 @@ def compose(front, wing, S):
     tex.paste(front, (S, S)); tex.paste(inner, (12 * S, S)); tex.paste(side, (0, S)); tex.paste(side, (11 * S, S))
     tex.paste(top, (S, 0)); tex.paste(top.transpose(Image.FLIP_TOP_BOTTOM), (11 * S, 0))
     face = elytra_face(wing, S)
-    edge = face.resize((2 * S, 20 * S))
     tex.paste(face, (24 * S, 2 * S), face)
-    tex.paste(face.transpose(Image.FLIP_LEFT_RIGHT), (36 * S, 2 * S), face.transpose(Image.FLIP_LEFT_RIGHT))
-    tex.paste(edge, (22 * S, 2 * S), edge); tex.paste(edge, (34 * S, 2 * S), edge)
-    topstrip = face.crop((0, 0, 10 * S, 2 * S))
-    tex.paste(topstrip, (24 * S, 0), topstrip); tex.paste(topstrip, (34 * S, 0), topstrip)
+    back = face.transpose(Image.FLIP_LEFT_RIGHT)
+    tex.paste(back, (36 * S, 2 * S), back)
+    # Ränder und Oberkante deckend in der Farbe des Musters
+    solid = wing.resize((10 * S, 20 * S)).convert("RGBA"); solid.putalpha(255)
+    edge = solid.resize((2 * S, 20 * S))
+    tex.paste(edge, (22 * S, 2 * S)); tex.paste(edge, (34 * S, 2 * S))
+    tex.paste(solid.crop((0, 0, 10 * S, 2 * S)), (24 * S, 0)); tex.paste(solid.crop((0, 0, 10 * S, 2 * S)), (34 * S, 0))
     return tex
 
 

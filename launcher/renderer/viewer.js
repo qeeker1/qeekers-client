@@ -293,9 +293,10 @@ window.QViewer = (function () {
       build(v, ids, defs);
       const onlyHead = slots.every((sl) => sl === 'head' || sl === 'aura');
       const back = slots.includes('back') || slots.includes('pet');
-      v.playerObject.rotation.y = back ? Math.PI * 0.82 : -0.55;
-      v.playerObject.position.y = onlyHead ? -9 : -3;
-      v.zoom = onlyHead ? (slots.includes('aura') && slots.length === 1 ? 0.72 : 1.0) : 0.74;
+      v.playerObject.rotation.y = entry.rot ?? (back ? Math.PI * 0.82 : -0.55);
+      v.playerObject.position.y = entry.y ?? (onlyHead ? -9 : -3);
+      v.zoom = entry.zoom ?? (onlyHead ? (slots.includes('aura') && slots.length === 1 ? 0.72 : 1.0) : 0.74);
+      if (entry.t !== undefined) poseGroups(entry.t);
       v.render();
       out[key] = v.canvas.toDataURL('image/png');
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }

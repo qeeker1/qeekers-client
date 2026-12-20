@@ -10,6 +10,7 @@
 //   POST   /shop/buy           -> {key} oder {bundle} kaufen (Auth)
 //   PUT    /capes/preset/<id>  -> Shop-Cape anlegen (nur wenn kostenlos oder gekauft)
 //   POST   /admin/grant        -> {uuid, coins?, items?[]} Coins/Items gutschreiben (Header X-Admin-Key)
+//   POST   /tebex/webhook      -> Tebex-Kauf: Coins/Items automatisch gutschreiben (Signatur-geprüft)
 //   GET    /health             -> "ok"
 //
 // Wer ein Cape hochlädt, wird über den echten Minecraft-Token bei Mojang geprüft.
@@ -27,6 +28,9 @@ const ACCOUNT_DIR = path.resolve(process.env.ACCOUNT_DIR || path.join(__dirname,
 const SHOP_FILE = path.resolve(process.env.SHOP_FILE || path.join(__dirname, '..', 'launcher', 'resources', 'shop.json'));
 const PRESET_DIR = path.resolve(process.env.CAPE_PRESETS_DIR || path.join(__dirname, '..', 'launcher', 'resources', 'capes'));
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const TEBEX_SECRET = process.env.TEBEX_SECRET || '';
+const TEBEX_FILE = path.resolve(process.env.TEBEX_FILE || path.join(__dirname, 'tebex.json'));
+const TEBEX_IPS = ['18.209.80.3', '54.87.231.232'];
 const { dailyPicks, priceOf } = require('./shopdaily');
 const SHOP = fs.existsSync(SHOP_FILE) ? JSON.parse(fs.readFileSync(SHOP_FILE, 'utf8')) : { currency: { daily: 50, start: 200 }, daily: { count: 6, discounted: 2, discount: 0.3 }, items: [], bundles: [] };
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB (animierte Capes)
@@ -58,6 +62,40 @@ function owns(acc, key) {
   if (it.price === 0 && !it.exclusive) return true;
   return acc.owned.includes(key);
 }
+// ---------- Tebex ----------
+function tebexConfig() {
+  try { return JSON.parse(fs.readFileSync(TEBEX_FILE, 'utf8')); } catch { return { packages: {}, processed: [] }; }
+}
+function tebexSignatureOk(raw, signature) {
+  if (!TEBEX_SECRET || !signature) return false;
+  const bodyHash = crypto.createHash('sha256').update(raw).digest('hex');
+  const expected = crypto.createHmac('sha256', TEBEX_SECRET).update(bodyHash).digest('hex');
+  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+}
+function tebexCredit(subject, sign) {
+  const cfg = tebexConfig();
+  const txn = String(subject.transaction_id || '');
+  const mark = `${txn}:${sign > 0 ? 'paid' : 'refund'}`;
+  if (!txn || cfg.processed.includes(mark)) return { skipped: true };
+  const done = [];
+  for (const p of subject.products || []) {
+    const pkg = cfg.packages[String(p.id)];
+    if (!pkg) continue;
+    const uuid = normUuid((p.username && p.username.id) || (subject.customer && subject.customer.username && subject.customer.username.id));
+    if (!uuid) continue;
+    const qty = Math.max(1, Number(p.quantity) || 1);
+    const acc = loadAccount(uuid);
+    acc.coins = Math.max(0, acc.coins + sign * (pkg.coins || 0) * qty);
+    if (sign > 0) acc.owned = [...new Set([...acc.owned, ...(pkg.items || []).filter((k) => itemOf(k))])];
+    else acc.owned = acc.owned.filter((k) => !(pkg.items || []).includes(k));
+    saveAccount(uuid, acc);
+    done.push(`${uuid}: ${sign > 0 ? '+' : '-'}${(pkg.coins || 0) * qty} Coins${(pkg.items || []).length ? ` + ${pkg.items.join(', ')}` : ''}`);
+  }
+  cfg.processed = [...cfg.processed.slice(-5000), mark];
+  fs.writeFileSync(TEBEX_FILE, JSON.stringify(cfg, null, 2));
+  return { done };
+}
+
 const DAY_MS = 20 * 60 * 60 * 1000; // tägliche Belohnung alle 20 Stunden
 const accountView = (acc) => ({ coins: acc.coins, owned: acc.owned, dailyReady: Date.now() - (acc.lastDaily || 0) >= DAY_MS, nextDaily: (acc.lastDaily || 0) + DAY_MS });
 
@@ -148,6 +186,27 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+
+    // ---------- Tebex-Webhook ----------
+    if (req.method === 'POST' && url.pathname === '/tebex/webhook') {
+      const ip = String((process.env.TRUST_PROXY ? req.headers['x-forwarded-for'] : '') || req.socket.remoteAddress || '').split(',')[0].trim().replace('::ffff:', '');
+      if (process.env.TEBEX_IPS_ONLY === '1' && !TEBEX_IPS.includes(ip)) return send(res, 404, 'not found');
+      let raw;
+      try { raw = await readBody(req); } catch { return send(res, 413, 'too large'); }
+      if (!tebexSignatureOk(raw, String(req.headers['x-signature'] || ''))) return json(res, 403, { error: 'Ungültige Signatur' });
+      let hook;
+      try { hook = JSON.parse(raw.toString('utf8')); } catch { return json(res, 400, { error: 'Ungültige Daten' }); }
+      if (hook.type === 'validation.webhook') return json(res, 200, { id: hook.id });
+      if (hook.type === 'payment.completed') {
+        const r = tebexCredit(hook.subject || {}, 1);
+        if (r.done) r.done.forEach((d) => console.log(`[tebex] Kauf ${hook.subject.transaction_id}: ${d}`));
+      }
+      if (hook.type === 'payment.refunded' || hook.type === 'payment.dispute.opened') {
+        const r = tebexCredit(hook.subject || {}, -1);
+        if (r.done) r.done.forEach((d) => console.log(`[tebex] Rückbuchung ${hook.subject.transaction_id}: ${d}`));
+      }
+      return json(res, 200, { ok: true });
+    }
 
     // ---------- Shop ----------
     if (url.pathname.startsWith('/shop/')) {

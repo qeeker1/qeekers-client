@@ -7,3 +7,4 @@ cape-server/capes/
 *.log
 cape-server/cosmetics/
 cape-server/accounts/
+cape-server/tebex.json

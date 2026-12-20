@@ -5,3 +5,4 @@ mod/.gradle/
 mod/run/
 cape-server/capes/
 *.log
+cape-server/cosmetics/

@@ -1,36 +1,28 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const on = (channel) => (fn) => {
-  const handler = (_e, data) => fn(data);
-  ipcRenderer.on(channel, handler);
-  return () => ipcRenderer.removeListener(channel, handler);
-};
+// Nur diese Kanäle darf die Oberfläche aufrufen
+const INVOKE = [
+  'config:get', 'config:set',
+  'auth:restore', 'auth:login', 'auth:logout', 'account:info',
+  'skins:list', 'skins:pick', 'skins:save', 'skins:remove', 'skins:apply',
+  'capes:presets', 'capes:mine', 'capes:pick', 'capes:removeMine', 'cape:current', 'cape:apply', 'cape:remove', 'cape:mojang',
+  'cosmetics:defs', 'cosmetics:get', 'cosmetics:set',
+  'versions:list', 'mods:list', 'mods:toggle', 'mods:remove', 'mods:add', 'mods:search', 'mods:install',
+  'server:ping', 'game:launch',
+];
+const SEND = ['win:minimize', 'win:maximize', 'win:close', 'open:external', 'open:gamedir', 'open:logs', 'open:mods'];
+const EVENTS = ['launch:status', 'launch:progress', 'launch:started', 'launch:closed'];
 
 contextBridge.exposeInMainWorld('qeekers', {
-  window: {
-    minimize: () => ipcRenderer.send('win:minimize'),
-    maximize: () => ipcRenderer.send('win:maximize'),
-    close: () => ipcRenderer.send('win:close'),
+  call: (channel, arg) => {
+    if (!INVOKE.includes(channel)) return Promise.reject(new Error(`Unbekannter Kanal: ${channel}`));
+    return ipcRenderer.invoke(channel, arg);
   },
-  openExternal: (url) => ipcRenderer.send('open:external', url),
-  openGameDir: () => ipcRenderer.send('open:gamedir'),
-
-  getConfig: () => ipcRenderer.invoke('config:get'),
-  setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
-
-  restoreLogin: () => ipcRenderer.invoke('auth:restore'),
-  login: () => ipcRenderer.invoke('auth:login'),
-  logout: () => ipcRenderer.invoke('auth:logout'),
-
-  launch: (server) => ipcRenderer.invoke('game:launch', { server }),
-  onStatus: on('launch:status'),
-  onProgress: on('launch:progress'),
-  onStarted: on('launch:started'),
-  onClosed: on('launch:closed'),
-
-  capePresets: () => ipcRenderer.invoke('cape:presets'),
-  currentCape: () => ipcRenderer.invoke('cape:current'),
-  pickCape: () => ipcRenderer.invoke('cape:pick'),
-  applyCape: (opts) => ipcRenderer.invoke('cape:apply', opts),
-  removeCape: () => ipcRenderer.invoke('cape:remove'),
+  send: (channel, arg) => { if (SEND.includes(channel)) ipcRenderer.send(channel, arg); },
+  on: (channel, fn) => {
+    if (!EVENTS.includes(channel)) return () => {};
+    const h = (_e, d) => fn(d);
+    ipcRenderer.on(channel, h);
+    return () => ipcRenderer.removeListener(channel, h);
+  },
 });

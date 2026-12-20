@@ -16,6 +16,6 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void qeekers$branding(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
-                QeekersClient.NAME + " 1.0", 4, 4, 0xFFFFFF);
+                QeekersClient.NAME + " 2.0", 4, 4, 0xFFFFFF);
     }
 }

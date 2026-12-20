@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' data: https://mc-heads.net; style-src 'self'; script-src 'self'">
+        content="default-src 'self'; img-src 'self' data: blob: https://cdn.modrinth.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
   <title>Qeekers Client</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -12,9 +12,9 @@
   <header class="titlebar">
     <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client</div>
     <div class="titlebar-buttons">
-      <button id="btn-min" title="Minimieren">&#x2014;</button>
-      <button id="btn-max" title="Maximieren">&#x25A2;</button>
-      <button id="btn-close" class="close" title="Schließen">&#x2715;</button>
+      <button data-send="win:minimize" title="Minimieren">&#x2014;</button>
+      <button data-send="win:maximize" title="Maximieren">&#x25A2;</button>
+      <button data-send="win:close" class="close" title="Schließen">&#x2715;</button>
     </div>
   </header>
 
@@ -23,10 +23,10 @@
     <div class="login-card">
       <div class="qlogo login-logo"></div>
       <h1>Willkommen bei Qeekers</h1>
-      <p class="muted" id="login-hint">Melde dich mit deinem Microsoft-Konto an, um zu spielen.</p>
+      <p class="muted">Melde dich mit deinem Microsoft-Konto an, um zu spielen.</p>
       <button class="ms-btn" id="btn-ms-login">
         <svg viewBox="0 0 21 21" width="20" height="20" aria-hidden="true"><rect width="10" height="10" fill="#f25022"/><rect x="11" width="10" height="10" fill="#7fba00"/><rect y="11" width="10" height="10" fill="#00a4ef"/><rect x="11" y="11" width="10" height="10" fill="#ffb900"/></svg>
-        <span id="ms-label">Mit Microsoft anmelden</span>
+        Mit Microsoft anmelden
       </button>
       <div class="login-loading hidden" id="login-loading"><span class="spinner"></span> <span id="login-loading-text">Anmeldung wird geprüft …</span></div>
       <p class="login-small">Du brauchst ein gekauftes Minecraft: Java Edition. Dein Passwort gibst du nur bei Microsoft ein – der Qeekers Client sieht es nie.</p>
@@ -34,147 +34,215 @@
   </div>
 
   <div class="app">
-    <!-- Seitenleiste -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="qlogo brand-logo" role="img" aria-label="Qeekers Logo"></div>
-        <div class="brand-name">Qeekers</div>
-        <div class="brand-sub">Client</div>
-      </div>
-      <nav>
-        <span class="nav-pill" id="nav-pill"></span>
-        <button class="nav active" data-page="home"><span class="ico">&#x2302;</span> Home</button>
-        <button class="nav" data-page="servers"><span class="ico">&#x25A6;</span> Server</button>
-        <button class="nav" data-page="capes"><span class="ico">&#x2691;</span> Capes</button>
-        <button class="nav" data-page="settings"><span class="ico">&#x2699;</span> Einstellungen</button>
-        <button class="nav" data-page="about"><span class="ico">&#x24D8;</span> Über</button>
+    <!-- Icon-Leiste -->
+    <aside class="rail">
+      <div class="qlogo rail-logo" title="Qeekers Client"></div>
+      <nav id="nav">
+        <span class="rail-pill" id="rail-pill"></span>
+        <button class="rail-btn active" data-page="play"><svg viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.9l11.3-7.2a1 1 0 0 0 0-1.7L8.5 3.9A1 1 0 0 0 7 4.8z"/></svg><span>Play</span></button>
+        <button class="rail-btn" data-page="profiles"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg><span>Profile</span></button>
+        <button class="rail-btn" data-page="mods"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Mods</span></button>
+        <button class="rail-btn" data-page="skins"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="9" rx="2"/><path d="M9.5 6.5h.01M14.5 6.5h.01M5 21.5v-5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5"/></svg><span>Skins</span></button>
+        <button class="rail-btn" data-page="capes"><svg viewBox="0 0 24 24"><path d="M7 3h10l-.6 2.5L19 21l-3.5-1.6L12 21l-3.5-1.6L5 21 7.6 5.5z"/></svg><span>Capes</span></button>
+        <button class="rail-btn" data-page="cosmetics"><svg viewBox="0 0 24 24"><path d="M3.5 17.5 2.8 7.5l5.2 4L12 4.5l4 7 5.2-4-.7 10z"/><path d="M4 20.5h16"/></svg><span>Cosmetics</span></button>
+        <button class="rail-btn" data-page="servers"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7.5 7.2h.01M7.5 16.8h.01M11 7.2h5M11 16.8h5"/></svg><span>Server</span></button>
       </nav>
-      <div class="status"><span class="dot" id="status-dot"></span> <span id="status-text">Offline</span></div>
+      <button class="rail-btn rail-settings" data-page="settings" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.3"/></svg></button>
     </aside>
 
-    <main>
-      <!-- Account oben rechts -->
-      <div class="account" id="account">
-        <button class="account-btn" id="account-btn">
-          <img id="avatar" src="assets/icon.png" alt="">
-          <span id="account-name">Einloggen</span>
-          <span class="chev">&#x25BE;</span>
-        </button>
-        <div class="account-menu hidden" id="account-menu">
-          <button id="btn-logout">Ausloggen</button>
+    <main id="main">
+      <!-- Kopfzeile mit Konto -->
+      <div class="topbar">
+        <h1 class="page-heading" id="page-heading"></h1>
+        <div class="account">
+          <button class="account-btn" id="account-btn"><canvas id="avatar" width="32" height="32"></canvas><span id="account-name">–</span><span class="chev">&#x25BE;</span></button>
+          <div class="account-menu hidden" id="account-menu">
+            <div class="account-status"><span class="dot on"></span> Eingeloggt</div>
+            <button id="btn-logout">Ausloggen</button>
+          </div>
         </div>
       </div>
 
-      <!-- HOME -->
-      <section class="page active" id="page-home">
+      <!-- PLAY -->
+      <section class="page active" id="page-play" data-title="">
         <div class="hero">
           <div class="qlogo hero-logo"></div>
-          <div>
-            <h1>Qeekers</h1>
-            <p>Play. Build. Explore.</p>
-          </div>
+          <div><h2>Qeekers</h2><p>Play. Build. Explore.</p></div>
         </div>
-
         <div class="playbar glass">
-          <div class="version">
-            <div class="grass"></div>
-            <div>
-              <div class="v-title" id="v-title">Minecraft 1.20.4</div>
-              <div class="v-sub">Fabric · Qeekers Capes</div>
-            </div>
-          </div>
-          <select id="server-select" title="Wohin soll es gehen?"></select>
+          <label class="pick">
+            <span class="pick-icon grass"></span>
+            <span class="pick-text"><b id="play-profile-name">Qeekers</b><small id="play-profile-sub">Fabric 1.20.4</small></span>
+            <select id="play-profile" aria-label="Profil"></select>
+          </label>
+          <label class="pick server-pick">
+            <img class="pick-icon srv-icon" id="play-server-icon" alt="">
+            <span class="pick-text"><b id="play-server-name">Hauptmenü</b><small id="play-server-sub">Kein Server</small></span>
+            <select id="play-server" aria-label="Server"></select>
+          </label>
           <button class="play" id="btn-play"><span class="tri"></span> Play</button>
         </div>
-        <div class="progress hidden" id="progress">
-          <div class="progress-text" id="progress-text">Startet …</div>
-          <div class="progress-bar"><div id="progress-fill"></div></div>
-        </div>
-
-        <div class="news-head"><h2>News</h2></div>
-        <div class="news glass">
-          <canvas class="news-cape" id="news-cape" width="160" height="256"></canvas>
-          <div class="news-body">
-            <h3>Willkommen beim Qeekers Client!</h3>
-            <p>Login mit Microsoft, direkt auf ThunderSMP joinen und eigene Capes tragen – alle mit dem Client sehen sie.</p>
+        <div class="progress hidden" id="progress"><div class="progress-text" id="progress-text"></div><div class="progress-bar"><div id="progress-fill"></div></div></div>
+        <div class="news-row">
+          <div class="news glass">
+            <canvas class="news-cape" id="news-cape" width="160" height="256"></canvas>
+            <div><h3>Neu: Cosmetics &amp; Sets</h3><p>Froststurm, Phönix, Winterzauber und das qeeker-Set – mit Flügeln, Kronen, Begleitern und Partikeln. Alle mit dem Client sehen sie.</p></div>
           </div>
-          <div class="news-date">20. Dez 2026</div>
+          <div class="news glass small-card" id="news-server"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="page" id="page-profiles" data-title="Profile">
+        <div class="toolbar"><p class="muted">Jedes Profil hat eigene Version, Mods und Welten.</p><button class="btn primary" id="btn-new-profile">+ Neues Profil</button></div>
+        <div class="profile-grid" id="profile-grid"></div>
+      </section>
+
+      <!-- MODS -->
+      <section class="page" id="page-mods" data-title="Mods">
+        <div class="toolbar">
+          <select class="field" id="mods-profile" aria-label="Profil"></select>
+          <div class="row"><button class="btn" id="btn-mod-file">Datei hinzufügen</button><button class="btn ghost" id="btn-mod-folder">Ordner öffnen</button></div>
+        </div>
+        <div class="notice hidden" id="mods-vanilla">Dieses Profil ist Vanilla – für Mods brauchst du ein Fabric-Profil.</div>
+        <div class="two-col">
+          <div class="glass panel"><h3>Installiert</h3><div class="mod-list" id="mod-list"></div></div>
+          <div class="glass panel">
+            <h3>Mods finden <span class="muted small">über Modrinth</span></h3>
+            <form class="search" id="mod-search"><input id="mod-query" placeholder="z. B. Sodium, Iris, Lithium …"><button class="btn primary" type="submit">Suchen</button></form>
+            <div class="mod-list" id="mod-results"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SKINS -->
+      <section class="page" id="page-skins" data-title="Skins">
+        <div class="studio">
+          <div class="stage glass">
+            <div class="viewer-slot"></div>
+            <div class="stage-bar">
+              <div class="seg" data-anim><button data-v="idle" class="on">Stehen</button><button data-v="walk">Laufen</button><button data-v="run">Rennen</button></div>
+              <button class="btn small-btn" data-rotate>Drehen</button>
+            </div>
+          </div>
+          <div class="side">
+            <div class="glass panel">
+              <div class="panel-head"><h3>Deine Skins</h3><button class="btn small-btn" id="btn-skin-upload">+ Hochladen</button></div>
+              <div class="skin-grid" id="skin-grid"></div>
+              <div class="row wrap"><button class="btn primary" id="btn-skin-apply" disabled>Als Skin setzen</button><button class="btn ghost danger" id="btn-skin-delete" disabled>Löschen</button></div>
+            </div>
+            <div class="glass panel">
+              <div class="panel-head"><h3>Outfits</h3><button class="btn small-btn" id="btn-outfit-save">+ Aktuelles speichern</button></div>
+              <p class="muted small">Ein Outfit speichert Skin, Cape und Cosmetics zusammen – mit einem Klick wieder anziehen.</p>
+              <div class="outfit-list" id="outfit-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAPES -->
+      <section class="page" id="page-capes" data-title="Capes">
+        <div class="studio">
+          <div class="stage glass">
+            <div class="viewer-slot"></div>
+            <div class="stage-bar">
+              <div class="seg" id="cape-mode"><button data-v="cape" class="on">Cape</button><button data-v="elytra">Elytra</button></div>
+              <div class="seg" data-anim><button data-v="idle" class="on">Stehen</button><button data-v="walk">Laufen</button><button data-v="fly">Fliegen</button></div>
+            </div>
+          </div>
+          <div class="side">
+            <div class="tabs" id="cape-tabs">
+              <button data-v="all" class="on">Alle</button><button data-v="mine">Eigene</button><button data-v="fav">Favoriten</button><button data-v="mojang">Minecraft</button>
+            </div>
+            <div class="chips" id="cape-chips"></div>
+            <div class="cape-grid" id="cape-grid"></div>
+            <div class="side-actions glass">
+              <div class="sel-info"><b id="cape-sel-name">Kein Cape gewählt</b><small id="cape-sel-sub">Wähle links ein Cape aus</small></div>
+              <button class="btn ghost" id="btn-cape-upload">+ Eigenes</button>
+              <button class="btn ghost danger" id="btn-cape-remove">Ablegen</button>
+              <button class="btn primary" id="btn-cape-apply" disabled>Cape setzen</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COSMETICS -->
+      <section class="page" id="page-cosmetics" data-title="Cosmetics">
+        <div class="studio">
+          <div class="stage glass">
+            <div class="viewer-slot"></div>
+            <div class="stage-bar">
+              <div class="seg" data-anim><button data-v="idle" class="on">Stehen</button><button data-v="walk">Laufen</button><button data-v="fly">Fliegen</button></div>
+              <button class="btn small-btn" data-rotate>Drehen</button>
+            </div>
+          </div>
+          <div class="side">
+            <div class="chips" id="cos-chips"></div>
+            <div class="cos-scroll" id="cos-list"></div>
+            <div class="side-actions glass">
+              <div class="sel-info"><b id="cos-sel">Nichts angelegt</b><small id="cos-sel-sub">Ein Teil pro Platz: Kopf, Rücken, Hals, Begleiter, Aura</small></div>
+              <button class="btn ghost" id="btn-cos-clear">Alles ablegen</button>
+              <button class="btn primary" id="btn-cos-save" disabled>Speichern</button>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- SERVER -->
-      <section class="page" id="page-servers">
-        <h2 class="page-title">Server</h2>
-        <p class="muted">Server speichern und mit einem Klick beitreten.</p>
+      <section class="page" id="page-servers" data-title="Server">
+        <div class="toolbar"><p class="muted">Live-Status mit Server-Logo, Spielern und Ping.</p><button class="btn" id="btn-srv-refresh">Aktualisieren</button></div>
         <div class="server-list" id="server-list"></div>
         <form class="glass add-server" id="add-server">
           <input id="srv-name" placeholder="Name (z. B. ThunderSMP)" maxlength="32" required>
           <input id="srv-address" placeholder="Adresse (z. B. thundersmp.net)" maxlength="120" required>
-          <button type="submit" class="btn">Hinzufügen</button>
+          <button type="submit" class="btn primary">Hinzufügen</button>
         </form>
       </section>
 
-      <!-- CAPES -->
-      <section class="page" id="page-capes">
-        <h2 class="page-title">Capes</h2>
-        <p class="muted">Wähle ein Cape oder lade dein eigenes hoch (PNG, 64×32 oder HD-Vielfache). Jeder mit dem Qeekers Client sieht es.</p>
-        <div class="cape-layout">
-          <div class="cape-preview glass">
-            <canvas id="cape-canvas" width="320" height="512"></canvas>
-            <div class="cape-preview-label" id="cape-label">Kein Cape</div>
-            <div class="cape-actions">
-              <button class="btn primary" id="btn-apply" disabled>Cape setzen</button>
-              <button class="btn ghost" id="btn-remove">Entfernen</button>
-            </div>
-          </div>
-          <div>
-            <div class="cape-grid" id="cape-grid"></div>
-            <button class="btn upload" id="btn-upload">+ Eigenes Cape hochladen</button>
-          </div>
-        </div>
-      </section>
-
       <!-- EINSTELLUNGEN -->
-      <section class="page" id="page-settings">
-        <h2 class="page-title">Einstellungen</h2>
-        <div class="glass settings">
-          <div class="setting-block">
-            <div class="setting-title">Akzentfarbe</div>
-            <div class="swatches" id="swatches"></div>
+      <section class="page" id="page-settings" data-title="Einstellungen">
+        <div class="settings-grid">
+          <div class="glass panel">
+            <h3>Design</h3>
+            <div class="set-row"><span>Akzentfarbe</span><div class="swatches" id="swatches"></div></div>
+            <label class="set-row"><span>Animationen</span><input type="checkbox" class="switch" id="set-animations"></label>
           </div>
-          <label><span>Arbeitsspeicher (RAM): <b id="mem-value">4 GB</b></span>
-            <input type="range" id="set-memory" min="2" max="16" step="1">
-          </label>
-          <label><span>Java-Pfad <span class="muted">(leer = automatisch)</span></span>
-            <input id="set-java" placeholder="z. B. C:\Program Files\Eclipse Adoptium\jdk-21\bin\javaw.exe">
-          </label>
-          <label>Cape-Server
-            <input id="set-capeapi" placeholder="https://capes.thundersmp.net">
-          </label>
-          <label class="check"><input type="checkbox" id="set-close"> Launcher nach dem Start schließen</label>
-          <div class="row">
-            <button class="btn primary" id="btn-save">Speichern</button>
-            <button class="btn ghost" id="btn-gamedir">Spielordner öffnen</button>
+          <div class="glass panel">
+            <h3>Spiel</h3>
+            <label class="set-row"><span>Arbeitsspeicher <b id="mem-value">4 GB</b></span><input type="range" id="set-memory" min="1" max="16" step="1"></label>
+            <div class="set-row"><span>Fenstergröße</span><div class="row"><input class="field num" id="set-width" type="number" min="640"> <span class="muted">×</span> <input class="field num" id="set-height" type="number" min="480"></div></div>
+            <label class="set-row"><span>Vollbild</span><input type="checkbox" class="switch" id="set-fullscreen"></label>
+            <label class="set-col"><span>Zusätzliche JVM-Argumente</span><input class="field" id="set-jvm" placeholder="z. B. -XX:+UseG1GC"></label>
           </div>
-        </div>
-      </section>
-
-      <!-- ÜBER -->
-      <section class="page" id="page-about">
-        <h2 class="page-title">Über</h2>
-        <div class="glass about">
-          <div class="qlogo about-logo tile"></div>
-          <div>
-            <h3>Qeekers Client 1.0</h3>
-            <p class="muted">Minecraft 1.20.4 mit Fabric und Custom Capes. Gemacht für ThunderSMP.</p>
-            <p class="muted small">Nicht offiziell von Mojang oder Microsoft. Zum Spielen brauchst du einen gekauften Minecraft-Java-Account.</p>
+          <div class="glass panel">
+            <h3>Java</h3>
+            <label class="set-col"><span>Java-Pfad <small class="muted">(leer = automatisch)</small></span><input class="field" id="set-java" placeholder="C:\Program Files\Eclipse Adoptium\jdk-21\bin\javaw.exe"></label>
+            <p class="muted small">1.20.4 braucht Java 17+, ab 1.20.5 Java 21.</p>
+          </div>
+          <div class="glass panel">
+            <h3>Launcher</h3>
+            <label class="set-row"><span>Nach dem Start</span>
+              <select class="field" id="set-after"><option value="keep">Offen lassen</option><option value="minimize">Minimieren</option><option value="close">Schließen</option></select></label>
+            <label class="set-row"><span>Snapshots in der Versionsliste</span><input type="checkbox" class="switch" id="set-snapshots"></label>
+            <label class="set-col"><span>Cape-Server</span><input class="field" id="set-capeapi" placeholder="https://capes.thundersmp.net"></label>
+          </div>
+          <div class="glass panel">
+            <h3>Daten</h3>
+            <div class="row wrap"><button class="btn" data-send="open:gamedir">Spielordner öffnen</button><button class="btn" data-send="open:logs">Logs öffnen</button></div>
+            <p class="muted small" id="about-line">Qeekers Client 2.0 · Nicht offiziell von Mojang oder Microsoft.</p>
           </div>
         </div>
+        <div class="row end"><button class="btn primary" id="btn-save-settings">Speichern</button></div>
       </section>
     </main>
   </div>
 
+  <!-- Dialog -->
+  <div class="modal hidden" id="modal"><div class="modal-card glass" id="modal-card"></div></div>
   <div class="toast hidden" id="toast"></div>
+
+  <script src="vendor/skinview3d.bundle.js"></script>
+  <script src="viewer.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 package net.qeekers.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.qeekers.client.cosmetics.CosmeticDefs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +18,7 @@ public class QeekersClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        CosmeticDefs.load();
         LOGGER.info("{} geladen – Cape-Server: {}", NAME, capeApi());
     }
 }

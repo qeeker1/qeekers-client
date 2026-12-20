@@ -1,0 +1,74 @@
+package net.qeekers.client.cosmetics;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.qeekers.client.QeekersClient;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Liest assets/qeekers/cosmetics.json (dieselbe Datei wie im Launcher). */
+public final class CosmeticDefs {
+    public record Part(float x, float y, float z, float w, float h, float d,
+                       float r, float g, float b, float a, boolean glow, float rx, float ry, float rz) {}
+
+    public record Group(float px, float py, float pz, float rx, float ry, float rz,
+                        float flapAmp, float flapSpeed, float spin, float bobAmp, float bobSpeed, List<Part> parts) {}
+
+    public record Def(String id, String slot, String particle, List<Group> groups) {}
+
+    private static final Map<String, Def> DEFS = new HashMap<>();
+
+    private CosmeticDefs() {}
+
+    public static Def get(String id) { return DEFS.get(id); }
+
+    public static void load() {
+        try (InputStream in = CosmeticDefs.class.getResourceAsStream("/assets/qeekers/cosmetics.json")) {
+            if (in == null) { QeekersClient.LOGGER.warn("cosmetics.json fehlt in der Mod"); return; }
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (JsonElement e : root.getAsJsonArray("cosmetics")) {
+                JsonObject o = e.getAsJsonObject();
+                List<Group> groups = new ArrayList<>();
+                if (o.has("groups")) for (JsonElement ge : o.getAsJsonArray("groups")) groups.add(group(ge.getAsJsonObject()));
+                String particle = o.has("particle") ? o.get("particle").getAsString() : null;
+                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups));
+            }
+            QeekersClient.LOGGER.info("{} Cosmetics geladen", DEFS.size());
+        } catch (Exception ex) {
+            QeekersClient.LOGGER.error("cosmetics.json konnte nicht gelesen werden", ex);
+        }
+    }
+
+    private static float[] vec(JsonObject o, String key, float def) {
+        if (!o.has(key)) return new float[]{def, def, def};
+        JsonArray a = o.getAsJsonArray(key);
+        return new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()};
+    }
+
+    private static Group group(JsonObject g) {
+        float[] p = vec(g, "pivot", 0), r = vec(g, "rot", 0);
+        float flapAmp = 0, flapSpeed = 0, bobAmp = 0, bobSpeed = 0;
+        if (g.has("flap")) { flapAmp = g.getAsJsonObject("flap").get("amp").getAsFloat(); flapSpeed = g.getAsJsonObject("flap").get("speed").getAsFloat(); }
+        if (g.has("bob")) { bobAmp = g.getAsJsonObject("bob").get("amp").getAsFloat(); bobSpeed = g.getAsJsonObject("bob").get("speed").getAsFloat(); }
+        float spin = g.has("spin") ? g.get("spin").getAsFloat() : 0;
+        List<Part> parts = new ArrayList<>();
+        for (JsonElement pe : g.getAsJsonArray("parts")) {
+            JsonObject o = pe.getAsJsonObject();
+            float[] f = vec(o, "from", 0), s = vec(o, "size", 0), rot = vec(o, "rot", 0);
+            int rgb = Integer.parseInt(o.get("color").getAsString().substring(1), 16);
+            float alpha = o.has("opacity") ? o.get("opacity").getAsFloat() : 1f;
+            boolean glow = o.has("glow") && o.get("glow").getAsBoolean();
+            parts.add(new Part(f[0], f[1], f[2], s[0], s[1], s[2],
+                    ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha, glow, rot[0], rot[1], rot[2]));
+        }
+        return new Group(p[0], p[1], p[2], r[0], r[1], r[2], flapAmp, flapSpeed, spin, bobAmp, bobSpeed, parts);
+    }
+}

@@ -18,6 +18,8 @@ dependencies {
 
 processResources {
     inputs.property "version", project.version
+    // Cosmetics-Katalog aus dem Launcher mit in die Mod packen (eine Quelle für beide)
+    from('../launcher/resources/cosmetics.json') { into 'assets/qeekers' }
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }

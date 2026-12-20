@@ -3,6 +3,8 @@
 //   GET    /capes/<uuid>.png   -> Cape-Bild des Spielers (404 wenn keins)
 //   PUT    /capes              -> eigenes Cape hochladen (Body = PNG, Header: Authorization: Bearer <MC-Token>)
 //   DELETE /capes              -> eigenes Cape entfernen (gleicher Header)
+//   GET    /cosmetics/<uuid>.json -> {"equipped": [...]} angelegte Cosmetics
+//   PUT    /cosmetics          -> eigene Cosmetics speichern (JSON {"equipped": [...]}, gleicher Header)
 //   GET    /health             -> "ok"
 //
 // Wer ein Cape hochlädt, wird über den echten Minecraft-Token bei Mojang geprüft.
@@ -15,6 +17,7 @@ const crypto = require('node:crypto');
 
 const PORT = Number(process.env.PORT || 8080);
 const CAPE_DIR = path.resolve(process.env.CAPE_DIR || path.join(__dirname, 'capes'));
+const COSMETIC_DIR = path.resolve(process.env.COSMETIC_DIR || path.join(__dirname, 'cosmetics'));
 const MAX_BYTES = 1024 * 1024; // 1 MB
 const PROFILE_URL = process.env.PROFILE_URL || 'https://api.minecraftservices.com/minecraft/profile';
 // Optional: Nur diese UUIDs dürfen Capes setzen (kommagetrennt, leer = alle)
@@ -22,6 +25,7 @@ const ALLOWLIST = (process.env.ALLOWED_UUIDS || '')
   .split(',').map((s) => s.trim().replace(/-/g, '').toLowerCase()).filter(Boolean);
 
 fs.mkdirSync(CAPE_DIR, { recursive: true });
+fs.mkdirSync(COSMETIC_DIR, { recursive: true });
 
 const tokenCache = new Map(); // token-hash -> { uuid, name, expires }
 
@@ -109,6 +113,31 @@ const server = http.createServer(async (req, res) => {
         'Content-Type': 'image/png',
         'Cache-Control': 'public, max-age=60',
       });
+    }
+
+
+    const cm = url.pathname.match(/^\/cosmetics\/([0-9a-fA-F-]{32,36})\.json$/);
+    if (req.method === 'GET' && cm) {
+      const uuid = normUuid(cm[1]);
+      const file = uuid && path.join(COSMETIC_DIR, `${uuid}.json`);
+      if (!file || !fs.existsSync(file)) return send(res, 404, 'none');
+      return send(res, 200, fs.readFileSync(file), { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' });
+    }
+
+    if (url.pathname === '/cosmetics' && req.method === 'PUT') {
+      const user = await authenticate(req);
+      if (!user) return json(res, 401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+      let body;
+      try { body = JSON.parse((await readBody(req)).toString('utf8')); } catch { return json(res, 400, { error: 'Ungültige Daten' }); }
+      const list = Array.isArray(body.equipped) ? body.equipped : null;
+      if (!list || list.length > 8 || !list.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,32}$/.test(id))) {
+        return json(res, 400, { error: 'Ungültige Cosmetics-Liste' });
+      }
+      const file = path.join(COSMETIC_DIR, `${user.uuid}.json`);
+      if (list.length) fs.writeFileSync(file, JSON.stringify({ equipped: list }));
+      else fs.rmSync(file, { force: true });
+      console.log(`[cosmetics] ${user.name}: ${list.join(', ') || '(keine)'}`);
+      return json(res, 200, { ok: true, equipped: list });
     }
 
     if (url.pathname === '/capes' && (req.method === 'PUT' || req.method === 'DELETE')) {

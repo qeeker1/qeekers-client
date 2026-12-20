@@ -1,43 +1,54 @@
 const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Client } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const fabric = require('./src/fabric');
+const serverPing = require('./src/serverping');
 
-const MC_VERSION = '1.20.4';
+// ---------- Pfade & Konstanten ----------
+const QEEKERS_VERSION = '1.20.4'; // Version, für die es die Qeekers-Mod (Capes, Cosmetics) gibt
 const GAME_DIR = path.join(app.getPath('appData'), '.qeekers');
 const DATA_DIR = app.getPath('userData');
 const RES = app.isPackaged ? path.join(process.resourcesPath, 'resources') : path.join(__dirname, 'resources');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const TOKEN_FILE = path.join(DATA_DIR, 'session.bin');
+const SKIN_DIR = path.join(DATA_DIR, 'skins');
+const MYCAPE_DIR = path.join(DATA_DIR, 'capes');
 const LOG_FILE = path.join(GAME_DIR, 'launcher.log');
-
-const CAPE_NAMES = {
-  'qeeker-white': 'qeeker White',
-  'qeeker': 'qeeker',
-  'qeeker-thunder': 'qeeker Thunder',
-  'qeeker-galaxy': 'qeeker Galaxy',
-  'qeeker-gold': 'qeeker Gold',
-  'thunder': 'Thunder',
-  'ember': 'Ember',
-  'ocean': 'Ocean',
-  'mint': 'Mint',
-};
+const MC_API = 'https://api.minecraftservices.com/minecraft/profile';
+const MODRINTH = 'https://api.modrinth.com/v2';
+const UA = 'Qeekers/QeekersClient/1.0';
 
 const DEFAULT_CONFIG = {
+  // Design
+  accent: '#ffffff',
+  animations: true,
+  // Spiel
   memory: 4,
   javaPath: '',
+  jvmArgs: '',
+  width: 1280,
+  height: 720,
+  fullscreen: false,
+  // Launcher
+  afterLaunch: 'keep', // keep | minimize | close
+  showSnapshots: false,
   capeApi: 'http://localhost:8080',
-  closeOnLaunch: false,
-  accent: '#ffffff',
+  // Inhalte
   servers: [{ name: 'ThunderSMP', address: 'thundersmp.my-mc.net' }],
   lastServer: 'thundersmp.my-mc.net',
+  profiles: [{ id: 'qeekers', name: 'Qeekers', version: QEEKERS_VERSION, loader: 'fabric', builtin: true }],
+  selectedProfile: 'qeekers',
+  favorites: [],
+  outfits: [],
+  equipped: [],
 };
 
 let win;
-let mc = null; // msmc Minecraft-Objekt (eingeloggter Account)
+let mc = null; // msmc Minecraft-Objekt
 let gameRunning = false;
 const authManager = new Auth('select_account');
 
@@ -51,22 +62,47 @@ function log(...parts) {
 }
 
 function loadConfig() {
-  try { return { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; }
-  catch { return { ...DEFAULT_CONFIG }; }
+  let cfg;
+  try { cfg = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch { cfg = { ...DEFAULT_CONFIG }; }
+  if ('closeOnLaunch' in cfg) { cfg.afterLaunch = cfg.closeOnLaunch ? 'close' : 'keep'; delete cfg.closeOnLaunch; }
+  if (!cfg.profiles.some((p) => p.builtin)) cfg.profiles.unshift(DEFAULT_CONFIG.profiles[0]);
+  return cfg;
 }
 
-function saveConfig(cfg) {
+function saveConfig() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 }
 
 let config = loadConfig();
 
-function send(channel, data) {
-  if (win && !win.isDestroyed()) win.webContents.send(channel, data);
+const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
+const toDataUrl = (buf) => `data:image/png;base64,${Buffer.from(buf).toString('base64')}`;
+const fromDataUrl = (url) => {
+  if (typeof url !== 'string' || !url.startsWith('data:image/png;base64,')) throw new Error('Nur PNG-Bilder sind erlaubt.');
+  return Buffer.from(url.split(',')[1], 'base64');
+};
+const newId = () => crypto.randomBytes(6).toString('hex');
+const safeName = (s) => String(s || '').replace(/[^\w .\-äöüÄÖÜß()]/g, '').trim().slice(0, 40);
+
+function pngSize(buf) {
+  if (buf.length < 24 || buf.toString('ascii', 1, 4) !== 'PNG') return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-// Refresh-Token verschlüsselt speichern, damit man eingeloggt bleibt
+function readJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+}
+
+async function download(url, file) {
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error(`Download fehlgeschlagen (HTTP ${res.status})`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+}
+
+// ---------- Account ----------
+
 function saveSession(xbox) {
   const raw = xbox.save();
   const data = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(raw) : Buffer.from(raw);
@@ -77,18 +113,40 @@ function saveSession(xbox) {
 function readSession() {
   if (!fs.existsSync(TOKEN_FILE)) return null;
   const data = fs.readFileSync(TOKEN_FILE);
-  try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(data) : data.toString(); }
-  catch { return null; }
+  try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(data) : data.toString(); } catch { return null; }
 }
 
-function profile() {
-  return mc && mc.profile ? { name: mc.profile.name, uuid: mc.profile.id } : null;
-}
+const profile = () => (mc && mc.profile ? { name: mc.profile.name, uuid: mc.profile.id } : null);
 
 async function accessToken() {
   if (!mc) throw new Error('Bitte zuerst mit Microsoft einloggen.');
   if (!mc.validate()) await mc.refresh(true);
   return mc.mcToken;
+}
+
+async function mojang(method, url, body, isForm) {
+  const token = await accessToken();
+  const headers = { Authorization: `Bearer ${token}` };
+  if (body && !isForm) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : undefined });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    log('Mojang-API', method, url, res.status, txt);
+    if (res.status === 429) throw new Error('Zu viele Anfragen an Mojang – warte kurz und versuch es nochmal.');
+    throw new Error(`Mojang hat abgelehnt (HTTP ${res.status}).`);
+  }
+  return res.status === 204 ? null : res.json().catch(() => null);
+}
+
+// ---------- Java ----------
+
+function requiredJava(version) {
+  const m = String(version).match(/^1\.(\d+)(?:\.(\d+))?/);
+  if (!m) return 21; // Snapshots o.ä.: neuestes Java
+  const minor = Number(m[1]), patch = Number(m[2] || 0);
+  if (minor > 20 || (minor === 20 && patch >= 5)) return 21;
+  if (minor >= 17) return 17;
+  return 8;
 }
 
 function checkJava(javaPath) {
@@ -101,51 +159,56 @@ function checkJava(javaPath) {
     p.on('close', () => {
       const m = out.match(/version "(\d+)(?:\.(\d+))?/);
       if (!m) return resolve({ ok: false });
-      const major = m[1] === '1' ? Number(m[2]) : Number(m[1]);
-      resolve({ ok: major >= 17, major });
+      resolve({ ok: true, major: m[1] === '1' ? Number(m[2]) : Number(m[1]) });
     });
   });
 }
 
-function installMods() {
-  const src = path.join(RES, 'mods');
-  const dst = path.join(GAME_DIR, 'mods');
+// ---------- Profile & Mods ----------
+
+const getProfile = (id) => config.profiles.find((p) => p.id === id) || config.profiles[0];
+const profileDir = (p) => path.join(GAME_DIR, 'profiles', p.id);
+const modsDir = (p) => path.join(profileDir(p), 'mods');
+const hasQeekersMod = (p) => p.loader === 'fabric' && p.version === QEEKERS_VERSION;
+const bundledMods = () => {
+  const dir = path.join(RES, 'mods');
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.jar')) : [];
+};
+
+function installQeekersMod(p) {
+  const dst = modsDir(p);
   fs.mkdirSync(dst, { recursive: true });
-  // alte Versionen der eigenen Mod entfernen
-  for (const f of fs.readdirSync(dst)) {
-    if (f.startsWith('qeekers-client')) fs.rmSync(path.join(dst, f));
-  }
-  const jars = fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith('.jar')) : [];
-  for (const f of jars) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+  for (const f of fs.readdirSync(dst)) if (f.startsWith('qeekers-client')) fs.rmSync(path.join(dst, f));
+  if (!hasQeekersMod(p)) return 0;
+  const jars = bundledMods();
+  for (const f of jars) fs.copyFileSync(path.join(RES, 'mods', f), path.join(dst, f));
   return jars.length;
 }
 
-function toDataUrl(buf) {
-  return `data:image/png;base64,${Buffer.from(buf).toString('base64')}`;
+let manifestCache = null;
+async function versionList() {
+  if (!manifestCache) {
+    const [m, f] = await Promise.all([
+      fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json').then((r) => r.json()),
+      fetch('https://meta.fabricmc.net/v2/versions/game').then((r) => r.json()).catch(() => []),
+    ]);
+    const fabricSet = new Set(f.map((v) => v.version));
+    manifestCache = m.versions.map((v) => ({ id: v.id, type: v.type, date: v.releaseTime, fabric: fabricSet.has(v.id) }));
+  }
+  return manifestCache;
 }
 
 // ---------- Fenster ----------
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1200,
-    height: 720,
-    minWidth: 980,
-    minHeight: 620,
-    frame: false,
-    backgroundColor: '#0e0e10',
+    width: 1240, height: 760, minWidth: 1020, minHeight: 640,
+    frame: false, backgroundColor: '#0e0e10', show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
-  // Externe Links im Browser öffnen
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
@@ -155,28 +218,32 @@ function createWindow() {
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 
-// ---------- IPC: Fenster ----------
+const handle = (ch, fn) => ipcMain.handle(ch, (_e, arg) => fn(arg || {}));
 
+// ---------- IPC: Fenster & Ordner ----------
 ipcMain.on('win:minimize', () => win.minimize());
 ipcMain.on('win:maximize', () => (win.isMaximized() ? win.unmaximize() : win.maximize()));
 ipcMain.on('win:close', () => win.close());
 ipcMain.on('open:external', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.on('open:gamedir', () => { fs.mkdirSync(GAME_DIR, { recursive: true }); shell.openPath(GAME_DIR); });
+ipcMain.on('open:logs', () => { if (fs.existsSync(LOG_FILE)) shell.showItemInFolder(LOG_FILE); else shell.openPath(GAME_DIR); });
+ipcMain.on('open:mods', (_e, id) => { const d = modsDir(getProfile(id)); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
 
 // ---------- IPC: Config ----------
-
-ipcMain.handle('config:get', () => ({ ...config, mcVersion: MC_VERSION, gameDir: GAME_DIR }));
-ipcMain.handle('config:set', (_e, patch) => {
-  const allowed = ['memory', 'javaPath', 'capeApi', 'closeOnLaunch', 'servers', 'lastServer', 'accent'];
-  if ('accent' in patch && !/^#[0-9a-fA-F]{6}$/.test(patch.accent)) delete patch.accent;
-  for (const k of allowed) if (k in patch) config[k] = patch[k];
-  saveConfig(config);
+const CONFIG_KEYS = Object.keys(DEFAULT_CONFIG);
+handle('config:get', () => ({ ...config, qeekersVersion: QEEKERS_VERSION, gameDir: GAME_DIR, hasMod: bundledMods().length > 0 }));
+handle('config:set', (patch) => {
+  for (const k of CONFIG_KEYS) if (k in patch) config[k] = patch[k];
+  if (!/^#[0-9a-fA-F]{6}$/.test(config.accent)) config.accent = DEFAULT_CONFIG.accent;
+  config.memory = Math.min(32, Math.max(1, Number(config.memory) || 4));
+  config.width = Math.max(640, Number(config.width) || 1280);
+  config.height = Math.max(480, Number(config.height) || 720);
+  saveConfig();
   return config;
 });
 
 // ---------- IPC: Account ----------
-
-ipcMain.handle('auth:restore', async () => {
+handle('auth:restore', async () => {
   const raw = readSession();
   if (!raw) return null;
   try {
@@ -190,7 +257,7 @@ ipcMain.handle('auth:restore', async () => {
   }
 });
 
-ipcMain.handle('auth:login', async () => {
+handle('auth:login', async () => {
   try {
     const xbox = await authManager.launch('electron', { width: 520, height: 660, resizable: false, title: 'Mit Microsoft anmelden' });
     mc = await xbox.getMinecraft();
@@ -198,50 +265,304 @@ ipcMain.handle('auth:login', async () => {
     return profile();
   } catch (err) {
     log('Login fehlgeschlagen:', JSON.stringify(err));
-    // msmc wirft Fehlercodes wie "error.gui.closed" oder "error.auth.minecraft.entitlements"
     const code = typeof err === 'string' ? err : (err && err.message) || '';
     if (code.includes('gui.closed')) throw new Error('Login abgebrochen.');
-    if (code.includes('entitlements') || code.includes('profile')) {
-      throw new Error('Dieser Microsoft-Account besitzt kein Minecraft Java Edition.');
-    }
+    if (code.includes('entitlements') || code.includes('profile')) throw new Error('Dieser Microsoft-Account besitzt kein Minecraft Java Edition.');
     throw new Error('Login fehlgeschlagen. Details stehen in launcher.log.');
   }
 });
 
-ipcMain.handle('auth:logout', () => {
-  mc = null;
-  fs.rmSync(TOKEN_FILE, { force: true });
+handle('auth:logout', () => { mc = null; fs.rmSync(TOKEN_FILE, { force: true }); return true; });
+
+// Aktueller Skin + offizielle Minecraft-Capes des Accounts
+handle('account:info', async () => {
+  const p = await mojang('GET', MC_API);
+  const skin = (p.skins || []).find((s) => s.state === 'ACTIVE');
+  const textures = async (url) => {
+    const r = await fetch(url.replace(/^http:/, 'https:'));
+    return toDataUrl(Buffer.from(await r.arrayBuffer()));
+  };
+  return {
+    name: p.name,
+    uuid: p.id,
+    skin: skin ? await textures(skin.url) : null,
+    slim: skin ? skin.variant === 'SLIM' : false,
+    capes: await Promise.all((p.capes || []).map(async (c) => ({
+      id: c.id, name: c.alias, active: c.state === 'ACTIVE', image: await textures(c.url).catch(() => null),
+    }))),
+  };
+});
+
+// ---------- IPC: Skins ----------
+const SKIN_INDEX = path.join(SKIN_DIR, 'index.json');
+const skinIndex = () => readJson(SKIN_INDEX, []);
+
+handle('skins:list', () => {
+  const list = [{ id: 'default', name: 'Qeekers Standard', slim: false, builtin: true, image: toDataUrl(fs.readFileSync(path.join(RES, 'skins', 'default.png'))) }];
+  for (const s of skinIndex()) {
+    const f = path.join(SKIN_DIR, `${s.id}.png`);
+    if (fs.existsSync(f)) list.push({ ...s, image: toDataUrl(fs.readFileSync(f)) });
+  }
+  return list;
+});
+
+handle('skins:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Skin auswählen (PNG, 64x64)', filters: [{ name: 'PNG-Bild', extensions: ['png'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const buf = fs.readFileSync(r.filePaths[0]);
+  const size = pngSize(buf);
+  if (!size || size.width !== 64 || (size.height !== 64 && size.height !== 32)) throw new Error('Ein Skin muss 64×64 (oder 64×32) Pixel groß sein.');
+  return { name: path.basename(r.filePaths[0], '.png'), image: toDataUrl(buf) };
+});
+
+handle('skins:save', ({ name, slim, image }) => {
+  const buf = fromDataUrl(image);
+  fs.mkdirSync(SKIN_DIR, { recursive: true });
+  const id = newId();
+  fs.writeFileSync(path.join(SKIN_DIR, `${id}.png`), buf);
+  const list = skinIndex();
+  list.push({ id, name: safeName(name) || 'Mein Skin', slim: !!slim, added: Date.now() });
+  fs.writeFileSync(SKIN_INDEX, JSON.stringify(list, null, 2));
+  return id;
+});
+
+handle('skins:remove', ({ id }) => {
+  fs.rmSync(path.join(SKIN_DIR, `${id}.png`), { force: true });
+  fs.writeFileSync(SKIN_INDEX, JSON.stringify(skinIndex().filter((s) => s.id !== id), null, 2));
   return true;
 });
 
-// ---------- IPC: Spielstart ----------
+// Skin wirklich bei Minecraft setzen
+handle('skins:apply', async ({ image, slim }) => {
+  const form = new FormData();
+  form.append('variant', slim ? 'slim' : 'classic');
+  form.append('file', new Blob([fromDataUrl(image)], { type: 'image/png' }), 'skin.png');
+  await mojang('POST', `${MC_API}/skins`, form, true);
+  return true;
+});
 
-ipcMain.handle('game:launch', async (_e, { server }) => {
+// ---------- IPC: Capes ----------
+const capeManifest = () => readJson(path.join(RES, 'capes', 'capes.json'), { capes: [] }).capes;
+const MYCAPE_INDEX = path.join(MYCAPE_DIR, 'index.json');
+const myCapeIndex = () => readJson(MYCAPE_INDEX, []);
+
+handle('capes:presets', () => capeManifest()
+  .filter((c) => fs.existsSync(path.join(RES, 'capes', `${c.id}.png`)))
+  .map((c) => ({ ...c, image: toDataUrl(fs.readFileSync(path.join(RES, 'capes', `${c.id}.png`))) })));
+
+handle('capes:mine', () => myCapeIndex()
+  .filter((c) => fs.existsSync(path.join(MYCAPE_DIR, `${c.id}.png`)))
+  .map((c) => ({ ...c, image: toDataUrl(fs.readFileSync(path.join(MYCAPE_DIR, `${c.id}.png`))) })));
+
+handle('capes:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Cape-Bild auswählen (PNG, 64x32 oder HD)', filters: [{ name: 'PNG-Bild', extensions: ['png'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const buf = fs.readFileSync(r.filePaths[0]);
+  if (buf.length > 1024 * 1024) throw new Error('Datei ist größer als 1 MB.');
+  const size = pngSize(buf);
+  const ok = size && ((size.width === size.height * 2 && size.height % 32 === 0) || (size.height % 22 === 0 && size.width === (size.height / 22) * 46));
+  if (!ok) throw new Error('Capes müssen 64×32 (oder HD-Vielfache) bzw. 46×22 groß sein.');
+  fs.mkdirSync(MYCAPE_DIR, { recursive: true });
+  const id = newId();
+  fs.writeFileSync(path.join(MYCAPE_DIR, `${id}.png`), buf);
+  const list = myCapeIndex();
+  list.push({ id, name: safeName(path.basename(r.filePaths[0], '.png')) || 'Mein Cape', added: Date.now() });
+  fs.writeFileSync(MYCAPE_INDEX, JSON.stringify(list, null, 2));
+  return { id, name: list[list.length - 1].name, image: toDataUrl(buf) };
+});
+
+handle('capes:removeMine', ({ id }) => {
+  fs.rmSync(path.join(MYCAPE_DIR, `${id}.png`), { force: true });
+  fs.writeFileSync(MYCAPE_INDEX, JSON.stringify(myCapeIndex().filter((c) => c.id !== id), null, 2));
+  return true;
+});
+
+handle('cape:current', async () => {
+  const p = profile();
+  if (!p) return null;
+  try {
+    const res = await fetch(`${config.capeApi}/capes/${p.uuid}.png`, { cache: 'no-store' });
+    return res.ok ? toDataUrl(Buffer.from(await res.arrayBuffer())) : null;
+  } catch { throw new Error('Cape-Server nicht erreichbar.'); }
+});
+
+async function capeServer(method, pathname, body, type) {
+  const token = await accessToken();
+  let res;
+  try {
+    res = await fetch(`${config.capeApi}${pathname}`, { method, headers: { Authorization: `Bearer ${token}`, ...(type ? { 'Content-Type': type } : {}) }, body });
+  } catch { throw new Error('Cape-Server nicht erreichbar. Prüfe die Adresse in den Einstellungen.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Fehler vom Cape-Server (HTTP ${res.status})`);
+  return data;
+}
+
+// Qeekers-Cape setzen (Vorlage, eigenes Cape oder Bild)
+handle('cape:apply', async ({ preset, mine, image }) => {
+  let buf;
+  if (preset) {
+    if (!capeManifest().some((c) => c.id === preset)) throw new Error('Unbekanntes Cape.');
+    buf = fs.readFileSync(path.join(RES, 'capes', `${preset}.png`));
+  } else if (mine) {
+    buf = fs.readFileSync(path.join(MYCAPE_DIR, `${String(mine).replace(/\W/g, '')}.png`));
+  } else {
+    buf = fromDataUrl(image);
+  }
+  await capeServer('PUT', '/capes', buf, 'image/png');
+  return true;
+});
+
+handle('cape:remove', () => capeServer('DELETE', '/capes'));
+
+// Offizielles Minecraft-Cape setzen bzw. ausblenden (id = null)
+handle('cape:mojang', async ({ id }) => {
+  if (id) {
+    await mojang('PUT', `${MC_API}/capes/active`, { capeId: id });
+    await capeServer('DELETE', '/capes').catch(() => {}); // Qeekers-Cape weg, damit das Minecraft-Cape sichtbar ist
+  } else {
+    await mojang('DELETE', `${MC_API}/capes/active`);
+  }
+  return true;
+});
+
+// ---------- IPC: Cosmetics ----------
+handle('cosmetics:defs', () => readJson(path.join(RES, 'cosmetics.json'), { cosmetics: [] }).cosmetics);
+
+handle('cosmetics:get', async () => {
+  const p = profile();
+  if (!p) return config.equipped;
+  try {
+    const res = await fetch(`${config.capeApi}/cosmetics/${p.uuid}.json`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.equipped)) { config.equipped = data.equipped; saveConfig(); }
+    }
+  } catch { /* offline: lokale Auswahl */ }
+  return config.equipped;
+});
+
+handle('cosmetics:set', async ({ equipped }) => {
+  const list = (Array.isArray(equipped) ? equipped : []).filter((id) => /^[a-z0-9-]{1,32}$/.test(id)).slice(0, 8);
+  config.equipped = list;
+  saveConfig();
+  await capeServer('PUT', '/cosmetics', JSON.stringify({ equipped: list }), 'application/json');
+  return list;
+});
+
+// ---------- IPC: Profile & Versionen ----------
+handle('versions:list', async () => {
+  try { return await versionList(); } catch { throw new Error('Versionsliste konnte nicht geladen werden. Bist du online?'); }
+});
+
+// ---------- IPC: Mods ----------
+handle('mods:list', ({ profileId }) => {
+  const p = getProfile(profileId);
+  const dir = modsDir(p);
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.jar(\.disabled)?$/.test(f)) : [];
+  const list = files.filter((f) => !f.startsWith('qeekers-client')).map((f) => ({
+    file: f,
+    name: f.replace(/\.disabled$/, '').replace(/\.jar$/, ''),
+    enabled: !f.endsWith('.disabled'),
+    size: fs.statSync(path.join(dir, f)).size,
+  }));
+  if (hasQeekersMod(p) && bundledMods().length) list.unshift({ file: 'qeekers', name: 'Qeekers Client (Capes & Cosmetics)', enabled: true, builtin: true });
+  return list;
+});
+
+const modFile = (p, f) => {
+  const name = path.basename(String(f));
+  if (!/\.jar(\.disabled)?$/.test(name)) throw new Error('Ungültige Datei.');
+  return path.join(modsDir(p), name);
+};
+
+handle('mods:toggle', ({ profileId, file }) => {
+  const p = getProfile(profileId);
+  const src = modFile(p, file);
+  const dst = file.endsWith('.disabled') ? src.replace(/\.disabled$/, '') : `${src}.disabled`;
+  fs.renameSync(src, dst);
+  return true;
+});
+
+handle('mods:remove', ({ profileId, file }) => { fs.rmSync(modFile(getProfile(profileId), file), { force: true }); return true; });
+
+handle('mods:add', async ({ profileId }) => {
+  const p = getProfile(profileId);
+  const r = await dialog.showOpenDialog(win, { title: 'Mods hinzufügen (.jar)', filters: [{ name: 'Mod', extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
+  if (r.canceled) return 0;
+  fs.mkdirSync(modsDir(p), { recursive: true });
+  for (const f of r.filePaths) fs.copyFileSync(f, path.join(modsDir(p), path.basename(f)));
+  return r.filePaths.length;
+});
+
+handle('mods:search', async ({ profileId, query }) => {
+  const p = getProfile(profileId);
+  const facets = [['project_type:mod'], ['categories:fabric'], [`versions:${p.version}`]];
+  const url = `${MODRINTH}/search?limit=20&index=relevance&query=${encodeURIComponent(query || '')}&facets=${encodeURIComponent(JSON.stringify(facets))}`;
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error('Modrinth ist gerade nicht erreichbar.');
+  const data = await res.json();
+  return data.hits.map((h) => ({ id: h.project_id, title: h.title, description: h.description, icon: h.icon_url, downloads: h.downloads, author: h.author }));
+});
+
+async function installFromModrinth(p, projectId, seen = new Set()) {
+  if (seen.has(projectId)) return 0;
+  seen.add(projectId);
+  const url = `${MODRINTH}/project/${encodeURIComponent(projectId)}/version?loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([p.version]))}`;
+  const versions = await (await fetch(url, { headers: { 'User-Agent': UA } })).json();
+  if (!Array.isArray(versions) || !versions.length) throw new Error(`Keine passende Version für ${p.version} gefunden.`);
+  const v = versions[0];
+  const file = v.files.find((f) => f.primary) || v.files[0];
+  await download(file.url, path.join(modsDir(p), path.basename(file.filename)));
+  let count = 1;
+  for (const dep of v.dependencies || []) {
+    if (dep.dependency_type === 'required' && dep.project_id) count += await installFromModrinth(p, dep.project_id, seen).catch(() => 0);
+  }
+  return count;
+}
+
+handle('mods:install', async ({ profileId, projectId }) => {
+  const p = getProfile(profileId);
+  if (p.loader !== 'fabric') throw new Error('Mods brauchen ein Fabric-Profil.');
+  return installFromModrinth(p, projectId);
+});
+
+// ---------- IPC: Server ----------
+handle('server:ping', async ({ address }) => {
+  try { return await serverPing.ping(address); } catch (e) { return { online: false, error: e.message }; }
+});
+
+// ---------- IPC: Spielstart ----------
+handle('game:launch', async ({ profileId, server }) => {
   if (gameRunning) throw new Error('Minecraft läuft bereits.');
   await accessToken();
+  const p = getProfile(profileId);
 
+  const need = requiredJava(p.version);
   const java = await checkJava(config.javaPath);
-  if (!java.ok) {
-    throw new Error(java.major
-      ? `Java ${java.major} ist zu alt – Minecraft ${MC_VERSION} braucht Java 17 oder neuer.`
-      : 'Java wurde nicht gefunden. Installiere Java 17+ (z. B. Adoptium Temurin) oder trag den Pfad in den Einstellungen ein.');
-  }
+  if (!java.ok) throw new Error(`Java wurde nicht gefunden. Installiere Java ${need}+ (z. B. Adoptium Temurin) oder trag den Pfad in den Einstellungen ein.`);
+  if (java.major < need) throw new Error(`Java ${java.major} ist zu alt – Minecraft ${p.version} braucht Java ${need} oder neuer.`);
 
   gameRunning = true;
   try {
-    send('launch:status', 'Fabric wird vorbereitet …');
-    const custom = await fabric.ensure(GAME_DIR, MC_VERSION);
-    const modCount = installMods();
-    if (!modCount) send('launch:status', 'Hinweis: Qeekers-Mod fehlt – Capes sind deaktiviert');
+    let custom;
+    if (p.loader === 'fabric') {
+      send('launch:status', 'Fabric wird vorbereitet …');
+      custom = await fabric.ensure(GAME_DIR, p.version);
+    }
+    fs.mkdirSync(profileDir(p), { recursive: true });
+    const modCount = installQeekersMod(p);
+    if (hasQeekersMod(p) && !modCount) send('launch:status', 'Hinweis: Qeekers-Mod fehlt – Capes & Cosmetics sind deaktiviert');
 
-    const mem = Math.max(2, Number(config.memory) || 4);
+    const mem = Math.max(1, Number(config.memory) || 4);
+    const extra = String(config.jvmArgs || '').split(/\s+/).filter(Boolean);
     const options = {
       root: GAME_DIR,
       authorization: mc.mclc(),
-      version: { number: MC_VERSION, type: 'release', custom },
+      version: { number: p.version, type: 'release', ...(custom ? { custom } : {}) },
       memory: { max: `${mem}G`, min: '1G' },
-      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`],
-      overrides: { maxSockets: 8 },
+      window: { width: config.width, height: config.height, fullscreen: !!config.fullscreen },
+      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, ...extra],
+      overrides: { maxSockets: 8, gameDirectory: profileDir(p) },
     };
     if (config.javaPath) options.javaPath = config.javaPath;
     if (server) options.quickPlay = { type: 'multiplayer', identifier: server };
@@ -249,22 +570,22 @@ ipcMain.handle('game:launch', async (_e, { server }) => {
     const launcher = new Client();
     let started = false;
     launcher.on('debug', (m) => log(m));
-    launcher.on('progress', (p) => send('launch:progress', p));
-    launcher.on('download-status', (s) => send('launch:download', s));
+    launcher.on('progress', (e) => send('launch:progress', e));
     launcher.on('data', (d) => {
       log('[MC]', String(d).trim());
-      if (!started) {
-        started = true;
-        send('launch:started');
-        if (config.closeOnLaunch) setTimeout(() => app.quit(), 1500);
-      }
+      if (started) return;
+      started = true;
+      send('launch:started');
+      if (config.afterLaunch === 'close') setTimeout(() => app.quit(), 1500);
+      if (config.afterLaunch === 'minimize') win.minimize();
     });
     launcher.on('close', (code) => {
       gameRunning = false;
       send('launch:closed', code);
+      if (config.afterLaunch === 'minimize' && win && !win.isDestroyed()) win.restore();
     });
 
-    send('launch:status', 'Minecraft wird heruntergeladen …');
+    send('launch:status', `Minecraft ${p.version} wird vorbereitet …`);
     const proc = await launcher.launch(options);
     if (!proc) throw new Error('Minecraft konnte nicht gestartet werden (siehe launcher.log).');
     return true;
@@ -273,70 +594,4 @@ ipcMain.handle('game:launch', async (_e, { server }) => {
     log('Start fehlgeschlagen:', err.stack || err);
     throw err;
   }
-});
-
-// ---------- IPC: Capes ----------
-
-ipcMain.handle('cape:presets', () => {
-  const dir = path.join(RES, 'capes');
-  return Object.keys(CAPE_NAMES)
-    .filter((id) => fs.existsSync(path.join(dir, `${id}.png`)))
-    .map((id) => ({ id, name: CAPE_NAMES[id], image: toDataUrl(fs.readFileSync(path.join(dir, `${id}.png`))) }));
-});
-
-ipcMain.handle('cape:current', async () => {
-  const p = profile();
-  if (!p) return null;
-  try {
-    const res = await fetch(`${config.capeApi}/capes/${p.uuid}.png`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return toDataUrl(Buffer.from(await res.arrayBuffer()));
-  } catch {
-    throw new Error('Cape-Server nicht erreichbar.');
-  }
-});
-
-ipcMain.handle('cape:pick', async () => {
-  const r = await dialog.showOpenDialog(win, {
-    title: 'Cape-Bild auswählen (PNG, 64x32)',
-    filters: [{ name: 'PNG-Bild', extensions: ['png'] }],
-    properties: ['openFile'],
-  });
-  if (r.canceled || !r.filePaths[0]) return null;
-  const buf = fs.readFileSync(r.filePaths[0]);
-  if (buf.length > 1024 * 1024) throw new Error('Datei ist größer als 1 MB.');
-  return { name: path.basename(r.filePaths[0]), image: toDataUrl(buf) };
-});
-
-ipcMain.handle('cape:apply', async (_e, { preset, image }) => {
-  let buf;
-  if (preset) {
-    if (!CAPE_NAMES[preset]) throw new Error('Unbekanntes Cape.');
-    buf = fs.readFileSync(path.join(RES, 'capes', `${preset}.png`));
-  } else if (typeof image === 'string' && image.startsWith('data:image/png;base64,')) {
-    buf = Buffer.from(image.split(',')[1], 'base64');
-  } else {
-    throw new Error('Kein Cape ausgewählt.');
-  }
-  const token = await accessToken();
-  let res;
-  try {
-    res = await fetch(`${config.capeApi}/capes`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/png' },
-      body: buf,
-    });
-  } catch {
-    throw new Error('Cape-Server nicht erreichbar. Prüfe die Adresse in den Einstellungen.');
-  }
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Upload fehlgeschlagen (HTTP ${res.status})`);
-  return true;
-});
-
-ipcMain.handle('cape:remove', async () => {
-  const token = await accessToken();
-  const res = await fetch(`${config.capeApi}/capes`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error('Cape konnte nicht entfernt werden.');
-  return true;
 });

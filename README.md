@@ -8,8 +8,23 @@ qeekers-client/
 ├── mod/           Fabric-Mod für 1.20.4 – zeigt die Capes im Spiel an
 ├── cape-server/   Kleiner Server, der Capes speichert und ausliefert
 ├── branding/      Logo als Vektor (SVG) + PNG in allen Größen, weiß und farbig (color/)
+├── tools/         make_cosmetics.py – erzeugt den Cosmetics-Katalog (Launcher + Mod)
 └── .github/       Automatischer Build von Mod + Windows-Installer
 ```
+
+## Funktionen
+
+- **Play** – Profil und Server wählen, ein Klick startet und joint direkt
+- **Profile** – beliebig viele Profile mit eigener Minecraft-Version (Fabric oder Vanilla), eigenen Mods und Welten
+- **Mods** – an/aus schalten, entfernen, Dateien hinzufügen, Suche + Installation über Modrinth (inkl. benötigter Mods)
+- **Skins** – Skin-Bibliothek mit 3D-Vorschau, hochladen (Classic/Slim), mit einem Klick bei Minecraft setzen
+- **Outfits** – Skin + Cape + Cosmetics zusammen speichern und wieder anziehen
+- **Capes** – 21 HD-Capes (u. a. qeeker, PurpleBlud, ThunderSMP, Saison, Muster), Tabs Alle / Eigene / Favoriten / Minecraft,
+  3D-Vorschau als Cape oder Elytra, offizielle Minecraft-Capes aktivieren/ausblenden
+- **Cosmetics** – 35 Teile in Sets (qeeker, Winterzauber, Froststurm, Phönix, Donner, Void, Klassiker):
+  Kronen, Flügel mit Flügelschlag, Begleiter, Partikel-Auren – im Shop-Look mit 3D-Vorschau
+- **Server** – Live-Status mit echtem Server-Logo, MOTD, Spielerzahl und Ping
+- **Einstellungen** – Akzentfarbe, Animationen, RAM, Fenstergröße, Vollbild, JVM-Argumente, Java-Pfad, Verhalten nach dem Start
 
 ## So funktioniert's
 
@@ -48,6 +63,8 @@ capes.thundersmp.net {
     reverse_proxy localhost:8080
 }
 ```
+
+Der Server speichert auch die angelegten Cosmetics (`GET /cosmetics/<uuid>.json`, `PUT /cosmetics`).
 
 Die Adresse trägst du danach im Launcher unter **Einstellungen → Cape-Server** ein. Ändere dann am besten auch den
 Standardwert `capeApi` in `launcher/main.js`, damit alle Spieler ihn automatisch haben.
@@ -102,9 +119,15 @@ Der Client läuft auf **Minecraft 1.20.4**. Läuft ThunderSMP auf einer neueren 
 **ViaVersion** (+ ViaBackwards), damit 1.20.4-Spieler joinen können. Die Server-Liste lässt sich im Launcher bearbeiten.
 Die Voreinstellung steht in `DEFAULT_CONFIG` in `launcher/main.js`.
 
+## Eigene Cosmetics
+
+Alle Cosmetics stehen in `tools/make_cosmetics.py` (Würfel mit Farbe, Leuchten, Transparenz, Drehung, Flügelschlag,
+Drehen, Schweben, Partikel). Nach einer Änderung `python3 tools/make_cosmetics.py` ausführen – der Launcher und die Mod
+(beim nächsten Build) benutzen dann automatisch die neue Datei `launcher/resources/cosmetics.json`.
+
 ## Nächste Ideen
 
-- Cape-Shop über Tebex (Cape-Server mit `ALLOWED_UUIDS` oder eigener Rang-Abfrage)
+- Cape- und Cosmetic-Shop über Tebex (z. B. Legendär-Teile nur für Käufer)
 - Animierte Capes, Cosmetics (Hüte, Flügel)
 - Auto-Update für Launcher und Mod
 - Java automatisch mitliefern

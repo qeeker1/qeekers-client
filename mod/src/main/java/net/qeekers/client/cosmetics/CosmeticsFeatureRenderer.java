@@ -1,0 +1,144 @@
+package net.qeekers.client.cosmetics;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRendererContext;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.random.Random;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Zeichnet Qeekers-Cosmetics (Kronen, Flügel, Begleiter …) und erzeugt Aura-Partikel.
+ * Koordinaten wie im Launcher: Ursprung am Hals, y nach oben, z nach vorne.
+ */
+public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
+    private static final Identifier WHITE = new Identifier("qeekers", "white");
+    private static boolean whiteReady = false;
+    private static final Map<Integer, Long> LAST_PARTICLE = new HashMap<>();
+
+    public CosmeticsFeatureRenderer(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context) {
+        super(context);
+    }
+
+    private static void ensureWhite() {
+        if (whiteReady) return;
+        NativeImage img = new NativeImage(16, 16, false);
+        img.fillRect(0, 0, 16, 16, 0xFFFFFFFF);
+        MinecraftClient.getInstance().getTextureManager().registerTexture(WHITE, new NativeImageBackedTexture(img));
+        whiteReady = true;
+    }
+
+    @Override
+    public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player,
+                       float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
+        if (player.isInvisible()) return;
+        List<String> ids = CosmeticsManager.get(player.getUuid());
+        if (ids.isEmpty()) return;
+        ensureWhite();
+
+        float t = animationProgress / 20f; // Sekunden
+        VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));
+        for (String id : ids) {
+            CosmeticDefs.Def def = CosmeticDefs.get(id);
+            if (def == null) continue;
+            if ("aura".equals(def.slot())) { particles(player, def.particle()); continue; }
+
+            ModelPart bone = "head".equals(def.slot()) ? getContextModel().head : getContextModel().body;
+            matrices.push();
+            bone.rotate(matrices);
+            matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
+            for (CosmeticDefs.Group g : def.groups()) {
+                matrices.push();
+                float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
+                matrices.translate(g.px(), g.py() + bob, g.pz());
+                float ry = g.ry() + (g.flapAmp() == 0 ? 0 : (float) Math.sin(t * g.flapSpeed() * 2) * g.flapAmp()) + t * g.spin();
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(g.rx()));
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ry));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(g.rz()));
+                for (CosmeticDefs.Part p : g.parts()) {
+                    VertexConsumer vc = p.a() < 1f ? vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)) : solid;
+                    box(matrices, vc, p, p.glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light);
+                    if (p.a() < 1f) solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));
+                }
+                matrices.pop();
+            }
+            matrices.pop();
+        }
+    }
+
+    private static void box(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Part p, int light) {
+        matrices.push();
+        matrices.translate(p.x() + p.w() / 2, p.y() + p.h() / 2, p.z() + p.d() / 2);
+        if (p.rx() != 0) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(p.rx()));
+        if (p.ry() != 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(p.ry()));
+        if (p.rz() != 0) matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(p.rz()));
+        Matrix4f m = matrices.peek().getPositionMatrix();
+        Matrix3f n = matrices.peek().getNormalMatrix();
+        float x0 = -p.w() / 2, x1 = p.w() / 2, y0 = -p.h() / 2, y1 = p.h() / 2, z0 = -p.d() / 2, z1 = p.d() / 2;
+        float r = p.r(), g = p.g(), b = p.b(), a = p.a();
+        // je Seite 4 Ecken
+        quad(vc, m, n, r, g, b, a, light, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        quad(vc, m, n, r, g, b, a, light, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
+        quad(vc, m, n, r, g, b, a, light, 1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
+        quad(vc, m, n, r, g, b, a, light, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        quad(vc, m, n, r, g, b, a, light, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
+        quad(vc, m, n, r, g, b, a, light, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        matrices.pop();
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float r, float g, float b, float a, int light,
+                             float nx, float ny, float nz, float... v) {
+        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        for (int i = 0; i < 4; i++) {
+            vc.vertex(m, v[i * 3], v[i * 3 + 1], v[i * 3 + 2]).color(r, g, b, a).texture(uv[i][0], uv[i][1])
+              .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n, nx, ny, nz).next();
+        }
+    }
+
+    private static void particles(AbstractClientPlayerEntity player, String type) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.isPaused() || type == null) return;
+        long now = System.currentTimeMillis();
+        Long last = LAST_PARTICLE.get(player.getId());
+        if (last != null && now - last < 110) return; // ca. 9 pro Sekunde
+        LAST_PARTICLE.put(player.getId(), now);
+        if (LAST_PARTICLE.size() > 512) LAST_PARTICLE.clear();
+
+        Random rnd = player.getRandom();
+        double a = rnd.nextDouble() * Math.PI * 2, r = 0.4 + rnd.nextDouble() * 0.4;
+        double x = player.getX() + Math.cos(a) * r, z = player.getZ() + Math.sin(a) * r;
+        double y = player.getY() + rnd.nextDouble() * 1.9;
+        ParticleEffect effect;
+        double vx = 0, vy = 0, vz = 0;
+        switch (type) {
+            case "snow" -> { effect = ParticleTypes.SNOWFLAKE; y = player.getY() + 2.1 + rnd.nextDouble() * 0.4; vy = -0.03; }
+            case "flame" -> { effect = ParticleTypes.FLAME; y = player.getY() + rnd.nextDouble() * 0.6; vy = 0.04; }
+            case "spark" -> { effect = ParticleTypes.ELECTRIC_SPARK; vx = (rnd.nextDouble() - .5) * .2; vy = (rnd.nextDouble() - .5) * .2; vz = (rnd.nextDouble() - .5) * .2; }
+            case "portal" -> { effect = ParticleTypes.PORTAL; vx = -Math.cos(a) * .5; vz = -Math.sin(a) * .5; vy = -0.2; }
+            case "cherry" -> { effect = ParticleTypes.CHERRY_LEAVES; y = player.getY() + 2.2; }
+            case "sparkle" -> { effect = ParticleTypes.END_ROD; y = player.getY() + rnd.nextDouble() * 0.4; vy = 0.05; }
+            default -> { return; }
+        }
+        mc.world.addParticle(effect, x, y, z, vx, vy, vz);
+    }
+}

@@ -7,8 +7,11 @@ from wingart import capsule_mask, lerp
 WHITE = (255, 255, 255, 255)
 
 
-def osc(axis, amp, speed, phase=0):
-    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+def osc(axis, amp, speed, phase=0, **kw):
+    """kw: shape ("flap" | "noise"), move (stärker beim Laufen), moveSpeed (schneller beim Laufen)."""
+    d = {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+    d.update(kw)
+    return d
 
 
 def lighten(sh, k):
@@ -88,7 +91,7 @@ def witch_hat(m, cloth, band, buckle):
     parent = root; y = 0.8
     for i, (w, h) in enumerate(sizes):
         g = m.group((0, y if i == 0 else sizes[i - 1][1], 0), parent=parent,
-                    rot=[0 if i < 2 else -14 - i * 4, 0, 0], osc=[osc("z", 3 + i, 1.0, -i * 0.6)] if i >= 2 else None)
+                    rot=[0 if i < 2 else -14 - i * 4, 0, 0], osc=[osc("z", 3 + i, 0.6, -i * 0.6, shape="noise", move=1.5)] if i >= 2 else None)
         def front(pw, ph, s, i=i):
             t = Tex(pw, ph)
             t.bevel(np.ones((ph, pw), bool), cloth, outline=False, noise=0.15, seed=i, grad=1)
@@ -149,7 +152,8 @@ def ears(m, fur, inner, tip=None, h=5.5, w=4.2, fox=False):
         tt = t if side == 1 else Tex(pw, ph)
         if side == -1: tt.c = t.c[:, ::-1].copy(); tt.e = t.e[:, ::-1].copy()
         g = m.group((side * 2.6, 0, 0.5), parent=root, rot=[-8, 0, side * 12],
-                    osc=[osc("z", side * 6, 1.6, 0 if side == 1 else 2.0), osc("x", 4, 0.8, 1)])
+                    osc=[osc("z", side * 7, 1.1, 0 if side == 1 else 2.3, shape="noise"), osc("x", 5, 0.7, 1 + side, shape="noise", move=1.5)],
+                    moveRot=[16, 0, -side * 6])
         m.sprite(g, tt, (-w / 2, h, 0), 1 / m.density, 0.9)
     return root
 
@@ -186,8 +190,9 @@ def propeller_cap(m, a, b, c, bill):
 
 
 def halo(m, ring, y=11.5, r=4.4, spin=40):
-    root = m.group((0, y, 0), bob={"amp": 0.5, "speed": 1.1}, pulse=1.4)
-    rot_g = m.group((0, 0, 0), parent=root, spin=spin)
+    root = m.group((0, y, 0), bob={"amp": 0.45, "speed": 0.8}, pulse=1.3,
+                   osc=[osc("x", 7, 0.35, 0, shape="noise"), osc("z", 6, 0.3, 1.9, shape="noise")], moveRot=[-10, 0, 0])
+    rot_g = m.group((0, 0, 0), parent=root, spin=spin * 0.7)
     flat_g = m.group((0, 0, 0), parent=rot_g, rot=[90, 0, 0])
     n = int(r * 2 * m.density) + 2
     t = Tex(n, n)
@@ -237,7 +242,7 @@ def santa(m, red, fur):
     par = root; prev_h = 2.2
     for i, (w, h) in enumerate(sizes):
         g = m.group((0, prev_h, 0), parent=par, rot=[-4 if i < 2 else -22, 0, 0 if i < 2 else 10],
-                    osc=[osc("z", 3 + i * 1.5, 1.2, -i * 0.5)] if i >= 1 else None)
+                    osc=[osc("z", 3 + i * 1.5, 0.7, -i * 0.5, shape="noise", move=1.5)] if i >= 1 else None)
         m.cube(g, (-w / 2, 0, -w / 2), (w, h, w), flat(red, noise=0.15, seed=i + 3))
         par = g; prev_h = h
     pom = m.group((0, prev_h, 0), parent=par)

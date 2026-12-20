@@ -8,8 +8,10 @@ PX = 0.5                         # Modell-Pixel je Texel
 X0, Y1, TW, TH = -20.0, 12.0, 44, 46   # Texturfeld der Haut im Flügelraum
 
 
-def osc(axis, amp, speed, phase=0):
-    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+def osc(axis, amp, speed, phase=0, **kw):
+    d = {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+    d.update({k: v for k, v in kw.items() if v is not None})
+    return d
 
 
 S_, E_, W_ = (0.0, 0.0), (-5.0, 7.5), (-11.5, 9.5)
@@ -69,21 +71,43 @@ def bone(model, g, p0, p1, thick, paint, z=0.0):
     model.cube(g, (cx - L / 2, cy - thick / 2, z - thick / 2), (L, thick, thick), paint, rot=[0, 0, ang])
 
 
+SPLIT_X = E_[0]                  # Falz am Ellbogen: äußerer Teil (Unterarm, Finger, Haut) schwingt nach
+
+
 def dragon_wings(model, mem, edge, bone_pal, claw_pal, vein=None, glow_edge=False, root=(-1.6, -4.0, -2.15), lean=-24,
-                 spread=26, tilt=-6, flap=18, speed=1.0, pulse=1.6):
+                 spread=28, tilt=-6, flap=17, speed=1.1, pulse=1.6):
+    """Schulter schlägt mit echtem Flügelschlag ("flap"), der äußere Teil ab dem Ellbogen faltet verzögert
+    nach (Follow-through) – die Haut knickt am Ellbogen wie bei einer echten Fledermaus/Drachen-Schwinge.
+    Beim Laufen werden die Flügel enger angelegt und schlagen schneller."""
     tex = membrane(mem, edge, vein, glow_edge)
+    cut = int(round((SPLIT_X - X0) / PX))
+    t_out = Tex(cut + 1, TH); t_out.c = tex.c[:, :cut + 1].copy(); t_out.e = tex.e[:, :cut + 1].copy()
+    t_in = Tex(TW - cut, TH); t_in.c = tex.c[:, cut:].copy(); t_in.e = tex.e[:, cut:].copy()
     bp = face_flat(bone_pal, noise=0.1)
     cp = face_flat(claw_pal, noise=0.0)
     for side in (1, -1):
         base = model.group((root[0] * side, root[1], root[2]), rot=[lean, 0, 0])
-        g = model.group((0, 0, 0), parent=base, rot=[0, -spread * side, -tilt * side],
-                        osc=[osc("y", -flap * side, speed), osc("z", -5 * side, speed, 0.4)], pulse=pulse)
+        # +1 = weiter nach hinten gefaltet; Minimum (spread - flap) bleibt hinter dem Rücken
+        g = model.group((0, 0, 0), parent=base, rot=[0, -spread * side, -tilt * side], moveRot=[0, -10 * side, -6 * side],
+                        osc=[osc("y", -flap * side, speed, 0, shape="flap", move=0.5, moveSpeed=0.9),
+                             osc("z", -6 * side, speed, 0.3, shape="flap", move=0.3, moveSpeed=0.9),
+                             osc("x", 2.0, speed * 0.4, 1.0, shape="noise")], pulse=pulse)
         sg = model.group((0, 0, 0), parent=g, rot=[0, 0 if side == 1 else 180, 0])
-        model.sprite(sg, tex, (X0, Y1, 0), PX, 0, edges=False)
+        # innerer Teil: Haut bis zum Ellbogen + Oberarm
+        model.sprite(sg, t_in, (SPLIT_X, Y1, 0), PX, 0, edges=False)
         bone(model, sg, S_, E_, 1.4, bp)
-        bone(model, sg, E_, W_, 1.2, bp)
-        bone(model, sg, W_, (W_[0] - 1.8, W_[1] + 1.6), 0.8, cp)          # Daumenkralle
-        for i, f in enumerate(FINGERS):
-            bone(model, sg, W_, f, 0.9 if i < 2 else 0.8, bp)
-            bone(model, sg, f, lerp(W_, f, 1.08), 0.6, cp)                # Fingerspitze
         bone(model, sg, (E_[0], E_[1]), (E_[0] + 0.6, E_[1] + 1.4), 0.7, cp)  # Ellbogendorn
+        # äußerer Teil: dreht um die senkrechte Falzlinie am Ellbogen (die Naht bleibt geschlossen)
+        # lokal -z ist für beide Seiten "nach hinten" im Flügelraum -> Vorzeichen je Seite
+        og = model.group((SPLIT_X, 0, 0), parent=sg,
+                         osc=[osc("y", -side * 11, speed, -1.0, shape="flap", move=0.4, moveSpeed=0.9),
+                              osc("y", -side * 2.5, speed * 0.7, 0.5, shape="noise")])
+        dx = -SPLIT_X
+        sh = lambda p: (p[0] + dx, p[1])
+        model.sprite(og, t_out, (X0 + dx, Y1, 0), PX, 0, edges=False)
+        bone(model, og, sh(E_), sh(W_), 1.2, bp)
+        bone(model, og, sh(W_), sh((W_[0] - 1.8, W_[1] + 1.6)), 0.8, cp)          # Daumenkralle
+        # Finger: eigene Gelenke am Handgelenk, Spitzen schwingen leicht nach (ohne die Haut zu verlassen)
+        for i, f in enumerate(FINGERS):
+            bone(model, og, sh(W_), sh(f), 0.9 if i < 2 else 0.8, bp)
+            bone(model, og, sh(f), sh(lerp(W_, f, 1.08)), 0.6, cp)                # Fingerspitze

@@ -9,8 +9,15 @@ CLEAR = (0, 0, 0, 0)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def osc(axis, amp, speed, phase=0):
-    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+def osc(axis, amp, speed, phase=0, **kw):
+    """kw: shape ("flap"/"noise"), move (Amplitude beim Laufen), moveSpeed (Tempo beim Laufen)."""
+    d = {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+    d.update({k: v for k, v in kw.items() if v is not None})
+    return d
+
+
+def noise(axis, amp, speed, phase=0, **kw):
+    return osc(axis, amp, speed, phase, shape="noise", **kw)
 
 
 def flat(sh, **kw):
@@ -62,12 +69,17 @@ def logo_tex(n, ring=WHITE, bolt=(255, 210, 40, 255), glow=True):
 # Rücken
 # =====================================================================
 def tail(m, fur, tip, segs=7, glow_tip=False, fluffy=True):
-    root = m.group((0, -10.8, -1.8), rot=[-40, 0, 0], osc=[osc("y", 10, 1.1)])
+    # Wurzel: organisches Wedeln, beim Laufen stärker und angehoben
+    root = m.group((0, -10.8, -1.8), rot=[-40, 0, 0], osc=[noise("y", 8, 0.9, move=0.5, moveSpeed=0.8), noise("x", 3, 0.6, 1.3, move=0.8)],
+                   moveRot=[10, 0, 0])
     par = root; prev = 0
     sizes = [(2.4, 2.2), (3.4, 3.0), (4.4, 3.4), (4.8, 3.4), (4.4, 3.2), (3.4, 2.8), (2.2, 2.2)][:segs]
     for i, (w, ln) in enumerate(sizes):
+        # jedes Glied folgt dem vorigen verzögert (Welle läuft zur Spitze)
         g = m.group((0, 0, -prev * 0.85), parent=par, rot=[(10 + i * 4) if i else 0, 0, 0],
-                    osc=[osc("y", 6 + i * 1.5, 1.1, -0.5 * (i + 1))] if i else None)
+                    osc=[noise("y", 3 + i * 0.8, 0.9, -0.75 * (i + 1), move=0.3, moveSpeed=0.8),
+                         noise("x", 1.5 + i * 0.6, 0.6, 1.3 - 0.6 * (i + 1), move=0.8)] if i else None,
+                    moveRot=[-7, 0, 0] if i else None)
         col = tip if i >= len(sizes) - 2 else fur
         m.cube(g, (-w / 2, -w / 2, -ln), (w, w, ln), flat(col, noise=0.35 if fluffy else 0.12, seed=i, glow=glow_tip and col is tip))
         par = g; prev = ln
@@ -75,11 +87,14 @@ def tail(m, fur, tip, segs=7, glow_tip=False, fluffy=True):
 
 
 def dragon_tail(m, scale, spike, tipc, glow=True):
-    root = m.group((0, -10.8, -2.0), rot=[-28, 0, 0], osc=[osc("y", 12, 1.0)])
+    root = m.group((0, -10.8, -2.0), rot=[-28, 0, 0], osc=[noise("y", 10, 0.7, move=1.2, moveSpeed=0.7), noise("x", 3, 0.5, 2.0, move=1.0)],
+                   moveRot=[16, 0, 0])
     par = root; prev = 0
     sizes = [(3.4, 3.2), (3.0, 3.2), (2.6, 3.2), (2.2, 3.0), (1.8, 3.0), (1.4, 2.8), (1.0, 2.6)]
     for i, (w, ln) in enumerate(sizes):
-        g = m.group((0, 0, -prev), parent=par, rot=[7 if i else 0, 0, 0], osc=[osc("y", 6 + i * 1.5, 1.0, -0.6 * (i + 1))] if i else None)
+        g = m.group((0, 0, -prev), parent=par, rot=[7 if i else 0, 0, 0],
+                    osc=[noise("y", 4 + i * 1.6, 0.7, -0.7 * (i + 1), move=1.2, moveSpeed=0.7),
+                         noise("x", 1.2 + i * 0.5, 0.5, 2.0 - 0.6 * (i + 1), move=0.8)] if i else None)
         m.cube(g, (-w / 2, -w / 2, -ln), (w, w, ln), flat(scale, noise=0.2, seed=i))
         m.cube(g, (-0.3, w / 2 - 0.2, -ln * 0.7), (0.6, 0.9 + w * 0.25, ln * 0.4), flat(spike, glow=glow), rot=[-25, 0, 0])
         par = g; prev = ln
@@ -108,7 +123,8 @@ def katana_tex(blade, sheath, wrap, guard):
 
 
 def katana_back(m, *cols):
-    g = m.group((0, -9.6, -2.6), rot=[0, 0, 40])
+    # wippt beim Laufen leicht am Rücken mit
+    g = m.group((0, -9.6, -2.6), rot=[0, 0, 40], osc=[noise("z", 0.6, 0.6, move=4, moveSpeed=3), osc("x", 0.3, 5, move=6)])
     t = katana_tex(*cols)
     m.sprite(g, t, (-2, 12, 0), 0.55, 0.8)
     return g
@@ -138,7 +154,9 @@ def jetpack(m, metal, stripe, flame):
         m.cube(root, (x + 0.5, -10.0, -4.1), (2.2, 1.5, 2.2), flat(shades("#3a3d46")))
     m.cube(root, (-1.0, -7.0, -3.0), (2.0, 6.0, 1.2), flat(stripe))
     for x in (-2.2, 2.2):
-        fg = m.group((x, -10.2, -3.0), parent=root, osc=[osc("x", 6, 7.0), osc("z", 4, 5.0, 1.0)], pulse=8.0)
+        # Flammen flackern unruhig, beim Laufen wilder und nach hinten gezogen
+        fg = m.group((x, -10.2, -3.0), parent=root, osc=[noise("x", 7, 6.0, x, move=1.2, moveSpeed=0.5), noise("z", 5, 7.5, 1.0 + x, move=1.0)],
+                     moveRot=[-25, 0, 0], pulse=9.0)
         ft = flame_tex(*flame)
         ft.c = ft.c[::-1].copy(); ft.e = ft.e[::-1].copy()
         for k in range(2):
@@ -235,9 +253,10 @@ def ninja_mask(m, cloth, trim):
         t = Tex(pw, ph); t.bevel(solid(t), cloth, outline=False, noise=0.15, grad=1)
         t.put(t.rect(0, 0, pw, 1), trim[4]); return t
     m.cube(g, (-4.4, -0.2, -4.4), (8.8, 3.6, 8.8), {"f": f, "l": f, "r": f, "b": f, "t": None, "d": flat(cloth)})
-    knot = m.group((0, 2.0, -4.6), parent=g, osc=[osc("x", 10, 1.4)])
+    knot = m.group((0, 2.0, -4.6), parent=g, osc=[noise("x", 8, 1.2, move=2.0, moveSpeed=1.0)], moveRot=[-30, 0, 0])
     for side in (1, -1):
-        m.cube(knot, (side * 0.4 - 0.4, -3.5, -0.6), (0.8, 3.5, 0.3), flat(trim), rot=[0, 0, side * 14])
+        tg = m.group((side * 0.4, 0, -0.4), parent=knot, osc=[noise("z", side * 10, 1.4, side, move=1.5)])
+        m.cube(tg, (-0.4, -3.5, -0.2), (0.8, 3.5, 0.3), flat(trim), rot=[0, 0, side * 14])
     return g
 
 
@@ -252,7 +271,8 @@ def clown_nose(m):
 # =====================================================================
 def held(m, tex, px=0.5, grip=3, tilt=50, bone="armR"):
     """Bild wird wie ein Minecraft-Item gehalten: Seitenansicht, Spitze nach vorne oben."""
-    g = m.group((0, -10.6, 0.4), bone=bone, rot=[tilt, 0, 0])
+    # leichtes Nachschwingen in der Hand, beim Laufen stärker
+    g = m.group((0, -10.6, 0.4), bone=bone, rot=[tilt, 0, 0], osc=[noise("x", 2.5, 0.7, move=2.5, moveSpeed=2.0), noise("z", 1.5, 0.5, 1.7)])
     g2 = m.group((0, 0, 0), parent=g, rot=[0, 90, 0])
     m.sprite(g2, tex, (-tex.w * px / 2, (tex.h - grip) * px, 0), px, 0.7)
     return g
@@ -356,25 +376,68 @@ PLACE = "pet"   # "pet" = sitzt auf der Schulter, "buddy" = läuft hinter dir he
 
 
 def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5, ground=3.6, flying=False):
+    """Platzierung + Grundbewegung je nach Ort:
+    pet   – sitzt auf der linken Schulter, atmet, schaut sich um, hält sich beim Laufen fest (wippt mit)
+    buddy – steht hinter dir auf dem Boden; beim Laufen wippt der Körper im Schritttakt (Beine in den Tier-Funktionen)
+    flying – schwebt mit unruhigem Gleiten und neigt sich beim Laufen nach vorne"""
     if PLACE == "pet":
         s = 0.72
-        y = 0.2 + ground * s if not flying else 3.2
-        return m.group((6.0, y, -0.4), rot=[0, -10, 0], scale=s, bob={"amp": 0.25 if not flying else 0.7, "speed": 1.2},
-                       osc=[osc("y", 10, 0.5), osc("z", 2, 0.8)])
+        if flying:
+            return m.group((8.2, 4.4, -0.8), rot=[0, -10, 0], scale=s, bob={"amp": 0.7, "speed": 1.1},
+                           osc=[noise("z", 5, 0.5), noise("y", 12, 0.3, 1.0), noise("x", 3, 0.6, 2.0, move=2.0)], moveRot=[10, 0, 0])
+        return m.group((6.0, 0.2 + ground * s, -0.4), rot=[0, -10, 0], scale=s, bob={"amp": 0.08, "speed": 1.3},
+                       osc=[noise("y", 6, 0.25), osc("x", 1.2, 1.3), osc("z", 1, 5.0, move=4)])
     if PLACE == "buddy":
         s = 1.35
-        y = -24 + ground * s if not flying else -12.0
-        return m.group((11.0, y, -13.0), rot=[0, 8, 0], scale=s, bob={"amp": 0.7 if not flying else bob, "speed": 3.2 if not flying else speed},
-                       osc=[osc("z", 5, 1.6), osc("x", 4, 3.2)])
+        if flying:
+            return m.group((11.0, -11.0, -13.0), rot=[0, 8, 0], scale=s, bob={"amp": bob, "speed": speed},
+                           osc=[noise("z", 6, 0.5), noise("y", 10, 0.3, 1.0), noise("x", 3, 0.6, 2.0)], moveRot=[16, 0, 0])
+        # Rumpf-Wippen im Schritttakt (doppelte Beinfrequenz), nur beim Laufen deutlich
+        return m.group((11.0, -24 + ground * s, -13.0), rot=[0, 8, 0], scale=s, bob={"amp": 0.08, "speed": 1.2},
+                       osc=[osc("x", 0.4, 10, 0, move=6, moveSpeed=0.4), osc("z", 0.4, 5, 0, move=5, moveSpeed=0.4)], moveRot=[6, 0, 0])
     return m.group(BUDDY, rot=[0, -22, 0], scale=scale, bob={"amp": bob, "speed": speed},
                    osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
+
+
+def look(m, parent, pivot, amp_y=22, amp_x=7, seed=0.0):
+    """Kopf schaut sich organisch um."""
+    return m.group(pivot, parent=parent, osc=[noise("y", amp_y, 0.32, seed), noise("x", amp_x, 0.45, seed + 2.1), noise("z", 3, 0.4, seed + 4.0)])
+
+
+def leg(m, parent, pivot, size, paint, phase, sit_rot=None):
+    """Bein mit Drehpunkt an der Hüfte: Buddy läuft (gegenphasig), Pet sitzt."""
+    w, h, d = size
+    if PLACE == "pet":
+        g = m.group(pivot, parent=parent, rot=sit_rot or [0, 0, 0])
+    elif PLACE == "buddy":
+        g = m.group(pivot, parent=parent, osc=[osc("x", 3, 5, phase, move=10, moveSpeed=0.4)])
+    else:
+        g = m.group(pivot, parent=parent, osc=[osc("x", 8, 1.2, phase)])
+    m.cube(g, (-w / 2, -h, -d / 2), (w, h, d), paint)
+    return g
+
+
+def tail_chain(m, parent, pivot, sizes, paint_fn, base_rot=(-30, 0, 0), amp=10, speed=1.0, lift=18):
+    """Organischer Schweif: Welle läuft mit Verzug zur Spitze, beim Laufen stärker und angehoben."""
+    par = m.group(pivot, parent=parent, rot=list(base_rot), osc=[noise("y", amp, speed, move=1.0, moveSpeed=0.6), noise("x", amp * 0.25, speed * 0.7, 1.1)],
+                  moveRot=[lift, 0, 0])
+    prev = 0
+    groups = []
+    for i, (w, ln) in enumerate(sizes):
+        g = m.group((0, 0, -prev), parent=par, rot=[8 if i else 0, 0, 0],
+                    osc=[noise("y", amp * 0.6 + i * 2, speed, -0.8 * (i + 1), move=1.0, moveSpeed=0.6),
+                         noise("x", 2 + i, speed * 0.7, 1.1 - 0.7 * (i + 1))] if i else None)
+        m.cube(g, (-w / 2, -w / 2, -ln), (w, w, ln), paint_fn(i))
+        groups.append(g)
+        par = g; prev = ln
+    return groups
 
 
 def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
     root = buddy_root(m, 1.4, 1.1, flying=True)
     m.cube(root, (-1.8, -2.4, -3.2), (3.6, 3.4, 4.2), box6(furry(body), furry(body), bottom=flat(belly)))
     m.cube(root, (-1.3, -2.45, -1.6), (2.6, 2.6, 2.6), {"f": flat(belly), "b": None, "l": None, "r": None, "t": None, "d": None})
-    head = m.group((0, 0.6, 0.6), parent=root, osc=[osc("x", 6, 1.1, 1.0)])
+    head = look(m, root, (0, 0.6, 0.6), 20, 8, 0.3)
     m.cube(head, (-2.6, 0, -2.2), (5.2, 4.6, 4.6), box6(eyes_face(body, eye=(24, 18, 20, 255), blush=(255, 120, 140, 255)), furry(body)))
     m.cube(head, (-1.6, 0.3, 2.4), (3.2, 1.8, 1.4), box6(eyes_face(belly, eye=(60, 20, 20, 255), eye_y=0.2, gap=0.25, ew=1, eh=1, shine=False, blush=None), flat(body), bottom=flat(belly)))
     for sx in (1, -1):
@@ -392,14 +455,17 @@ def mini_dragon(m, body, belly, wing_m, wing_b, eye=(255, 210, 40, 255)):
     for sx in (1, -1):
         tt = wt if sx == 1 else Tex(18, 14)
         if sx == -1: tt.c = wt.c[:, ::-1].copy()
-        g = m.group((-sx * 1.2, 0.8, -1.2), parent=root, rot=[0, sx * 25, 0], osc=[osc("z", -sx * 30, 3.0)])
+        # Flügelschlag: schneller Abschlag, langsamer Aufschlag; Handteil schwingt verzögert nach
+        g = m.group((-sx * 1.2, 0.8, -1.2), parent=root, rot=[0, sx * 25, -sx * 10],
+                    osc=[osc("z", -sx * 34, 2.6, 0, shape="flap", move=0.3, moveSpeed=0.5), osc("y", sx * 6, 2.6, 0.8, shape="flap")])
         m.sprite(g, tt, ((-9 if sx == 1 else 0), 1.6, 0), 0.5, 0.4)
-    par = root; prev = 3.2
-    for i, w in enumerate([1.6, 1.3, 1.0, 0.7]):
-        g = m.group((0, -1.2 if i == 0 else 0, -prev), parent=par, rot=[8, 0, 0], osc=[osc("y", 16, 1.2, -0.6 * i)])
-        m.cube(g, (-w / 2, -w / 2, -2.0), (w, w, 2.0), flat(body))
-        par = g; prev = 2.0
-    m.cube(par, (-0.9, -0.2, -3.2), (1.8, 0.4, 1.4), flat(wing_m))
+    # kleine Beine baumeln im Flug
+    for sx in (1, -1):
+        for zz, ph in ((0.6, 0), (-2.4, 1.6)):
+            lg = m.group((sx * 1.0, -2.2, zz), parent=root, osc=[noise("x", 10, 0.8, ph + sx)], rot=[20, 0, 0])
+            m.cube(lg, (-0.45, -1.2, -0.45), (0.9, 1.2, 0.9), flat(belly))
+    gs = tail_chain(m, root, (0, -1.2, -3.2), [(1.6, 2.0), (1.3, 2.0), (1.0, 2.0), (0.7, 2.0)], lambda i: flat(body), base_rot=(8, 0, 0), amp=14, speed=0.9, lift=-10)
+    m.cube(gs[-1], (-0.9, -0.2, -3.2), (1.8, 0.4, 1.4), flat(wing_m))
     return root
 
 
@@ -417,9 +483,10 @@ def ghost(m, body, cheek, op=220):
         t.c[(yy >= ph - 2) & ((xx // 2) % 2 == 1)] = CLEAR
         t.c[..., 3] = np.where(t.c[..., 3] > 0, op, 0)
         return t
-    m.cube(root, (-3.0, -3.4, -3.0), (6.0, 6.8, 6.0), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None}, alpha=True)
+    body_g = m.group((0, 0, 0), parent=root, osc=[noise("z", 5, 0.6), noise("x", 4, 0.5, 1.4)])
+    m.cube(body_g, (-3.0, -3.4, -3.0), (6.0, 6.8, 6.0), {"f": front, "b": side, "l": side, "r": side, "t": side, "d": None}, alpha=True)
     for sx in (1, -1):
-        g = m.group((sx * 3.0, -1.0, 0.5), parent=root, osc=[osc("z", sx * 22, 1.8)])
+        g = m.group((sx * 3.0, -1.0, 0.5), parent=body_g, osc=[noise("z", sx * 24, 1.1, sx * 1.3), noise("x", 14, 0.8, sx * 2.0, move=1.5)])
         m.cube(g, ((0 if sx > 0 else -1.4), -0.7, -0.7), (1.4, 1.4, 1.4), side, alpha=True)
     return root
 
@@ -437,21 +504,28 @@ def bee(m):
         t.c[band] = B[3]
         return t
     face = eyes_face(Y, eye=(24, 20, 26, 255), eye_y=0.3, gap=0.22, eh=3, mouth=(60, 30, 20, 255))
-    m.cube(root, (-2.6, -2.4, -3.6), (5.2, 4.8, 6.4), {"f": face, "b": flat(B), "l": stripes, "r": stripes, "t": stripes, "d": stripes})
-    m.cube(root, (-0.4, -0.6, -4.6), (0.8, 0.8, 1.0), flat(B))
+    bd = m.group((0, 0, 0), parent=root, osc=[noise("x", 4, 0.7), noise("z", 4, 0.9, 1.0)])
+    m.cube(bd, (-2.6, -2.4, -3.6), (5.2, 4.8, 6.4), {"f": face, "b": flat(B), "l": stripes, "r": stripes, "t": stripes, "d": stripes})
+    stg = m.group((0, -0.2, -3.6), parent=bd, osc=[noise("x", 10, 1.3)])
+    m.cube(stg, (-0.4, -0.4, -1.0), (0.8, 0.8, 1.0), flat(B))
     for sx in (1, -1):
-        m.cube(root, (sx * 1.2 - 0.25, 2.4, 2.0), (0.5, 1.8, 0.5), flat(B), rot=[-25, 0, sx * 15])
+        an = m.group((sx * 1.2, 2.4, 2.0), parent=bd, rot=[-25, 0, sx * 15], osc=[noise("x", 12, 1.5, sx), noise("z", sx * 8, 1.2, sx * 2)])
+        m.cube(an, (-0.25, 0, -0.25), (0.5, 1.8, 0.5), flat(B))
         wt = Tex(10, 12)
         wm = wt.ellipse(5, 6, 5, 6)
         wt.put(wm, (225, 242, 255, 150)); wt.put(wm & ~erode(wm), (255, 255, 255, 230))
         wt.put(wt.line([(5, 11), (5, 2)], 1) & wm, (200, 225, 245, 200))
-        g = m.group((sx * 0.9, 2.4, -0.8), parent=root, rot=[0, 0, -sx * 20], osc=[osc("z", -sx * 30, 12.0)])
+        g = m.group((sx * 0.9, 2.4, -0.8), parent=bd, rot=[0, 0, -sx * 20], osc=[osc("z", -sx * 34, 11.0, 0, shape="flap", moveSpeed=0.3)])
         m.sprite(g, wt, ((0 if sx > 0 else -5), 6, 0), 0.5, 0, edges=False)
     return root
 
 
 def slime(m, inner, outer):
     root = buddy_root(m, 1.8, 1.4, osc_z=3, ground=3.6)
+    # Hüpfen: hoch/runter mit leichtem Nach-vorne-Kippen beim Absprung (Squash-Gefühl)
+    hop = m.group((0, -3.6, 0), parent=root, bob={"amp": 0.9 if PLACE == "buddy" else 0.35, "speed": 2.2 if PLACE == "buddy" else 1.6},
+                  osc=[osc("x", 4, 2.2, 0.8, move=1.5), noise("z", 3, 0.6)])
+    root = m.group((0, 3.6, 0), parent=hop, osc=[noise("y", 8, 0.3)])
     m.cube(root, (-1.8, -2.6, -1.8), (3.6, 3.6, 3.6), box6(eyes_face(inner, eye=(16, 40, 16, 255), eye_y=0.2, gap=0.24, ew=2, eh=2, mouth=(16, 40, 16, 255), blush=None), flat(inner)))
     def gel(pw, ph, s):
         t = flat(outer, noise=0.04)(pw, ph, s)
@@ -464,61 +538,67 @@ def slime(m, inner, outer):
 
 def axolotl(m, body, gill):
     root = buddy_root(m, 1.1, 1.0, ground=2.4)
-    m.cube(root, (-1.8, -1.6, -3.6), (3.6, 2.6, 5.0), box6(flat(body), flat(body), bottom=flat(lighten(body, 0.2))))
-    m.cube(root, (-2.6, -1.8, 1.2), (5.2, 3.6, 3.6), box6(eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.3, ew=2, eh=2, mouth=shades("#c2407a")[2]), flat(body)))
+    # Körper schlängelt sich beim Laufen leicht
+    bd = m.group((0, 0, 0), parent=root, osc=[osc("y", 2, 5, 0, move=4, moveSpeed=0.4)])
+    m.cube(bd, (-1.8, -1.6, -3.6), (3.6, 2.6, 5.0), box6(flat(body), flat(body), bottom=flat(lighten(body, 0.2))))
+    head = look(m, bd, (0, 0, 1.2), 16, 6, 0.7)
+    m.cube(head, (-2.6, -1.8, 0), (5.2, 3.6, 3.6), box6(eyes_face(body, eye=(20, 20, 26, 255), eye_y=0.25, gap=0.3, ew=2, eh=2, mouth=shades("#c2407a")[2]), flat(body)))
     for sx in (1, -1):
         for j, (y, rz) in enumerate([(1.6, 40), (0.4, 8), (-0.8, -25)]):
-            g = m.group((sx * 2.6, y, 2.6), parent=root, rot=[0, 0, sx * rz], osc=[osc("z", sx * 10, 1.6, j)])
+            g = m.group((sx * 2.6, y, 1.4), parent=head, rot=[0, 0, sx * rz], osc=[noise("z", sx * 12, 1.3, j * 1.7 + sx), noise("y", 6, 0.9, j)])
             m.cube(g, ((0 if sx > 0 else -2.0), -0.35, -0.35), (2.0, 0.7, 0.7), flat(gill))
             m.cube(g, ((1.4 if sx > 0 else -2.0), 0.35, -0.35), (0.6, 0.6, 0.7), flat(lighten(gill, 0.2)))
-        m.cube(root, (sx * 1.4 - 0.5, -2.4, 0.4), (1.0, 0.8, 1.0), flat(body))
-        m.cube(root, (sx * 1.4 - 0.5, -2.4, -3.0), (1.0, 0.8, 1.0), flat(body))
-    tl = m.group((0, -0.4, -3.6), parent=root, osc=[osc("y", 20, 1.2)])
+        # Beine paddeln diagonal gegenphasig
+        leg(m, bd, (sx * 1.6, -1.6, 0.9), (1.0, 0.8, 1.0), flat(body), 0 if sx > 0 else math.pi, sit_rot=[0, 0, sx * 30])
+        leg(m, bd, (sx * 1.6, -1.6, -2.5), (1.0, 0.8, 1.0), flat(body), math.pi if sx > 0 else 0, sit_rot=[0, 0, sx * 30])
+    tl = m.group((0, -0.4, -3.6), parent=bd, osc=[noise("y", 22, 1.0, move=0.8, moveSpeed=0.6)])
     m.cube(tl, (-0.3, -1.2, -3.4), (0.6, 2.6, 3.4), flat(body))
     return root
 
 
 def fox(m, fur, light, dark):
-    root = buddy_root(m, 1.0, 1.0)
+    root = buddy_root(m, 1.0, 1.0, ground=4.2)
     m.cube(root, (-1.8, -2.6, -3.4), (3.6, 3.0, 4.6), box6(furry(fur), furry(fur), bottom=flat(light)))
-    head = m.group((0, 0.2, 0.8), parent=root, osc=[osc("z", 6, 0.9)])
+    m.cube(root, (-1.2, -2.0, 0.9), (2.4, 2.2, 0.6), flat(light))   # helle Brust
+    head = look(m, root, (0, 0.2, 0.8), 24, 8, 0.0)
     m.cube(head, (-2.6, -0.2, -2.0), (5.2, 4.2, 4.2), box6(eyes_face(fur, eye=(26, 20, 20, 255), muzzle=light[4], nose=dark[1], eye_y=0.32, gap=0.24), furry(fur)))
     m.cube(head, (-1.2, 0.0, 2.2), (2.4, 1.4, 1.2), box6(flat(light), flat(light), top=flat(light)))
     m.cube(head, (-0.4, 0.9, 3.3), (0.8, 0.6, 0.3), flat(dark))
     for sx in (1, -1):
-        eg = m.group((sx * 1.6, 4.0, -0.4), parent=head, rot=[0, 0, -sx * 8], osc=[osc("z", sx * 6, 1.4, sx)])
+        # Ohren zucken unruhig, jedes für sich
+        eg = m.group((sx * 1.6, 4.0, -0.4), parent=head, rot=[0, 0, -sx * 8], osc=[noise("z", sx * 7, 1.9, sx * 2.3), noise("x", 6, 1.4, sx)])
         m.cube(eg, (-0.8, 0, -0.4), (1.6, 1.8, 0.8), flat(fur))
         m.cube(eg, (-0.4, 1.8, -0.3), (0.8, 0.8, 0.6), flat(dark))
+    # Trab: diagonale Beinpaare gegenphasig; Pet sitzt (Hinterbeine angewinkelt)
     for sx in (1, -1):
-        for zz in (0.4, -2.8):
-            m.cube(root, (sx * 1.1 - 0.5, -3.6, zz), (1.0, 1.0, 1.0), flat(dark))
-    tg = m.group((0, -1.4, -3.4), parent=root, rot=[-30, 0, 0], osc=[osc("y", 22, 1.1)])
-    m.cube(tg, (-1.1, -1.1, -3.4), (2.2, 2.2, 3.4), furry(fur))
-    m.cube(tg, (-0.9, -0.9, -4.8), (1.8, 1.8, 1.4), furry(light))
+        leg(m, root, (sx * 1.1, -2.4, 0.6), (1.0, 1.8, 1.0), flat(dark), 0 if sx > 0 else math.pi, sit_rot=[0, 0, 0])
+        leg(m, root, (sx * 1.1, -2.4, -2.6), (1.0, 1.8, 1.0), flat(dark), math.pi if sx > 0 else 0, sit_rot=[-80, 0, 0])
+    gs = tail_chain(m, root, (0, -1.0, -3.4), [(2.2, 1.8), (2.4, 1.8), (2.0, 1.6), (1.6, 1.4)],
+                    lambda i: furry(light) if i == 3 else furry(fur), base_rot=(-30, 0, 0), amp=14, speed=1.0, lift=24)
     return root
 
 
 def cat(m, fur, light, eye=(110, 220, 90, 255)):
-    root = buddy_root(m, 0.9, 1.0)
+    root = buddy_root(m, 0.9, 1.0, ground=4.0)
     m.cube(root, (-1.6, -2.6, -3.4), (3.2, 2.8, 4.6), box6(furry(fur), furry(fur), bottom=flat(light)))
-    head = m.group((0, 0.0, 0.8), parent=root, osc=[osc("z", 7, 0.8)])
+    head = look(m, root, (0, 0.0, 0.8), 26, 9, 1.7)
     m.cube(head, (-2.4, -0.2, -1.8), (4.8, 4.0, 3.8), box6(eyes_face(fur, eye=eye, glow_eyes=False, nose=(255, 140, 170, 255), muzzle=light[4], eye_y=0.3, gap=0.24), furry(fur)))
     for sx in (1, -1):
-        eg = m.group((sx * 1.5, 3.8, 0.4), parent=head, osc=[osc("z", sx * 8, 1.6, sx * 1.5)])
+        eg = m.group((sx * 1.5, 3.8, 0.4), parent=head, osc=[noise("z", sx * 9, 2.1, sx * 1.5), noise("y", sx * 6, 1.5, sx)])
         m.cube(eg, (-0.7, 0, -0.4), (1.4, 1.4, 0.8), flat(fur))
         m.cube(eg, (-0.4, 0.2, 0.41), (0.8, 0.8, 0.01), {"f": flat(shades("#ff9ec0")), "b": None, "l": None, "r": None, "t": None, "d": None})
-        for zz in (0.4, -2.8):
-            m.cube(root, (sx * 0.9 - 0.45, -3.6, zz), (0.9, 1.0, 0.9), flat(light))
-    par = m.group((0, -0.6, -3.4), parent=root, rot=[-50, 0, 0], osc=[osc("y", 18, 1.0)])
-    for i in range(3):
-        g = m.group((0, 0, -2.0 if i else 0), parent=par, rot=[14 if i else 0, 0, 0], osc=[osc("y", 10, 1.0, -0.6 * (i + 1))] if i else None)
-        m.cube(g, (-0.5, -0.5, -2.0), (1.0, 1.0, 2.0), flat(fur if i < 2 else light))
-        par = g
+    for sx in (1, -1):
+        leg(m, root, (sx * 0.9, -2.4, 0.8), (0.9, 1.6, 0.9), flat(light), 0 if sx > 0 else math.pi, sit_rot=[0, 0, 0])
+        leg(m, root, (sx * 0.9, -2.4, -2.4), (0.9, 1.6, 0.9), flat(light), math.pi if sx > 0 else 0, sit_rot=[-80, 0, 0])
+    # Katzenschweif: hoch aufgestellt, Spitze kringelt sich
+    tail_chain(m, root, (0, -0.6, -3.4), [(1.0, 2.0), (1.0, 2.0), (0.9, 2.0), (0.8, 1.6)],
+               lambda i: flat(light) if i == 3 else flat(fur), base_rot=(-55, 0, 0), amp=10, speed=0.7, lift=-10)
     return root
 
 
 def drone(m, body, light, rotor):
     root = buddy_root(m, 1.0, 1.2, osc_z=4, flying=True)
+    root = m.group((0, 0, 0), parent=root, osc=[noise("x", 6, 0.7), noise("z", 6, 0.8, 1.5)])   # Stabilisierung gegen Wind
     def face(pw, ph, s):
         t = Tex(pw, ph); t.bevel(solid(t), body, outline=True)
         ring = t.ellipse(pw / 2, ph / 2, pw * 0.32, ph * 0.32)
@@ -530,7 +610,7 @@ def drone(m, body, light, rotor):
     for k, (dx, dz) in enumerate([(1, 1), (-1, 1), (1, -1), (-1, -1)]):
         arm = m.group((dx * 2.2, 0.6, dz * 2.2), parent=root, rot=[0, 45 * (1 if dx * dz > 0 else -1), 0])
         m.cube(arm, (-0.4, -0.3, -0.4), (0.8, 0.6, 0.8), flat(body))
-        rot = m.group((0, 0.5, 0), parent=arm, spin=1440 * (1 if k % 2 else -1))
+        rot = m.group((0, 0.5, 0), parent=arm, spin=1440 * (1 if k % 2 else -1), osc=[noise("x", 3, 3, k)])
         m.cube(rot, (-1.8, 0, -0.3), (3.6, 0.2, 0.6), flat(rotor))
         m.cube(rot, (-0.3, 0, -1.8), (0.6, 0.2, 3.6), flat(rotor))
     return root
@@ -538,7 +618,7 @@ def drone(m, body, light, rotor):
 
 def mini_qeeker(m, skin_c=None):
     """Kleiner Würfel-qeeker: weißer Kopf mit Smiley (wie sein Skin)."""
-    root = buddy_root(m, 1.2, 1.0, ground=3.5)
+    root = buddy_root(m, 1.2, 1.0, ground=4.9)
     Wt = shades("#f4f4f8", light=0.5)
     def face(pw, ph, s):
         t = Tex(pw, ph); t.bevel(solid(t), Wt, outline=False, noise=0.05)
@@ -548,12 +628,21 @@ def mini_qeeker(m, skin_c=None):
         for x, y in [(0.25, 0.6), (0.33, 0.68), (0.42, 0.72), (0.5, 0.72), (0.58, 0.72), (0.66, 0.68), (0.73, 0.6)]:
             t.put(t.rect(int(pw * x), int(ph * y), 1, 1), e)
         return t
-    m.cube(root, (-2.5, -0.5, -2.5), (5, 5, 5), {"f": face, "b": flat(Wt), "l": flat(Wt), "r": flat(Wt), "t": flat(Wt), "d": flat(Wt)})
-    bd = shades("#ffd228")
-    m.cube(root, (-1.6, -3.5, -1.0), (3.2, 3.0, 2.0), flat(shades("#1c1c22")))
+    hd = look(m, root, (0, -0.5, 0), 18, 7, 2.5)
+    m.cube(hd, (-2.5, 0, -2.5), (5, 5, 5), {"f": face, "b": flat(Wt), "l": flat(Wt), "r": flat(Wt), "t": flat(Wt), "d": flat(Wt)})
+    dark = shades("#1c1c22")
+    m.cube(root, (-1.6, -3.5, -1.0), (3.2, 3.0, 2.0), flat(dark))
     lg = logo_tex(6)
     g = m.group((0, 0, 0), parent=root)
     m.sprite(g, lg, (-0.75, -1.2, 1.05), 0.25, 0.1, edges=False)
+    # Beine (gegenphasig) und Arme (gegen die Beine) wie ein kleiner Spieler
+    for sx in (1, -1):
+        leg(m, root, (sx * 0.8, -3.5, 0), (1.4, 1.4, 1.4), flat(shades("#26262c")), 0 if sx > 0 else math.pi, sit_rot=[-90, 0, 0])
+        if PLACE == "buddy":
+            ag = m.group((sx * 2.0, -0.7, 0), parent=root, osc=[osc("x", 3, 5, math.pi if sx > 0 else 0, move=8, moveSpeed=0.4), noise("z", sx * 3, 0.5)])
+        else:
+            ag = m.group((sx * 2.0, -0.7, 0), parent=root, osc=[noise("z", sx * 6, 0.6, sx), noise("x", 8, 0.5, sx * 2)])
+        m.cube(ag, (-0.6, -2.4, -0.6), (1.2, 2.4, 1.2), flat(Wt))
     return root
 
 
@@ -562,8 +651,8 @@ def mini_qeeker(m, skin_c=None):
 # =====================================================================
 def rune_circle(m, col, col2, R=13.0, n=None):
     """Leuchtender Runenkreis unter den Füßen (dreht sich)."""
-    root = m.group((0, -23.7, 0), pulse=1.2)
-    sp = m.group((0, 0, 0), parent=root, spin=24)
+    root = m.group((0, -23.7, 0), pulse=1.2, bob={"amp": 0.12, "speed": 0.8})
+    sp = m.group((0, 0, 0), parent=root, spin=24, osc=[noise("x", 1.2, 0.3), noise("z", 1.2, 0.35, 1.5)])
     fl = m.group((0, 0, 0), parent=sp, rot=[-90, 0, 0])
     N = n or 64
     t = Tex(N, N)
@@ -607,7 +696,8 @@ def orbit_crystals(m, sh, n=3, r=10, y=-5.0):
     t = crystal_tex(sh)
     for k in range(n):
         g = m.group((0, 0, 0), parent=root, rot=[0, 360 / n * k, 0])
-        g2 = m.group((r, 0, 0), parent=g, bob={"amp": 1.2, "speed": 1.4 + k * 0.2}, spin=-140)
+        g2 = m.group((r, 0, 0), parent=g, bob={"amp": 1.2, "speed": 1.4 + k * 0.2}, spin=-140,
+                     osc=[noise("x", 12, 0.5, k * 2.1), noise("z", 10, 0.4, k * 1.3)])
         for j in range(2):
             g3 = m.group((0, 0, 0), parent=g2, rot=[0, 90 * j, 0])
             m.sprite(g3, t, (-2, 4, 0), 0.5, 0.6)
@@ -618,13 +708,14 @@ def orbit_swords(m, tex, n=4, r=9, y=-3.0):
     root = m.group((0, y, 0), spin=-40)
     for k in range(n):
         g = m.group((0, 0, 0), parent=root, rot=[0, 360 / n * k, 0])
-        g2 = m.group((0, 0, r), parent=g, rot=[180, 90, 0], bob={"amp": 0.8, "speed": 1.2 + k * 0.15})
+        g2 = m.group((0, 0, r), parent=g, rot=[180, 90, 0], bob={"amp": 0.8, "speed": 1.2 + k * 0.15},
+                     osc=[noise("x", 6, 0.5, k * 1.7), noise("z", 5, 0.45, k * 2.3)])
         m.sprite(g2, tex, (-tex.w * 0.25, tex.h * 0.25, 0), 0.5, 0.6)
     return root
 
 
 def floating_logo(m, y=13.5):
-    root = m.group((0, y, 0), bone="head", bob={"amp": 0.6, "speed": 1.0}, spin=60, pulse=1.5)
+    root = m.group((0, y, 0), bone="head", bob={"amp": 0.6, "speed": 1.0}, spin=60, pulse=1.5, osc=[noise("x", 8, 0.4), noise("z", 8, 0.35, 1.9)])
     t = logo_tex(20)
     m.sprite(root, t, (-5, 5, 0), 0.5, 1.0)
     return root

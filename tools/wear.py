@@ -9,8 +9,11 @@ WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
 
-def osc(axis, amp, speed, phase=0):
-    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+def osc(axis, amp, speed, phase=0, **kw):
+    """kw: shape ("flap" | "noise"), move (stärker beim Laufen), moveSpeed (schneller beim Laufen)."""
+    d = {"axis": axis, "amp": round(float(amp), 2), "speed": round(float(speed), 3), "phase": round(float(phase), 3)}
+    d.update({k: (round(float(v), 3) if not isinstance(v, str) else v) for k, v in kw.items()})
+    return d
 
 
 def flat(sh, **kw):
@@ -75,36 +78,48 @@ def beanie(m, base, bands, pom, flaps=False):
     sh = base
     m.cube(root, (-4.6, 1.6, -4.6), (9.2, 3.4, 9.2), knit_faces(sh, bands, 7))
     m.cube(root, (-4.9, 0.0, -4.9), (9.8, 1.9, 9.8), knit_faces(bands[0][2], [], 4))
-    top = m.group((0, 5.0, 0), parent=root, osc=[osc("z", 4, 1.2), osc("x", 3, 0.9, 1)])
+    # Spitze gibt leicht nach, der Bommel schwingt verzögert hinterher und weht beim Laufen nach hinten
+    top = m.group((0, 5.0, 0), parent=root, osc=[osc("z", 2.5, 0.7, 0, shape="noise", move=1.5), osc("x", 2, 0.55, 1, shape="noise", move=1.5)],
+                  moveRot=[-6, 0, 0])
     m.cube(top, (-3.2, 0, -3.2), (6.4, 1.2, 6.4), knit_faces(sh, [], 2))
-    m.cube(top, (-1.6, 1.0, -1.6), (3.2, 3.0, 3.2), flat(pom, noise=0.35, seed=4))
+    pomg = m.group((0, 1.0, 0), parent=top, osc=[osc("z", 7, 0.7, -0.9, shape="noise", move=1.8, moveSpeed=0.6),
+                                                 osc("x", 6, 0.55, 0.1, shape="noise", move=1.8, moveSpeed=0.6)], moveRot=[-14, 0, 0])
+    m.cube(pomg, (-1.6, 0, -1.6), (3.2, 3.0, 3.2), flat(pom, noise=0.35, seed=4))
     if flaps:
         for sx in (1, -1):
-            fg = m.group((sx * 4.7, 0.4, 0), parent=root, osc=[osc("z", sx * 4, 1.1, sx)])
+            fg = m.group((sx * 4.7, 0.4, 0), parent=root, moveRot=[10, 0, sx * 4],
+                         osc=[osc("z", sx * 3, 0.6, sx, shape="noise", move=1.5), osc("x", 3, 0.5, sx + 1, shape="noise", move=2)])
             m.cube(fg, ((-0.3 if sx > 0 else -0.6), -4.2, -1.8), (0.9, 4.4, 3.6), knit_faces(bands[0][2], [], 8))
-            tg = m.group((sx * 0.1, -4.2, 0), parent=fg, osc=[osc("z", sx * 12, 1.3, sx)])
-            m.cube(tg, (-0.4, -3.0, -0.4), (0.8, 3.0, 0.8), flat(pom, noise=0.3))
-            m.cube(tg, (-0.9, -4.6, -0.9), (1.8, 1.8, 1.8), flat(pom, noise=0.35))
+            # Kordel + Quaste: zwei Glieder, jedes mit mehr Verzug (wie ein Pendel)
+            tg = m.group((sx * 0.1, -4.2, 0), parent=fg, moveRot=[22, 0, 0],
+                         osc=[osc("z", sx * 9, 0.75, sx - 0.8, shape="noise", move=1.6, moveSpeed=0.5), osc("x", 8, 0.6, sx, shape="noise", move=2)])
+            m.cube(tg, (-0.4, -1.6, -0.4), (0.8, 1.6, 0.8), flat(pom, noise=0.3))
+            tg2 = m.group((0, -1.6, 0), parent=tg, moveRot=[14, 0, 0],
+                          osc=[osc("z", sx * 12, 0.75, sx - 1.7, shape="noise", move=1.6, moveSpeed=0.5), osc("x", 10, 0.6, sx - 0.9, shape="noise", move=2)])
+            m.cube(tg2, (-0.4, -1.4, -0.4), (0.8, 1.4, 0.8), flat(pom, noise=0.3))
+            m.cube(tg2, (-0.9, -3.0, -0.9), (1.8, 1.8, 1.8), flat(pom, noise=0.35))
     return root
 
 
 def crystal_horns(m, sh):
-    root = m.group((0, 7.2, 0), pulse=1.4)
+    root = m.group((0, 7.2, 0))
     for sx in (1, -1):
         base = m.group((sx * 2.4, 0.4, 0.8), parent=root, rot=[-14, 0, -sx * 18])
         m.cube(base, (-1.3, -0.6, -1.3), (2.6, 1.4, 2.6), flat(shades("#2a2a30"), noise=0.2))
         par, prev = base, 0.6
         for i, (w, ln) in enumerate([(2.0, 2.2), (1.6, 2.0), (1.1, 1.8)]):
-            g = m.group((0, prev, 0), parent=par, rot=[-6, 0, -sx * 6])
+            g = m.group((0, prev, 0), parent=par, rot=[-6, 0, -sx * 6], pulse=0.9 + i * 0.35)
             m.cube(g, (-w / 2, 0, -w / 2), (w, ln, w), flat(sh, glow=i > 0, noise=0.1, seed=i))
             par, prev = g, ln
-        tip = m.group((0, prev, 0), parent=par)
+        tip = m.group((0, prev, 0), parent=par, pulse=2.6 + (0.4 if sx > 0 else 0))
         m.cube(tip, (-0.35, 0, -0.35), (0.7, 1.1, 0.7), flat(shades("#ffffff", light=0.3), glow=True))
     return root
 
 
 def snow_halo(m, col):
-    root = m.group((0, 11.5, 0), bob={"amp": 0.4, "speed": 1.0}, pulse=1.6, spin=30)
+    float_g = m.group((0, 11.5, 0), bob={"amp": 0.45, "speed": 0.8},
+                      osc=[osc("x", 6, 0.35, 0, shape="noise"), osc("z", 5, 0.3, 1.7, shape="noise")], moveRot=[-10, 0, 0])
+    root = m.group((0, 0, 0), parent=float_g, pulse=1.3, spin=24)
     for k in range(4):
         g = m.group((0, 0, 0), parent=root, rot=[0, 90 * k, 0])
         def side(pw, ph, s):
@@ -139,14 +154,22 @@ def bandana(m, cloth, dots, neck=False):
         tm = tri.poly([(0, 0), (14, 0), (7, 10)])
         tri.bevel(tm, cloth, outline=True, noise=0.1)
         tri.c[tm & ((np.add.outer(np.arange(10), np.arange(14)) % 4) == 0)] = dots
-        g = m.group((0, -1.4, 2.6), parent=root, rot=[8, 0, 0], osc=[osc("x", 4, 1.2)])
+        g = m.group((0, -1.4, 2.6), parent=root, rot=[8, 0, 0], moveRot=[-12, 0, 0],
+                    osc=[osc("x", 4, 0.6, 0, shape="noise", move=1.5, moveSpeed=0.8), osc("z", 3, 0.45, 1, shape="noise", move=1.2)])
         m.sprite(g, tri, (-3.5, 0, 0), 0.5, 0.4)
         return root
     knot = m.group((0, 1.0, -4.6), parent=root)
     m.cube(knot, (-0.8, -0.8, -0.8), (1.6, 1.6, 1.0), flat(cloth))
     for sx in (1, -1):
-        g = m.group((sx * 0.4, -0.3, -0.6), parent=knot, rot=[20, 0, sx * 22], osc=[osc("x", 10, 1.5, sx), osc("z", sx * 6, 1.1)])
-        m.cube(g, (-0.6, -3.6, -0.25), (1.2, 3.6, 0.5), face, sides="fblrd")
+        # Stoffenden: drei Glieder, jedes schwingt etwas später (Welle), beim Laufen flattern sie nach hinten
+        par = m.group((sx * 0.4, -0.3, -0.6), parent=knot, rot=[18, 0, sx * 20], moveRot=[35, 0, sx * 8],
+                      osc=[osc("x", 6, 0.7, sx, shape="noise", move=2.2, moveSpeed=1.2), osc("z", sx * 4, 0.55, sx + 1, shape="noise", move=1.5)])
+        for j, ln in enumerate((1.9, 1.7, 1.5)):
+            g = par if j == 0 else m.group((0, -prev, 0), parent=par, moveRot=[12, 0, 0],
+                                           osc=[osc("x", 7 + j * 3, 0.7, sx - j * 0.8, shape="noise", move=2.2, moveSpeed=1.2),
+                                                osc("z", sx * (4 + j * 2), 0.55, sx + 1 - j * 0.8, shape="noise", move=1.5)])
+            m.cube(g, (-0.6 + j * 0.05, -ln, -0.25), (1.2 - j * 0.1, ln, 0.5), face, sides="fblrd" if j == 2 else "fblr")
+            par, prev = g, ln
     return root
 
 
@@ -251,7 +274,8 @@ def shield_tex(face_sh, rim_sh, emblem="cross", emb_col=None, glow=False):
 
 
 def shield(m, tex):
-    g = m.group((2.7, -6.5, 0), bone="armL", rot=[0, 90, 0], osc=[osc("x", 2, 1.0)])
+    g = m.group((2.7, -6.5, 0), bone="armL", rot=[0, 90, 0],
+                osc=[osc("x", 2.5, 0.6, 0, shape="noise", move=1.5), osc("z", 1.5, 0.5, 1.3, shape="noise", move=1.5)])
     m.sprite(g, tex, (-4.5, 5.5, 0), 0.5, 1.0)
     return g
 
@@ -265,7 +289,7 @@ ALL = [("head", (-4, 0, -4), (8, 8, 8)), ("body", (-4, -12, -2), (8, 12, 4)), ("
 
 def glint(m, col, alpha=70, edge_alpha=190, stripe=True):
     for i, (bone, frm, size) in enumerate(ALL):
-        g = m.group((0, 0, 0), bone=bone, pulse=1.2)
+        g = m.group((0, 0, 0), bone=bone, pulse=1.0 + i * 0.13)
         def face(pw, ph, s, i=i):
             t = Tex(pw, ph)
             t.c[:] = (*col[:3], alpha)
@@ -283,7 +307,7 @@ def glint(m, col, alpha=70, edge_alpha=190, stripe=True):
 def frost_overlay(m, col):
     rng = np.random.RandomState(5)
     for i, (bone, frm, size) in enumerate(ALL):
-        g = m.group((0, 0, 0), bone=bone)
+        g = m.group((0, 0, 0), bone=bone, pulse=1.8 + i * 0.27)
         def face(pw, ph, s, i=i):
             t = Tex(pw, ph)
             t.c[:] = (*col[:3], 28)
@@ -291,7 +315,8 @@ def frost_overlay(m, col):
             for _ in range(max(1, pw * ph // 40)):
                 x, y = r.randint(1, max(2, pw - 1)), r.randint(1, max(2, ph - 1))
                 for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]:
-                    if 0 <= x + dx < pw and 0 <= y + dy < ph: t.c[y + dy, x + dx] = (255, 255, 255, 215)
+                    if 0 <= x + dx < pw and 0 <= y + dy < ph:
+                        t.c[y + dy, x + dx] = (255, 255, 255, 215); t.e[y + dy, x + dx] = (dx, dy) == (0, 0)
                 if r.rand() < 0.5 and x + 2 < pw and y + 2 < ph:
                     t.c[y + 2, x + 2] = (*col[:3], 230); t.c[y - 2 if y > 1 else y, x - 2 if x > 1 else x] = (*col[:3], 230)
             yy = np.arange(ph)[:, None] * np.ones((1, pw))
@@ -356,27 +381,28 @@ def obj_rune(col):
     return spr(["XXX.X", "X...X", "XXXXX", "X...X", "X.XXX"], {"X": (col, True)})
 
 
-def butterfly_pair(m, parent, col, edge):
+def butterfly_pair(m, parent, col, edge, speed=5.5, phase=0.0):
+    """Echter Flügelschlag: schneller Abschlag, langsamer Aufschlag."""
     w = spr(["XXX.", "XYYX", "XYYX", ".XX.", "XX.."], {"X": (edge, True), "Y": (col, True)})
+    m.cube(parent, (-0.15, -0.9, -0.15), (0.3, 1.8, 0.3), flat([edge] * 7))
     for sx in (1, -1):
         tt = w if sx == 1 else Tex(w.w, w.h)
         if sx == -1: tt.c = w.c[:, ::-1].copy(); tt.e = w.e[:, ::-1].copy()
-        g = m.group((0, 0, 0), parent=parent, osc=[osc("y", sx * 50, 9.0)])
+        g = m.group((0, 0, 0), parent=parent, rot=[0, sx * -20, 0], osc=[osc("y", sx * 55, speed, phase, shape="flap")])
         m.sprite(g, tt, ((-2.0 if sx == 1 else 0), 1.25, 0), 0.5, 0, edges=False)
 
 
+FALLING = ("flake", "leaf", "petal", "bill")   # rieseln von oben herab
+RISING = ("heart", "note")                      # steigen sanft auf
+
+
 def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle=None, tumble=True, seed=1):
+    """Schwebende Objekte um den Spieler – je nach Art fallend, steigend oder auf wackelnden Bahnen fliegend."""
     rng = np.random.RandomState(seed)
-    root = m.group((0, 0, 0), pulse=1.6)
-    for k in range(n):
-        ang = 360 / n * k + rng.uniform(-15, 15)
-        y = ys[0] + (ys[1] - ys[0]) * ((k * 0.618) % 1)
-        rad = rng.uniform(*r)
-        sp = spin * rng.uniform(0.6, 1.3) * (1 if k % 2 == 0 or kind != "twins" else -1)
-        g0 = m.group((0, y, 0), parent=root, rot=[0, ang, 0], spin=sp)
-        g1 = m.group((rad, 0, 0), parent=g0, bob={"amp": rng.uniform(0.6, 1.6), "speed": rng.uniform(0.8, 1.6)},
-                     osc=[osc("x", 160, rng.uniform(0.3, 0.7), k), osc("z", 40, 0.5, k)] if tumble else None)
-        c = cols[k % len(cols)]
+    root = m.group((0, 0, 0))
+    field = m.group((0, 0, 0), parent=root, spin=spin * 0.18 if kind in FALLING + RISING else 0)
+
+    def content(g1, k, c):
         if kind == "cube":
             s = 1.6 * size / 0.6
             m.cube(g1, (-s / 2, -s / 2, -s / 2), (s, s, s), flat(c, glow=True, noise=0.1, seed=k))
@@ -394,21 +420,82 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
                 return t
             m.cube(g1, (-1.6, -0.3, -1.6), (3.2, 0.6, 3.2), chip)
         elif kind == "butterfly":
-            butterfly_pair(m, g1, c[4], c[2])
+            butterfly_pair(m, g1, c[4], c[2], speed=rng.uniform(4.5, 6.5), phase=rng.uniform(0, 6))
         elif kind == "orb":
             m.cube(g1, (-0.9, -0.9, -0.9), (1.8, 1.8, 1.8), flat([mix(x, WHITE, 0.4) for x in c], glow=True))
             m.cube(g1, (-1.4, -1.4, -1.4), (2.8, 2.8, 2.8), {s: (lambda pw, ph, s_, c=c: _halo(pw, ph, c)) for s in "fblrtd"}, alpha=True)
         else:
-            t = c if isinstance(c, Tex) else c
+            t = c
+            sz = size * (0.55 if kind == "flake" else 1.0)
             for j in range(2 if kind in ("flake", "gem", "star") else 1):
                 g2 = m.group((0, 0, 0), parent=g1, rot=[0, 90 * j, 0])
-                m.sprite(g2, t, (-t.w * size / 2, t.h * size / 2, 0), size, 0.35 if kind not in ("flake",) else 0)
+                m.sprite(g2, t, (-t.w * sz / 2, t.h * sz / 2, 0), sz, 0.35 if kind not in ("flake",) else 0)
+
+    for k in range(n):
+        c = cols[k % len(cols)]
+        ang = 360 / n * k + rng.uniform(-20, 20)
+        rad = rng.uniform(*r)
+        if kind in FALLING or kind in RISING:
+            # Fallen/Steigen mit Wiederholung, dazu seitliches Pendeln (Taumeln) und Drehen
+            span = (ys[1] - ys[0]) + 10
+            rising = kind in RISING
+            sp = rng.uniform(1.6, 2.6) if rising else {"flake": rng.uniform(2.0, 3.2), "leaf": rng.uniform(2.4, 3.4),
+                                                       "petal": rng.uniform(2.6, 3.6), "bill": rng.uniform(3.0, 4.2)}[kind]
+            g0 = m.group((0, (ys[0] - 4) if rising else (ys[1] + 6), 0), parent=field, rot=[0, ang, 0])
+            gf = m.group((rad, 0, 0), parent=g0, fall={"dist": round(float(span), 2), "speed": round(float(-sp if rising else sp), 2),
+                                                       "phase": round(float(rng.uniform(0, 1)), 3)})
+            # Pendel: Drehpunkt schwingt, das Objekt hängt 1,8 daneben → seitliches Hin-und-her-Gleiten
+            gp = m.group((0, 0, 0), parent=gf, osc=[osc("y", rng.uniform(35, 70), rng.uniform(0.35, 0.6), rng.uniform(0, 6), shape="noise")])
+            flutter = {"flake": [osc("z", 20, 0.4, k, shape="noise")],
+                       "leaf": [osc("x", 70, 0.9, k, shape="noise"), osc("z", 45, 0.7, k + 1, shape="noise")],
+                       "petal": [osc("x", 60, 1.1, k, shape="noise"), osc("z", 50, 0.8, k + 2, shape="noise")],
+                       "bill": [osc("x", 75, 1.6, k, shape="noise"), osc("z", 30, 1.2, k + 1, shape="noise")],
+                       "heart": [osc("z", 14, 0.7, k, shape="noise")],
+                       "note": [osc("z", 18, 0.9, k, shape="noise")]}[kind]
+            g1 = m.group((1.8, 0, 0), parent=gp, osc=flutter, spin=float(rng.choice([-1, 1]) * (60 if kind == "flake" else 0)),
+                         pulse=rng.uniform(1.5, 3) if kind in ("flake", "heart", "note") else None)
+            content(g1, k, c)
+            continue
+        # Fliegen: Bahn kippt und wackelt organisch, Höhe schwankt, eigene Drehung
+        y = ys[0] + (ys[1] - ys[0]) * ((k * 0.618 + rng.uniform(-0.08, 0.08)) % 1)
+        direction = -1 if (kind == "orb" and k % 2) else 1
+        sp = spin * rng.uniform(0.6, 1.25) * direction
+        g0 = m.group((0, y, 0), parent=field, rot=[0, ang, 0], spin=sp)
+        tilt = m.group((0, 0, 0), parent=g0, osc=[osc("x", rng.uniform(8, 16), rng.uniform(0.25, 0.45), rng.uniform(0, 6), shape="noise"),
+                                                     osc("z", rng.uniform(6, 14), rng.uniform(0.2, 0.4), rng.uniform(0, 6), shape="noise")])
+        # Radius schwankt über ein kleines Pendel
+        gr = m.group((rad, 0, 0), parent=tilt, bob={"amp": rng.uniform(0.6, 1.4), "speed": rng.uniform(0.5, 0.9)},
+                     osc=[osc("y", rng.uniform(15, 30), rng.uniform(0.3, 0.5), rng.uniform(0, 6), shape="noise")])
+        selfmove = {
+            "cube": [osc("x", 40, 0.35, k, shape="noise"), osc("z", 30, 0.3, k + 2, shape="noise")],
+            "chip": [osc("x", 160, 0.4, k, shape="noise"), osc("z", 40, 0.5, k + 1, shape="noise")],
+            "rod": [osc("z", 10, 0.5, k, shape="noise")],
+            "butterfly": [osc("z", 18, 0.9, k, shape="noise"), osc("x", 10, 0.7, k + 1, shape="noise")],
+            "orb": [],
+            "star": [osc("z", 25, 0.6, k, shape="noise")],
+            "gem": [osc("x", 20, 0.5, k, shape="noise")],
+            "bolt": [osc("z", 12, 1.6, k, shape="noise")],
+            "rune": [],
+        }.get(kind, [osc("z", 15, 0.6, k, shape="noise")] if tumble else [])
+        selfspin = {"cube": 50, "chip": 0, "rod": 70, "star": 80, "gem": 90, "rune": 0, "orb": 0, "butterfly": 0}.get(kind, 0)
+        pulse = {"bolt": rng.uniform(5, 8), "rune": rng.uniform(1.2, 2.0), "orb": rng.uniform(2.5, 3.5), "star": rng.uniform(2, 3.5),
+                 "gem": rng.uniform(1.5, 2.5)}.get(kind, rng.uniform(1.2, 2.0))
+        g1 = m.group((0, 0, 0), parent=gr, osc=selfmove, spin=selfspin * float(rng.choice([-1, 1])), pulse=pulse)
+        if kind == "butterfly":
+            # Körper schaut in Flugrichtung und neigt sich in die Kurve
+            g1b = m.group((0, 0, 0), parent=g1, rot=[0, 0, -12 * direction], scale=1.6)
+            content(g1b, k, c)
+        else:
+            content(g1, k, c)
     if sparkle is not None:
-        for k in range(10):
-            g0 = m.group((0, rng.uniform(-22, 4), 0), parent=root, rot=[0, rng.uniform(0, 360), 0], spin=spin * rng.uniform(0.5, 1.5))
-            g1 = m.group((rng.uniform(6, 13), 0, 0), parent=g0, bob={"amp": rng.uniform(1, 3), "speed": rng.uniform(0.6, 1.4)}, pulse=rng.uniform(2, 4))
-            s = rng.choice([0.5, 0.7])
-            m.cube(g1, (-s / 2, -s / 2, -s / 2), (s, s, s), flat([sparkle] * 7, glow=True, noise=0))
+        # Funken steigen langsam auf und funkeln (nicht zu viele, damit es clean bleibt)
+        for k in range(8):
+            g0 = m.group((0, rng.uniform(-24, -2), 0), parent=root, rot=[0, rng.uniform(0, 360), 0], spin=spin * rng.uniform(0.15, 0.4))
+            gf = m.group((rng.uniform(6, 12), 0, 0), parent=g0, fall={"dist": 10.0, "speed": round(float(-rng.uniform(0.8, 1.6)), 2),
+                                                                      "phase": round(float(rng.uniform(0, 1)), 3)},
+                         pulse=rng.uniform(3, 6))
+            s = float(rng.choice([0.45, 0.6]))
+            m.cube(gf, (-s / 2, -s / 2, -s / 2), (s, s, s), flat([sparkle] * 7, glow=True, noise=0))
     return root
 
 

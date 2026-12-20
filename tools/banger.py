@@ -13,8 +13,11 @@ import dragonwing, wear as WR
 from qtex import Tex, Model, shades, rgb, hexc, mix, nb, erode, dilate, dist_inside, face_flat, save_tex, R3
 
 
-def osc(axis, amp, speed, phase=0):
-    return {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+def osc(axis, amp, speed, phase=0, **kw):
+    """kw: shape ("flap" | "noise"), move (Amplitude beim Laufen), moveSpeed (Tempo beim Laufen)."""
+    d = {"axis": axis, "amp": amp, "speed": speed, "phase": phase}
+    d.update({k: v for k, v in kw.items() if v is not None})
+    return d
 
 
 def S(c, **kw):
@@ -141,19 +144,28 @@ def mirror_tex(t):
 
 
 def articulated_wings(model, tex_in, tex_out, px=0.5, root=(-1.2, -1.0, -2.3), spread=-24, fold=16, speed=1.2,
-                      tilt=-6, thick=0.7, pulse=None, top=5.4):
-    """Zwei Segmente je Seite: Oberflügel am Rücken, Handflügel am Gelenk (schlägt nachgezogen).
+                      tilt=-6, thick=0.7, pulse=None, top=5.4, lean=None):
+    """Zwei Segmente je Seite: Oberflügel am Rücken, Handflügel am Gelenk.
+    Echter Flügelschlag: schneller Abschlag, langsamer Aufschlag ("flap"), der Handflügel folgt verzögert
+    (Follow-through), die Spitzen senken sich beim Abschlag, dazu ruhiges Atmen. Beim Laufen legen sich
+    die Flügel nach hinten an und schlagen kräftiger.
     top = wie weit die Bild-Oberkante über dem Drehpunkt liegt (Wurzelzeile des Bildes)."""
     win = tex_in.w * px
     for side in (1, -1):                         # 1 = rechte Seite (x-), -1 = linke Seite (x+)
         ti, to = (tex_in, tex_out) if side == 1 else (mirror_tex(tex_in), mirror_tex(tex_out))
-        base = wing_base(model, root[0] * side, root[1])
+        base = wing_base(model, root[0] * side, root[1], lean=WING_LEAN if lean is None else lean)
+        # Wert +1 = weiter nach hinten gefaltet, -1 = offen (Abschlag). Minimum bleibt hinter dem Rücken.
         g0 = model.group((0, 0, 0), parent=base, rot=[0, -spread * side, -tilt * side],
-                         osc=[osc("y", -fold * side, speed), osc("x", 3, speed, 0.5)], pulse=pulse)
+                         moveRot=[0, -10 * side, -7 * side],
+                         osc=[osc("y", -fold * side, speed, 0, shape="flap", move=0.5, moveSpeed=0.9),
+                              osc("z", 5 * side, speed, 0.25, shape="flap", move=0.4, moveSpeed=0.9),
+                              osc("x", 2.0, speed * 0.45, 1.3, shape="noise")], pulse=pulse)
         model.sprite(g0, ti, ((-win if side == 1 else 0), top, 0), px, thick)
         jx = -win if side == 1 else win
         g1 = model.group((jx, 0, 0), parent=g0, rot=[0, -10 * side, 0],
-                         osc=[osc("y", -fold * 0.9 * side, speed, -0.8)], pulse=pulse)
+                         osc=[osc("y", -fold * 0.8 * side, speed, -0.95, shape="flap", move=0.5, moveSpeed=0.9),
+                              osc("z", 4 * side, speed, -0.7, shape="flap"),
+                              osc("x", 1.5, speed * 0.6, 2.1, shape="noise")], pulse=pulse)
         wout = to.w * px
         model.sprite(g1, to, ((-wout + px if side == 1 else -px), top, 0), px, thick)
 
@@ -285,7 +297,7 @@ def build_all(outdir):
         m = Model(density=2)
         art = angel2(shades(main, n=7, dark=0.45, light=0.7), S(tipc), glow)
         ti, to = wsplit(art, 18)
-        articulated_wings(m, ti, to, px=0.45, root=(-1.2, -2.6, WING_Z), spread=24, fold=14, speed=1.0, tilt=-26, top=6.2, pulse=1.2 if glow else None)
+        articulated_wings(m, ti, to, px=0.45, root=(-1.3, -3.0, WING_Z), spread=26, fold=15, speed=1.1, tilt=-26, lean=-14, top=6.2, pulse=1.2 if glow else None)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "angel-wings" else "angel-wings")
 
     # ---- Drachenflügel (3D-Knochen + Flughaut mit Verlauf) ----
@@ -313,11 +325,15 @@ def build_all(outdir):
         for side in (1, -1):
             u, l_ = (up, lo) if side == 1 else (mirror_tex(up), mirror_tex(lo))
             b0 = wing_base(m, side * -0.6, -5.0, lean=-28)
-            g = m.group((0, 0, 0), parent=b0, rot=[0, -side * 22, side * 6], osc=[osc("y", -side * 30, 2.4)], pulse=1.6)
+            # offen (6°) bis fast zusammengeklappt (74°) hinter dem Rücken, schneller Schlag
+            g = m.group((0, 0, 0), parent=b0, rot=[0, -side * 40, side * 6], moveRot=[0, -side * 12, 0],
+                        osc=[osc("y", -side * 34, 4.2, 0, shape="flap", moveSpeed=0.5),
+                             osc("z", side * 4, 4.2, 0.4, shape="flap"), osc("x", 3, 0.9, 0, shape="noise")], pulse=1.6)
             ox = -up.w * 0.5 if side == 1 else 0
             m.sprite(g, u, (ox * 1.3, 12.0, 0), 0.65, 0.45)
             ox2 = -lo.w * 0.65 if side == 1 else 0
-            g2 = m.group((0, -0.5, 0.1), parent=g, osc=[osc("y", side * 8, 3.2, -0.6)])
+            g2 = m.group((0, -0.5, 0.1), parent=g, osc=[osc("y", -side * 9, 4.2, -0.7, shape="flap", moveSpeed=0.5),
+                                                         osc("z", -side * 3, 2.1, 0.3, shape="noise")])
             m.sprite(g2, l_, (ox2, 0.5, 0), 0.65, 0.45)
         emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "monarch-wings" else "monarch-wings")
 
@@ -332,11 +348,14 @@ def build_all(outdir):
         hub = m.group((0, -3.0, -2.0))
         m.cube(hub, (-2.0, -2.0, -2.6), (4.0, 4.0, 2.6), hats.flat(S(metal)))
         for side in (1, -1):
-            root = m.group((side * 1.4, 0, -2.6), parent=hub, osc=[osc("y", side * -10, 1.0)])
+            root = m.group((side * 1.4, 0, -2.6), parent=hub, moveRot=[0, -side * 14, 0],
+                           osc=[osc("y", side * -8, 0.7, 0, shape="noise", move=0.6)])
             for k in range(4):
                 ang = 30 + k * 22
-                g = m.group((0, 0, 0), parent=root, rot=[0, side * -12, side * -ang],
-                            osc=[osc("z", side * -(6 + k * 3), 1.0, -k * 0.25)], pulse=2.0 + k * 0.3)
+                # gestaffeltes Auf- und Zufächern (Welle von innen nach außen), beim Laufen enger angelegt
+                g = m.group((0, 0, 0), parent=root, rot=[0, side * -12, side * -ang], moveRot=[0, 0, side * (8 + k * 4)],
+                            osc=[osc("z", side * -(5 + k * 3), 0.9, -k * 0.55), osc("y", side * 3, 2.3, k, shape="noise")],
+                            pulse=2.0 + k * 0.3)
                 b = mech_blade(S(metal, light=0.5), S(light, light=0.6), L=30 + k * 4, seed=k)
                 if side == -1: b = mirror_tex(b)
                 m.sprite(g, b, (-b.w * 0.3, b.h * 0.6, 0), 0.6, 0.9)
@@ -351,14 +370,16 @@ def build_all(outdir):
     ]:
         m = Model(density=2)
         b0 = wing_base(m, 0, -4.5, lean=-26)
-        root = m.group((0, 0, -0.4), parent=b0, bob={"amp": 0.4, "speed": 1.0}, pulse=1.4)
+        root = m.group((0, 0, -0.4), parent=b0, bob={"amp": 0.45, "speed": 0.8}, pulse=1.4,
+                       osc=[osc("x", 2.5, 0.5, 0, shape="noise")])
         for side in (1, -1):
-            sg = m.group((side * 1.5, 0, 0), parent=root, osc=[osc("y", side * -8, 0.9)])
+            sg = m.group((side * 1.5, 0, 0), parent=root, moveRot=[0, -side * 10, 0],
+                         osc=[osc("y", side * -7, 0.8, 0, shape="noise", move=0.8), osc("z", side * 3, 0.6, 1, shape="noise")])
             for k in range(4):
                 ang = 22 + k * 24
                 L = [34, 30, 24, 18][k]
                 g = m.group((side * -(1.0 + k * 2.4), 2.0 - k * 1.6, -k * 0.3), parent=sg, rot=[0, -side * 18, side * ang],
-                            osc=[osc("z", side * 5, 0.9, -k * 0.35)])
+                            osc=[osc("z", side * 5, 0.8, -k * 0.5, shape="noise"), osc("x", 3, 1.1, k * 1.3, shape="noise")])
                 sh = crystal_shard(S(col, light=0.65), L=L)
                 m.sprite(g, sh, (-sh.w * 0.3, L * 0.6, 0), 0.6, 0.8)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "crystal-wings" else "crystal-wings")
@@ -374,7 +395,9 @@ def build_all(outdir):
         for side in (1, -1):
             a = art if side == 1 else mirror_tex(art)
             b0 = wing_base(m, side * -0.5, -5.0, lean=-28)
-            g = m.group((0, 0, 0), parent=b0, rot=[0, -side * 22, side * 4], osc=[osc("y", -side * 30, 4.0)], pulse=2.0)
+            g = m.group((0, 0, 0), parent=b0, rot=[0, -side * 30, side * 4], moveRot=[0, -side * 10, 0],
+                        osc=[osc("y", -side * 22, 6.5, 0, shape="flap", moveSpeed=0.4),
+                             osc("x", 4, 6.5, 0.6, shape="flap"), osc("z", side * 3, 0.8, 0, shape="noise")], pulse=2.0)
             m.sprite(g, a, ((-a.w * 0.62 if side == 1 else 0), 13.0, 0), 0.62, 0.3)
         emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "fairy-wings" else "fairy-wings")
 

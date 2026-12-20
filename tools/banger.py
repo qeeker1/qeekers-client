@@ -345,18 +345,25 @@ def build_all(outdir):
         ("qeeker-mech-wings", "qeeker Mech", "#f0f0f4", "#ffd228", ["#101012", "#ffd228"]),
     ]:
         m = Model(density=2)
-        hub = m.group((0, -3.0, -2.0))
-        m.cube(hub, (-2.0, -2.0, -2.6), (4.0, 4.0, 2.6), hats.flat(S(metal)))
+        # Rückenmodul flach auf dem Rücken (z -3 bis -2), daran je Seite ein Tragarm schräg nach oben außen,
+        # die Klingen sitzen gestaffelt am Arm und fächern nach außen – nichts ragt durch Kopf oder Nacken
+        hub = m.group((0, 0, 0))
+        m.cube(hub, (-3.0, -8.0, -3.1), (6.0, 6.0, 1.1), hats.flat(S(metal)))
+        m.cube(hub, (-1.0, -6.0, -3.45), (2.0, 2.0, 0.4), hats.flat(S(light, light=0.6), glow=True, border=False))
         for side in (1, -1):
-            root = m.group((side * 1.4, 0, -2.6), parent=hub, moveRot=[0, -side * 14, 0],
-                           osc=[osc("y", side * -8, 0.7, 0, shape="noise", move=0.6)])
-            for k in range(4):
-                ang = 30 + k * 22
-                # gestaffeltes Auf- und Zufächern (Welle von innen nach außen), beim Laufen enger angelegt
-                g = m.group((0, 0, 0), parent=root, rot=[0, side * -12, side * -ang], moveRot=[0, 0, side * (8 + k * 4)],
-                            osc=[osc("z", side * -(5 + k * 3), 0.9, -k * 0.55), osc("y", side * 3, 2.3, k, shape="noise")],
+            root = m.group((side * 2.6, -3.6, -3.0), parent=hub, rot=[0, side * 22, 0], moveRot=[0, side * 14, 0],
+                           osc=[osc("y", side * 6, 0.7, 0, shape="noise", move=0.6)])
+            arm = m.group((0, 0, 0), parent=root, rot=[0, 0, side * -58])
+            m.cube(arm, (-0.6, 0.0, -0.6), (1.2, 7.5, 1.2), hats.flat(S(metal)))
+            m.cube(arm, (-0.3, 1.0, -0.75), (0.6, 5.5, 0.3), hats.flat(S(light, light=0.6), glow=True, border=False))
+            for k in range(5):
+                d = 1.2 + k * 1.5                       # Abstand vom Gelenk entlang des Arms
+                ang = 44 + k * 18                       # von schräg oben (44°) bis leicht nach unten (116°)
+                px_, py_ = side * d * 0.848, d * 0.530  # Richtung des Arms (58° von senkrecht)
+                g = m.group((px_, py_, -0.2 - k * 0.12), parent=root, rot=[0, 0, side * -ang], moveRot=[0, 0, side * (6 + k * 3)],
+                            osc=[osc("z", side * -(4 + k * 2.5), 0.9, -k * 0.55), osc("y", side * 3, 2.3, k, shape="noise")],
                             pulse=2.0 + k * 0.3)
-                b = mech_blade(S(metal, light=0.5), S(light, light=0.6), L=30 + k * 4, seed=k)
+                b = mech_blade(S(metal, light=0.5), S(light, light=0.6), L=24 + k * 3, seed=k)
                 if side == -1: b = mirror_tex(b)
                 m.sprite(g, b, (-b.w * 0.3, b.h * 0.6, 0), 0.6, 0.9)
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "mech-wings" else "mech-wings")

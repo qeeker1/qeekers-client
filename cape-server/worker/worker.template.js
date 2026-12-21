@@ -324,6 +324,25 @@ async function handle(req, env) {
     return send(200, value, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=60' });
   }
 
+  // Vom Owner erstellte Capes (öffentlich sichtbar, von allen tragbar)
+  if (method === 'GET' && path === '/capes/customlist') return json(200, (await env.QK.get('customcapes', 'json')) || []);
+  const ccm = path.match(/^\/capes\/custom\/([a-z0-9]{1,16})\.png$/);
+  if (method === 'GET' && ccm) {
+    const v = await env.QK.get(`customcape:${ccm[1]}`, 'arrayBuffer');
+    if (!v) return send(404, 'no cape');
+    return send(200, v, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' });
+  }
+  const cem = path.match(/^\/capes\/custom\/([a-z0-9]{1,16})$/);
+  if (method === 'PUT' && cem) { // Owner-Cape anziehen (kopiert es als eigenes Cape)
+    const user = await authenticate(req);
+    if (!user) return json(401, { error: 'Ungültiger oder abgelaufener Minecraft-Login' });
+    if (await bannedReason(env, user.uuid) !== false) return json(403, { error: 'Du bist gebannt.' });
+    const { value, metadata } = await env.QK.getWithMetadata(`customcape:${cem[1]}`, 'arrayBuffer');
+    if (!value) return json(404, { error: 'Cape nicht gefunden' });
+    await env.QK.put(`cape:${user.uuid}`, value, { metadata: { w: metadata && metadata.w, h: metadata && metadata.h } });
+    return json(200, { ok: true });
+  }
+
   // Tebex-Webhook
   if (method === 'POST' && path === '/tebex/webhook') {
     let raw;
@@ -432,6 +451,32 @@ async function handle(req, env) {
       };
       await env.QK.put('clientconfig', JSON.stringify(clean));
       return json(200, clean);
+    }
+    // Eigenes Cape erstellen (Bild hochladen) / löschen
+    if (method === 'POST' && path === '/admin/cape') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const b64 = String(body.png || '').replace(/^data:image\/png;base64,/, '');
+      let bytes;
+      try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { return json(400, { error: 'Bild konnte nicht gelesen werden' }); }
+      const size = pngSize(bytes);
+      if (!size) return json(400, { error: 'Keine gültige PNG-Datei' });
+      if (!validCapeSize(size)) return json(400, { error: `Ungültige Größe ${size.width}x${size.height} – ein Minecraft-Cape ist 64x32 (oder ein Vielfaches davon).` });
+      if (bytes.length > 500000) return json(400, { error: 'Bild zu groß (max. 500 KB)' });
+      const name = String(body.name || 'Cape').slice(0, 40);
+      const id = 'c' + Math.random().toString(36).slice(2, 8);
+      const list = (await env.QK.get('customcapes', 'json')) || [];
+      list.push({ id, name });
+      await env.QK.put(`customcape:${id}`, bytes, { metadata: { w: size.width, h: size.height, name } });
+      await env.QK.put('customcapes', JSON.stringify(list.slice(-60)));
+      return json(200, { id, name, list });
+    }
+    if (method === 'DELETE' && path.startsWith('/admin/cape/')) {
+      const id = path.slice('/admin/cape/'.length);
+      const list = ((await env.QK.get('customcapes', 'json')) || []).filter((c) => c.id !== id);
+      await env.QK.delete(`customcape:${id}`);
+      await env.QK.put('customcapes', JSON.stringify(list));
+      return json(200, { ok: true, list });
     }
 
     // Wer nutzt den Client? (Name, Land, zuletzt gesehen, Bann-Status) – IP nur hier für Moderation

@@ -626,6 +626,8 @@ vec3 qPal(float g) {
       const onlyHead = slots.every((sl) => HEAD_SLOTS.includes(sl) || sl === 'aura') && !slots.every((sl) => sl === 'aura');
       let view = { rot: -0.55, y: -3, zoom: 0.74, x: 0 };
       if (onlyHead) view = { rot: -0.55, y: -9, zoom: 1.0, x: 0 };
+      if (has('head')) view = { rot: -0.5, y: -6.5, zoom: 0.92, x: 0 }; // Kopf-Tier sitzt oben drauf – etwas weiter weg
+      if (slots.length === 1 && ids.some((i) => /(cloud|planet|saturn)-hat$/.test(i))) view = { rot: -0.5, y: -10, zoom: 0.82, x: 0 }; // schwebt hoch über dem Kopf
       if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -1, zoom: 0.6, x: 0 };
       if (has('pet') && slots.length === 1) view = { rot: -0.75, y: -7, zoom: 0.95, x: 0 };
       if (has('wings')) view = { rot: Math.PI * 0.9, y: -2, zoom: 0.5, x: 0 };

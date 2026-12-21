@@ -26,6 +26,12 @@ public final class EmoteDefs {
 
     public static Emote get(String id) { return id == null ? null : EMOTES.get(id); }
 
+    public static List<Emote> all() {
+        List<Emote> l = new ArrayList<>(EMOTES.values());
+        l.sort(java.util.Comparator.comparing(Emote::name));
+        return l;
+    }
+
     public static void load() {
         try (InputStream in = EmoteDefs.class.getResourceAsStream("/assets/qeekers/emotes.json")) {
             if (in == null) return;

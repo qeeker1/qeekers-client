@@ -10,3 +10,5 @@ cape-server/accounts/
 cape-server/tebex.json
 *.zip
 __pycache__/
+mod/run/
+shots/

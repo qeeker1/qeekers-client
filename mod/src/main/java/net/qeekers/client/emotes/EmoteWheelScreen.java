@@ -33,7 +33,6 @@ public class EmoteWheelScreen extends Screen {
         }
         ctx.fill(cx - 22, cy - 10, cx + 22, cy + 10, 0xCC141418);
         ctx.drawCenteredTextWithShadow(textRenderer, "Emotes", cx, cy - 4, 0xFFFFD228);
-        super.render(ctx, mouseX, mouseY, delta);
     }
 
     @Override

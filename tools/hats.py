@@ -334,3 +334,73 @@ def headphones(m, body, pad, light):
         m.cube(root, ((4.1 if side > 0 else -6.2), 0.8, -2.6), (2.1, 4.4, 5.2),
                {s: (cup if s == sd else flat(body)) for s in "fblrtd"})
     return root
+
+
+# ---------- Himmel: Wolke und Planet über dem Kopf ----------
+def _puff(sh, seed):
+    """Weiche Wolkenfläche: oben hell, unten im Schatten, leicht gefleckt."""
+    def paint(pw, ph, s):
+        t = Tex(pw, ph)
+        rng = np.random.RandomState(seed * 7 + sum(map(ord, s)))
+        for y in range(ph):
+            for x in range(pw):
+                k = {"t": 1.0, "d": 4.4}.get(s, 1.4 + 2.8 * y / max(1, ph - 1)) + rng.uniform(-0.45, 0.45)
+                k = int(np.clip(round(k), 0, len(sh) - 1))
+                t.c[y, x] = sh[len(sh) - 1 - k]
+        return t
+    return paint
+
+
+def cloud(m, sh, kind=None, y=12.8):
+    root = m.group((0, y, 0), bob={"amp": 0.55, "speed": 0.9}, moveRot=[-8, 0, 0],
+                   osc=[osc("y", 9, 0.25, 0, shape="noise"), osc("z", 3, 0.4, 1.3, shape="noise")])
+    # Ballen verschieden groß, jeder atmet für sich – dadurch wabert die Wolke
+    for i, (x, dy, z, w, h, d) in enumerate([(0, 0, 0, 7, 3.5, 5), (-4, -0.4, 0.4, 4.5, 2.5, 4), (4, -0.5, -0.3, 4.5, 2.5, 4),
+                                             (-1.2, 1.9, 0.2, 4.5, 2.5, 4), (2, 1.5, -0.6, 3, 2, 3), (0.6, -0.4, 2.6, 5, 2.5, 2.5)]):
+        g = m.group((x, dy, z), parent=root, bob={"amp": 0.16, "speed": 1.0 + i * 0.13})
+        m.cube(g, (-w / 2, -h / 2, -d / 2), (w, h, d), _puff(sh, i + 1))
+    if kind == "rain":
+        for i in range(8):
+            a = m.group((-4.2 + (i % 4) * 2.8, -1.5, -1.2 if i < 4 else 1.4), parent=root,
+                        fall={"dist": 5.0, "speed": 7.0, "phase": round((i * 0.37) % 1, 2)})
+            m.cube(a, (-0.25, -0.75, -0.25), (0.5, 1.5, 0.5), _solid((120, 200, 255, 255)))
+    if kind in ("bolt", "star"):
+        import wear as WR
+        tex = WR.obj_bolt((255, 210, 40, 255)) if kind == "bolt" else WR.obj_star((255, 226, 122, 255))
+        for i, (x, z) in enumerate([(-3.4, -2.2), (3.2, -2.4), (0.4, 3.2)]):
+            g = m.group((x, -2.2, z), parent=root, bob={"amp": 0.3, "speed": 1.6 + i * 0.3}, pulse=3.2 + i,
+                        osc=[osc("z", 12, 1.3, i, shape="noise"), osc("y", 30, 0.6, i, shape="noise")])
+            m.sprite(g, tex, (-tex.w * 0.19, 0.4, 0), 0.38, 0.4)
+
+
+def _solid(col):
+    def paint(pw, ph, s):
+        t = Tex(pw, ph); t.c[:] = col; t.e[:] = True
+        return t
+    return paint
+
+
+def planet(m, body, ring, y=13.0):
+    root = m.group((0, y, 0), bob={"amp": 0.5, "speed": 0.8}, moveRot=[-8, 0, 0], osc=[osc("z", 5, 0.35, 0, shape="noise")])
+    ball = m.group((0, 0, 0), parent=root, rot=[0, 0, 18], spin=22)
+    n = len(body)
+    def bands(pw, ph, s):
+        t = Tex(pw, ph)
+        for yy in range(ph):
+            for xx in range(pw):
+                k = [4, 3, 5, 2, 4, 3, 1, 4, 5, 3, 2, 4][int(yy + (1 if (xx * 3 + yy) % 7 == 0 else 0)) % 12]
+                t.c[yy, xx] = body[min(n - 1, k)]
+        return t
+    r = 2.6                                    # drei gekreuzte Quader ergeben eine runde Kugel
+    for a, b, c in ((r, r * .62, r * .62), (r * .62, r, r * .62), (r * .62, r * .62, r), (r * .86, r * .86, r * .62), (r * .86, r * .62, r * .86), (r * .62, r * .86, r * .86)):
+        m.cube(ball, (-a, -b, -c), (2 * a, 2 * b, 2 * c), bands)
+    tilt = m.group((0, 0, 0), parent=root, rot=[14, 0, 18])
+    rg = m.group((0, 0, 0), parent=m.group((0, 0, 0), parent=tilt, spin=-30), rot=[90, 0, 0])
+    N = 56
+    t = Tex(N, N)
+    yy, xx = np.mgrid[0:N, 0:N]
+    rad = np.hypot(xx - N / 2 + .5, yy - N / 2 + .5) / (N / 2)
+    for lo, hi, k in ((.62, .70, 2), (.70, .80, 5), (.84, .93, 4), (.93, 1.0, 1)):
+        q = (rad >= lo) & (rad < hi); t.c[q] = ring[min(len(ring) - 1, k)]; t.e[q] = True
+    px = 11.6 / N
+    m.sprite(rg, t, (-5.8, 5.8, 0), px, 0, edges=False)

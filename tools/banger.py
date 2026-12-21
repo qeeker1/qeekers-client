@@ -293,6 +293,9 @@ def build_all(outdir):
         ("fallen-wings", "Gefallener Engel", "#2d2a36", "#b06cff", True, ["#0d0418", "#a05cff"]),
         ("frost-angel-wings", "Frostengel", "#d6efff", "#5cc8ff", True, ["#06243d", "#5cc8ff"]),
         ("phoenix-wings", "Phönixflügel", "#ff6a1a", "#ffe27a", True, ["#2a0705", "#ff6a1a"]),
+        ("galaxy-wings", "Galaxieflügel", "#3a2f9e", "#8fe3ff", True, ["#0b0830", "#7d6bff"]),
+        ("sunset-wings", "Abendrotflügel", "#ff7f9e", "#ffd86b", True, ["#3a1030", "#ff9a6b"]),
+        ("daylight-wings", "Himmelblaue Flügel", "#6fc3ff", "#ffffff", True, ["#0a3a6e", "#8fd4ff"]),
     ]:
         m = Model(density=2)
         art = angel2(shades(main, n=7, dark=0.45, light=0.7), S(tipc), glow)
@@ -485,6 +488,28 @@ def build_all(outdir):
     creature("blue-axolotl", "Blauer Axolotl", "Legendär", ["#06243d", "#7fb0ff"], IT.axolotl, S("#7f9cff"), S("#3a4fd0"), base="axolotl")
     creature("mini-qeeker", "Mini-qeeker", "Legendär", ["#101012", "#ffffff"], IT.mini_qeeker, set_="qeeker")
 
+    # ---- Himmel: Wolken und Planeten schweben über dem Kopf ----
+    mk("cloud-hat", "Wölkchen", "hat", "Episch", ["#0a3a6e", "#e8f6ff"], hats.cloud, S("#f2f8ff", light=0.3), None)
+    mk("storm-cloud-hat", "Gewitterwolke", "hat", "Legendär", ["#14151c", "#ffd228"], hats.cloud, S("#59607a"), "bolt", base="cloud-hat")
+    mk("rain-cloud-hat", "Regenwolke", "hat", "Legendär", ["#0b2238", "#6fc3ff"], hats.cloud, S("#8fa3c4"), "rain", base="cloud-hat")
+    mk("sunset-cloud-hat", "Abendrotwolke", "hat", "Episch", ["#3a1030", "#ff9ec8"], hats.cloud, S("#ffb3c9", light=0.5), "star", base="cloud-hat")
+    mk("saturn-hat", "Ringplanet", "hat", "Legendär", ["#1a0f33", "#ffc98a"], hats.planet, S("#e8a35c"), S("#ffe0a8"))
+    mk("ice-planet-hat", "Eisplanet", "hat", "Legendär", ["#06243d", "#7fdcff"], hats.planet, S("#4aa8ff"), S("#e8fbff", light=0.4), base="saturn-hat")
+
+    # ---- Tiere auf dem Kopf (sitzen oben drauf und schauen sich um) ----
+    def head_pet(id_, name, rar, card, fn, *args, base=None, set_=None, **kw):
+        IT.PLACE = "head"
+        m = Model(density=2); fn(m, *args, **kw)
+        emit("head-" + id_, name + " (Kopf)", "head", rar, set_, card, m, base=("head-" + base) if base else None)
+
+    head_pet("cat", "Katze", "Selten", ["#1e1e24", "#9ae06a"], IT.cat, S("#2a2a32"), S("#e8e8ee", light=0.5))
+    head_pet("orange-cat", "Orange Katze", "Selten", ["#2a1206", "#ffb36b"], IT.cat, S("#f08a3a"), S("#fff1e0", light=0.5), eye=(90, 170, 255, 255), base="cat")
+    head_pet("fox", "Fuchs", "Episch", ["#2a1206", "#ff8a3d"], IT.fox, S("#e8742a"), S("#fff4ea", light=0.5), S("#2a1a14"))
+    head_pet("arctic-fox", "Polarfuchs", "Episch", ["#06243d", "#bfeaff"], IT.fox, S("#eef4fa", light=0.5), S("#ffffff", light=0.3), S("#5a6a80"), base="fox")
+    head_pet("mini-dragon", "Mini-Drache", "Legendär", ["#2a0508", "#e0304a"], IT.mini_dragon, S("#c8283a"), S("#ffc76b"), S("#8a1424"), S("#4a1018"))
+    head_pet("axolotl", "Axolotl", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
+    head_pet("slime", "Schleimi", "Selten", ["#0a2a10", "#7ee05a"], IT.slime, S("#4cc23a"), S("#8af06a"))
+
     # ---- Effekte ----
     mk("rune-circle", "Runenkreis", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.rune_circle, (180, 110, 255, 255), (255, 140, 230, 255))
     mk("frost-rune-circle", "Frost-Runenkreis", "effect", "Legendär", ["#06243d", "#5cc8ff"], IT.rune_circle, (120, 220, 255, 255), (230, 250, 255, 255), base="rune-circle")
@@ -581,6 +606,9 @@ def build_all(outdir):
         ("overlay-frost", "Frost", ["#ffffff", "#bff4ff", "#5cc8ff", "#8fb8ff"], ["#06243d", "#bfeaff"], "Froststurm", True),
         ("overlay-gold", "Gold", ["#fff3b0", "#ffd228", "#ff9f1c", "#ffe680"], ["#2a1d05", "#ffd228"], None, True),
         ("overlay-rainbow", "Regenbogen", ["#ff3b3b", "#ffa53b", "#ffe53b", "#3bff6e", "#3bc4ff", "#8a3bff"], ["#1a1030", "#ff3bd0"], None, False),
+        ("overlay-galaxy", "Galaxie", ["#0b0830", "#3a2f9e", "#b04dff", "#2a7bff", "#12104a"], ["#0b0830", "#7d6bff"], None, True),
+        ("overlay-daylight", "Himmelblau", ["#3f9dff", "#ffffff", "#8fd4ff", "#ffffff"], ["#0a3a6e", "#8fd4ff"], None, True),
+        ("overlay-moonlight", "Mondlicht", ["#141a3a", "#8f9fd8", "#f4f0d8", "#2a3566"], ["#0b1028", "#d8dcf4"], None, True),
         ("overlay-qeeker", "qeeker", ["#ffffff", "#ffd228", "#ffffff", "#5cc8ff"], ["#101012", "#ffd228"], "qeeker", True),
     ]):
         items.append({"id": id_, "name": name, "slot": "overlay", "rarity": "Legendär", "set": set_, "card": card,
@@ -614,6 +642,8 @@ def build_all(outdir):
     au("aura-fireflies", "Glühwürmchen", "Selten", ["#14200a", "#d8ff6a"], "cube", [[(220, 255, 110, 255)] * 7], n=12, size=0.25, spin=25, tumble=False)
     au("aura-qeeker", "qeeker Blitze", "Legendär", ["#101012", "#ffd228"], "bolt", [WR.obj_bolt((255, 210, 40, 255)), WR.obj_bolt((255, 255, 255, 255))], n=6, spin=70, sparkle=(255, 230, 120, 255), tumble=False, set_="qeeker")
 
+    au("aura-moon", "Mond und Sterne", "Legendär", ["#0b1028", "#f4e6a8"], "star", [WR.obj_moon((245, 230, 160, 255)), WR.obj_star((255, 255, 255, 255)), WR.obj_star((150, 200, 255, 255))], n=6, spin=45, sparkle=(230, 235, 255, 255), tumble=False)
+
     # Sets: höchstens ein Teil pro Platz, damit es nicht überladen aussieht
     SETS = {
         "qeeker": ["qeeker-mech-wings", "qeeker-crown", "qeeker-sword", "pet-qeeker-drone", "aura-qeeker", "shoe-qeeker-sneaker"],
@@ -621,6 +651,8 @@ def build_all(outdir):
         "Inferno": ["demon-wings", "devil-horns", "ember-sword", "pet-mini-dragon", "blood-rune-circle"],
         "Froststurm": ["frost-dragon-wings", "snowstorm-halo", "frost-sword", "pet-frost-mini-dragon", "aura-first-snow", "shoe-frost-stiefel"],
         "Void": ["void-dragon-wings", "void-crown", "void-sword", "pet-void-mini-dragon", "aura-void-pearls"],
+        "Galaxie": ["galaxy-wings", "saturn-hat", "overlay-galaxy", "aura-moon"],
+        "Wolkenreich": ["daylight-wings", "cloud-hat", "overlay-daylight"],
         "Winterzauber": ["cranberry-beanie", "cranberry-sweater", "shoe-winterstiefel", "pet-orange-cat-buddy"],
     }
     where = {i: k for k, ids in SETS.items() for i in ids}

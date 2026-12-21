@@ -43,6 +43,10 @@ public final class CosmeticDefs {
 
     private CosmeticDefs() {}
 
+    private static final Map<String, String> NAMES = new HashMap<>();
+
+    public static String name(String id) { return NAMES.getOrDefault(id, id); }
+
     public static Def get(String id) { return DEFS.get(id); }
 
     public static void load() {
@@ -70,6 +74,7 @@ public final class CosmeticDefs {
                     ov = new Overlay(cols, oo.has("speed") ? oo.get("speed").getAsFloat() : 0.12f,
                             oo.has("strength") ? oo.get("strength").getAsFloat() : 0.86f, oo.has("shine") && oo.get("shine").getAsBoolean());
                 }
+                if (o.has("name")) NAMES.put(o.get("id").getAsString(), o.get("name").getAsString());
                 DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi, ov));
             }
             QeekersClient.LOGGER.info("{} Cosmetics geladen", DEFS.size());

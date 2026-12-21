@@ -38,6 +38,9 @@ public final class CapeManager {
 
     private CapeManager() {}
 
+    /** Beim nächsten Bild neu vom Server holen. */
+    public static void refresh(UUID uuid) { Entry e = CACHE.get(uuid); if (e != null) e.checkedAt = 0; }
+
     public static Identifier getCape(UUID uuid) {
         Entry e = CACHE.computeIfAbsent(uuid, u -> new Entry());
         if (!e.loading && System.currentTimeMillis() - e.checkedAt > REFRESH_MS) {

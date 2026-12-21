@@ -32,7 +32,10 @@ for b in shop["bundles"]:
 html = f"""<html><body><script src="file://{R}renderer/vendor/skinview3d.bundle.js"></script>
 <script src="file://{R}renderer/viewer.js"></script></body></html>"""
 open("/tmp/cards.html", "w").write(html)
-shutil.rmtree(OUT, ignore_errors=True)
+if os.environ.get("NUR_NEUE"):   # nur fehlende Bilder erzeugen (schnell)
+    jobs = [j for j in jobs if not os.path.exists(f"{OUT}{j[0]}/{j[1]}.webp")]
+else:
+    shutil.rmtree(OUT, ignore_errors=True)
 for k in ("cosmetic", "emote", "set"): os.makedirs(OUT + k, exist_ok=True)
 
 with sync_playwright() as p:

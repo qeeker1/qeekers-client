@@ -426,6 +426,42 @@
    "base": "cosmetic:angel-wings"
   },
   {
+   "key": "cosmetic:galaxy-wings",
+   "type": "cosmetic",
+   "id": "galaxy-wings",
+   "name": "Galaxieflügel",
+   "category": "Galaxie",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:angel-wings"
+  },
+  {
+   "key": "cosmetic:sunset-wings",
+   "type": "cosmetic",
+   "id": "sunset-wings",
+   "name": "Abendrotflügel",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:angel-wings"
+  },
+  {
+   "key": "cosmetic:daylight-wings",
+   "type": "cosmetic",
+   "id": "daylight-wings",
+   "name": "Himmelblaue Flügel",
+   "category": "Wolkenreich",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "wings",
+   "base": "cosmetic:angel-wings"
+  },
+  {
    "key": "cosmetic:demon-wings",
    "type": "cosmetic",
    "id": "demon-wings",
@@ -1489,6 +1525,155 @@
    "slot": "buddy"
   },
   {
+   "key": "cosmetic:cloud-hat",
+   "type": "cosmetic",
+   "id": "cloud-hat",
+   "name": "Wölkchen",
+   "category": "Wolkenreich",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "hat"
+  },
+  {
+   "key": "cosmetic:storm-cloud-hat",
+   "type": "cosmetic",
+   "id": "storm-cloud-hat",
+   "name": "Gewitterwolke",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:cloud-hat"
+  },
+  {
+   "key": "cosmetic:rain-cloud-hat",
+   "type": "cosmetic",
+   "id": "rain-cloud-hat",
+   "name": "Regenwolke",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:cloud-hat"
+  },
+  {
+   "key": "cosmetic:sunset-cloud-hat",
+   "type": "cosmetic",
+   "id": "sunset-cloud-hat",
+   "name": "Abendrotwolke",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:cloud-hat"
+  },
+  {
+   "key": "cosmetic:saturn-hat",
+   "type": "cosmetic",
+   "id": "saturn-hat",
+   "name": "Ringplanet",
+   "category": "Galaxie",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hat"
+  },
+  {
+   "key": "cosmetic:ice-planet-hat",
+   "type": "cosmetic",
+   "id": "ice-planet-hat",
+   "name": "Eisplanet",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "hat",
+   "base": "cosmetic:saturn-hat"
+  },
+  {
+   "key": "cosmetic:head-cat",
+   "type": "cosmetic",
+   "id": "head-cat",
+   "name": "Katze (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:head-orange-cat",
+   "type": "cosmetic",
+   "id": "head-orange-cat",
+   "name": "Orange Katze (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head",
+   "base": "cosmetic:head-cat"
+  },
+  {
+   "key": "cosmetic:head-fox",
+   "type": "cosmetic",
+   "id": "head-fox",
+   "name": "Fuchs (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:head-arctic-fox",
+   "type": "cosmetic",
+   "id": "head-arctic-fox",
+   "name": "Polarfuchs (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head",
+   "base": "cosmetic:head-fox"
+  },
+  {
+   "key": "cosmetic:head-mini-dragon",
+   "type": "cosmetic",
+   "id": "head-mini-dragon",
+   "name": "Mini-Drache (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:head-axolotl",
+   "type": "cosmetic",
+   "id": "head-axolotl",
+   "name": "Axolotl (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
+   "key": "cosmetic:head-slime",
+   "type": "cosmetic",
+   "id": "head-slime",
+   "name": "Schleimi (Kopf)",
+   "category": "Klassiker",
+   "rarity": "Selten",
+   "price": 250,
+   "exclusive": false,
+   "slot": "head"
+  },
+  {
    "key": "cosmetic:rune-circle",
    "type": "cosmetic",
    "id": "rune-circle",
@@ -2313,6 +2498,42 @@
    "base": "cosmetic:overlay-neon-pink"
   },
   {
+   "key": "cosmetic:overlay-galaxy",
+   "type": "cosmetic",
+   "id": "overlay-galaxy",
+   "name": "Galaxie",
+   "category": "Galaxie",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay",
+   "base": "cosmetic:overlay-neon-pink"
+  },
+  {
+   "key": "cosmetic:overlay-daylight",
+   "type": "cosmetic",
+   "id": "overlay-daylight",
+   "name": "Himmelblau",
+   "category": "Wolkenreich",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay",
+   "base": "cosmetic:overlay-neon-pink"
+  },
+  {
+   "key": "cosmetic:overlay-moonlight",
+   "type": "cosmetic",
+   "id": "overlay-moonlight",
+   "name": "Mondlicht",
+   "category": "Klassiker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "overlay",
+   "base": "cosmetic:overlay-neon-pink"
+  },
+  {
    "key": "cosmetic:overlay-qeeker",
    "type": "cosmetic",
    "id": "overlay-qeeker",
@@ -2566,6 +2787,17 @@
    "id": "aura-qeeker",
    "name": "qeeker Blitze",
    "category": "qeeker",
+   "rarity": "Legendär",
+   "price": 800,
+   "exclusive": false,
+   "slot": "aura"
+  },
+  {
+   "key": "cosmetic:aura-moon",
+   "type": "cosmetic",
+   "id": "aura-moon",
+   "name": "Mond und Sterne",
+   "category": "Galaxie",
    "rarity": "Legendär",
    "price": 800,
    "exclusive": false,
@@ -2867,6 +3099,31 @@
    ],
    "fullPrice": 1600,
    "price": 1200
+  },
+  {
+   "id": "set-galaxie",
+   "name": "Galaxie Set",
+   "set": "Galaxie",
+   "items": [
+    "cosmetic:galaxy-wings",
+    "cosmetic:saturn-hat",
+    "cosmetic:overlay-galaxy",
+    "cosmetic:aura-moon"
+   ],
+   "fullPrice": 3200,
+   "price": 2400
+  },
+  {
+   "id": "set-wolkenreich",
+   "name": "Wolkenreich Set",
+   "set": "Wolkenreich",
+   "items": [
+    "cosmetic:daylight-wings",
+    "cosmetic:cloud-hat",
+    "cosmetic:overlay-daylight"
+   ],
+   "fullPrice": 2050,
+   "price": 1550
   }
  ]
 }

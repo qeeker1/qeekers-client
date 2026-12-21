@@ -63,6 +63,19 @@ public final class CosmeticsManager {
         return e.ids;
     }
 
+    /** Was wirklich gezeichnet wird: beachtet die Schalter aus dem Menü im Spiel. */
+    public static List<String> visible(UUID uuid) {
+        net.qeekers.client.QeekersConfig c = net.qeekers.client.QeekersConfig.get();
+        boolean own = uuid.equals(net.minecraft.client.MinecraftClient.getInstance().getSession().getUuidOrNull());
+        if (own ? !c.ownCosmetics : !c.otherCosmetics) return List.of();
+        List<String> ids = get(uuid);
+        if (!own || c.hidden.isEmpty()) return ids;
+        return ids.stream().filter(i -> !c.hidden.contains(i)).toList();
+    }
+
+    /** Beim nächsten Bild neu vom Server holen. */
+    public static void refresh(UUID uuid) { Entry e = CACHE.get(uuid); if (e != null) e.checkedAt = 0; }
+
     /** Höhenverschiebung eines Cosmetics für diesen Spieler (0 = Standard). */
     public static float adjust(UUID uuid, String id) {
         Entry e = CACHE.get(uuid);

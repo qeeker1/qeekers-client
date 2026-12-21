@@ -17,6 +17,7 @@ public abstract class AbstractClientPlayerEntityMixin {
 
     @Inject(method = "getSkinTextures", at = @At("RETURN"), cancellable = true)
     private void qeekers$customCape(CallbackInfoReturnable<SkinTextures> cir) {
+        if (!net.qeekers.client.QeekersConfig.get().capes) return;
         AbstractClientPlayerEntity self = (AbstractClientPlayerEntity) (Object) this;
         Identifier cape = CapeManager.getCape(self.getUuid());
         if (cape == null) return;

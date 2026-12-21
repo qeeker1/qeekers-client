@@ -575,6 +575,14 @@ def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5, ground=3.6, flying=Fal
         # Rumpf-Wippen im Schritttakt (doppelte Beinfrequenz), nur beim Laufen deutlich
         return m.group((11.0, -24 + ground * s, -13.0), rot=[0, 8, 0], scale=s, bob={"amp": 0.08, "speed": 1.2},
                        osc=[osc("x", 0.4, 10, 0, move=6, moveSpeed=0.4), osc("z", 0.4, 5, 0, move=5, moveSpeed=0.4)], moveRot=[6, 0, 0])
+    if PLACE == "head":
+        # sitzt oben auf dem Kopf (Kopf-Knochen: y 0..8). Der ganze Körper dreht sich langsam = schaut sich um.
+        s = 0.58
+        if flying:
+            return m.group((0, 10.5, -0.5), scale=s, bob={"amp": 0.6, "speed": 1.0},
+                           osc=[noise("y", 16, 0.3), noise("z", 5, 0.5), noise("x", 4, 0.6, 2.0)])
+        return m.group((0, 8.2 + ground * s, -0.5), scale=s, bob={"amp": 0.1, "speed": 1.1},
+                       osc=[noise("y", 18, 0.26), noise("x", 3, 0.5, 1.0), osc("z", 1.2, 1.2)])
     return m.group(BUDDY, rot=[0, -22, 0], scale=scale, bob={"amp": bob, "speed": speed},
                    osc=[osc("z", osc_z, speed * 0.8), osc("y", 8, speed * 0.5)])
 
@@ -587,7 +595,7 @@ def look(m, parent, pivot, amp_y=22, amp_x=7, seed=0.0):
 def leg(m, parent, pivot, size, paint, phase, sit_rot=None):
     """Bein mit Drehpunkt an der Hüfte: Buddy läuft (gegenphasig), Pet sitzt."""
     w, h, d = size
-    if PLACE == "pet":
+    if PLACE in ("pet", "head"):
         g = m.group(pivot, parent=parent, rot=sit_rot or [0, 0, 0])
     elif PLACE == "buddy":
         g = m.group(pivot, parent=parent, osc=[osc("x", 3, 5, phase, move=10, moveSpeed=0.4)])

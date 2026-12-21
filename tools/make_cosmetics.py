@@ -22,7 +22,7 @@ def main():
     allc = items + auras
     ids = [c["id"] for c in allc]
     assert len(ids) == len(set(ids)), "doppelte IDs"
-    slots = ["hat", "bandana", "face", "wings", "back", "shield", "hand", "suit", "overlay", "shoes", "pet", "buddy", "effect", "aura"]
+    slots = ["hat", "bandana", "face", "head", "wings", "back", "shield", "hand", "suit", "overlay", "shoes", "pet", "buddy", "effect", "aura"]
     out = os.path.join(RES, "cosmetics.json")
     json.dump({"_info": "Erzeugt von tools/make_cosmetics.py", "slots": slots, "cosmetics": allc}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
     n = sum(len(g.get("cubes", [])) for c in allc for g in c.get("groups", []))

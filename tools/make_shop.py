@@ -34,7 +34,7 @@ for e in emotes:
 
 # Sets als Bundles: alle kostenpflichtigen Teile eines Sets (inkl. Varianten) mit 25 % Rabatt
 bundles = []
-for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void", "Winterzauber"]:
+for set_name in ["qeeker", "Himmel", "Inferno", "Froststurm", "Void", "Winterzauber", "Galaxie", "Wolkenreich"]:
     keys = [i["key"] for i in items if i["type"] == "cosmetic" and i["category"] == set_name and i["price"]]
     full = sum(i["price"] for i in items if i["key"] in keys)
     bundles.append({"id": f"set-{set_name.lower().replace('ö', 'oe')}", "name": f"{set_name} Set", "set": set_name,

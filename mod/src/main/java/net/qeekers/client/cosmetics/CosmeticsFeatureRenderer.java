@@ -53,7 +53,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                        float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
         if (player.isInvisible()) return;
         motion = Math.min(1f, limbDistance * 1.4f);
-        List<String> ids = CosmeticsManager.get(player.getUuid());
+        List<String> ids = CosmeticsManager.visible(player.getUuid());
         if (ids.isEmpty()) return;
         ensureWhite();
 

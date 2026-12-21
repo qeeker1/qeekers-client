@@ -391,6 +391,18 @@ def obj_star(col):
                  "OOO...OOO"], _pal(col))
 
 
+def obj_moon(col):
+    return _tpl(["...OOOO..",
+                 "..OLLO...",
+                 ".OLBO....",
+                 ".OBBO....",
+                 ".OBBO....",
+                 ".OBBBO...",
+                 "..OBBDOOO",
+                 "...OBDDO.",
+                 "....OOO.."], _pal(col))
+
+
 def obj_note(col):
     return _tpl(["...OOOO",
                  "...OBLO",

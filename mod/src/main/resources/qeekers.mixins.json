@@ -12,7 +12,11 @@
     "ClientPlayNetworkHandlerMixin",
     "CustomPayloadReadMixin",
     "MinecraftClientTickMixin",
-    "PlayerEntityModelEmoteMixin"
+    "PlayerEntityModelEmoteMixin",
+    "WorldRendererSkyMixin",
+    "BackgroundRendererMixin",
+    "InGameHudMixin",
+    "MinecraftClientScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

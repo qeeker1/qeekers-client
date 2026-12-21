@@ -824,9 +824,9 @@ $('btn-cape-upload').addEventListener('click', async () => {
 });
 
 // ---------- Cosmetics ----------
-const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Hand', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', pet: 'Pets', buddy: 'Buddys', effect: 'Effekte', aura: 'Auren' };
+const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', head: 'Kopf-Tiere', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Hand', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', pet: 'Pets', buddy: 'Buddys', effect: 'Effekte', aura: 'Auren' };
 const BACK_SLOTS = ['wings', 'back']; // verdecken das Cape
-const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', null];
+const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', 'Galaxie', 'Wolkenreich', null];
 const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
 
 function openCosmetics() {
@@ -1226,6 +1226,7 @@ const SHOP_CATS = [
   ['aura', 'Auren', 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
   ['hat', 'Hüte', 'M4 16h16M6 16c0-5 2.5-9 6-9s6 4 6 9'],
   ['bandana', 'Bandanas', 'M4 10h16v3H4zM18 13l2 5M16 13l1 5'],
+  ['head', 'Kopf-Tiere', 'M12 4a4 4 0 0 0-4 4v2H7l1 10h8l1-10h-1V8a4 4 0 0 0-4-4zM9 8h.1M15 8h.1'],
   ['pet', 'Pets', 'M8 9a2 2 0 1 0 0-.1M16 9a2 2 0 1 0 0-.1M6 15c1.5 3 10.5 3 12 0'],
   ['buddy', 'Buddys', 'M5 14h10l3-4h2v5l-2 3H6zM7 18v3M15 18v3'],
   ['back', 'Rücken', 'M8 6h8l1 14H7zM10 6V4h4v2'],

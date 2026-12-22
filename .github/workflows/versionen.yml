@@ -2,9 +2,11 @@ name: Versionen
 on:
   push:
     branches: [versionen]
+permissions: { contents: write }
 jobs:
   mod:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -12,9 +14,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.2.1' }
       - name: Mod 1.21.11 bauen
+        run: python3 mod-1.21.11/sync.py && cd mod-1.21.11 && gradle build
+      - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox
+      - name: Minecraft 1.21.11 starten und Bilder machen
+        run: bash tools/spieltest.sh mod-1.21.11 -PmitApi
+      - name: Log
+        if: always()
+        run: cat shots/fehler.txt; tail -c 15000 shots/log.txt
+      - name: Bilder in den Zweig spieltest-bilder legen
+        if: always()
         run: |
-          python3 mod-1.21.11/sync.py; cd mod-1.21.11
-          J=~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged/*/*.jar
-          gradle build && ls -la build/libs; E=$?
-          for c in 'client.render.RenderSetup$Builder' 'client.render.command.OrderedRenderCommandQueue$Custom' 'util.AssetInfo$TextureAssetInfo' 'util.AssetInfo$TextureAsset' 'client.world.ClientWorld' 'client.render.entity.model.EntityModel'; do echo "##### $c"; javap -p -cp $(ls $J | grep -v sources | head -1) "net.minecraft.$c" | sed 's/net\.minecraft\.client\./nmc./g;s/net\.minecraft\./nm./g' | grep -v "private\|lambda" | head -90; done
-          exit $E
+          cp -r shots /tmp/shots; cd /tmp/shots; git init -q -b spieltest-bilder
+          git config user.name spieltest; git config user.email spieltest@users.noreply.github.com
+          git add -A; git commit -qm "Spieltest ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" spieltest-bilder

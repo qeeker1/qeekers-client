@@ -1,8 +1,9 @@
 #!/bin/bash
 # Startet Minecraft (Entwickler-Modus) auf einem unsichtbaren Bildschirm und fotografiert Startbildschirm, Menü und Himmel.
-mkdir -p shots mod/run/config
-printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > mod/run/options.txt
-echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > mod/run/config/qeekers-client.json
+M=${1:-mod}; ARGS="${@:2}"
+mkdir -p shots $M/run/config
+printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
+echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
 # kleiner Ersatz-Server: jeder Spieler trägt, was in /tmp/outfit steht
@@ -18,7 +19,7 @@ ThreadingHTTPServer(('127.0.0.1', 8099), H).serve_forever()
 PY
 echo santa-hat gift-sack candy-cane pet-snowman dance-floor > /tmp/outfit; python3 /tmp/srv.py &
 export JAVA_TOOL_OPTIONS=-Dqeekers.capeApi=http://127.0.0.1:8099
-(cd mod && gradle runClient --no-daemon > ../shots/log.txt 2>&1) &
+(cd $M && gradle runClient --no-daemon $ARGS > ../shots/log.txt 2>&1) &
 for i in $(seq 1 90); do sleep 5; grep -q "Sound engine started\|OpenAL initialized\|Created: .*textures/atlas/gui" shots/log.txt && break; grep -q "BUILD FAILED" shots/log.txt && exit 1; done
 sleep 25; shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3

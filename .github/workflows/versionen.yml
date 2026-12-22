@@ -15,7 +15,7 @@ jobs:
           set +e
           python3 mod-1.21.11/sync.py
           p() { sed -i "s/^minecraft_version=.*/minecraft_version=$2/; s/^yarn_mappings=.*/yarn_mappings=$3/; s/^loader_version=.*/loader_version=0.18.4/" $1/gradle.properties; sed -i "s/version '1\.[0-9.]*-SNAPSHOT'/version '1.14-SNAPSHOT'/; s/modCompileOnly/\/\/modCompileOnly/; s/if (project.hasProperty('mitApi'))/if (false)/" $1/build.gradle
-            (cd $1; gradle compileJava >/dev/null 2>&1); JAR=$(ls ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar | grep -- "$2" | grep -v sources | head -1); echo "JAR $JAR"; shift 3
+            (cd $1; gradle compileJava >/dev/null 2>&1); JAR=$(ls ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar | grep -- "$2" | grep -v "sources\|intermediary" | head -1); echo "JAR $JAR"; shift 3
             for c in "$@"; do echo "##### $c"; javap -p -s -cp $JAR "net.minecraft.$c" | grep -v "private.*lambda\|^  *$" | sed 's/net\.minecraft\./nm./g' | grep -E -A1 "$FILT" | grep -v "^--"; done; }
           FILT='of\(|class|<init>|RenderLayer\$|Texture\(|build|texture|setFilter|getSkin|renderTopSky|renderSkyDark|renderCelestial|renderGlowing|getFogColor|setupTransforms|submitCustom|draw\(|sampler|bilinear'
           p mod-1.21.11 1.21.10 1.21.10+build.3 'client.render.RenderLayer' 'client.render.RenderLayer$MultiPhaseParameters' 'client.render.RenderLayer$MultiPhaseParameters$Builder' 'client.render.RenderPhase$Texture' 'client.texture.AbstractTexture' 'client.render.SkyRendering' 'client.render.fog.FogRenderer' 'client.render.entity.PlayerEntityRenderer' 'client.network.AbstractClientPlayerEntity' 'client.render.entity.model.PlayerCapeModel'

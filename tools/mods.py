@@ -128,6 +128,7 @@ def mojang(v):
         s.sub("cosmetics/CosmeticsFeatureRenderer.java", ("        @Override public VertexConsumer setNormal(", "        @Override public VertexConsumer setUv3(float u, float v) { d.setUv3(u, v); return this; }\n        @Override public VertexConsumer setNormal("))
         s.sub("mixin/PlayerEntityRendererMixin.java", ("matrices.mulPose(q)", "matrices.rotate(q)"))
     if n >= (26, 4):
+        s.sub("ui/QeekersMenuScreen.java", ("InventoryScreen.extractEntityInInventoryFollowsMouse(", "net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse("), ("0.0625f, mx, my, minecraft.player)", "0.0625f, minecraft.player)"))
         s.everywhere("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED", "net.minecraft.client.gui.GuiPipeline.TEXTURED")
         s.everywhere("extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {", "extractRenderState(GuiGraphicsExtractor ctx) {\n        int mouseX = ctx.mouseX(), mouseY = ctx.mouseY();")
         s.everywhere("extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta)", "extractBackground(GuiGraphicsExtractor ctx)")

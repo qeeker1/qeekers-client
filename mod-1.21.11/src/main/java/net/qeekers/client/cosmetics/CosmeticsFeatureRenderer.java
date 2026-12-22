@@ -49,6 +49,13 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         return mc.world != null && mc.world.getEntityById(state.id) instanceof AbstractClientPlayerEntity p ? p : null;
     }
 
+    /** Laufende Emote-Pose eines Spielers, sonst null. */
+    public static float[][] emote(PlayerEntityRenderState state) {
+        AbstractClientPlayerEntity p = player(state);
+        net.qeekers.client.emotes.EmoteManager.Active a = p == null ? null : net.qeekers.client.emotes.EmoteManager.get(p.getUuid());
+        return a == null ? null : a.pose(state.age);
+    }
+
     private static MatrixStack at(MatrixStack.Entry e) { MatrixStack m = new MatrixStack(); m.peek().copy(e); return m; }
 
     @Override
@@ -79,7 +86,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
                 while (root.parent() >= 0 && root.parent() < groups.size() && groups.get(root.parent()) != root) root = groups.get(root.parent());
                 String boneName = root.bone() != null ? root.bone() : (headSlot ? "head" : "body");
                 matrices.push();
-                attach(matrices, boneName, slim);
+                if (root.bone() != null || !FREE_SLOTS.contains(def.slot())) attach(matrices, boneName, slim); // Boden, Aura und Begleiter kippen nicht mit dem Körper
                 matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
                 if (dy != 0) matrices.translate(0, dy, 0); // vom Spieler eingestellte Höhe
@@ -115,13 +122,18 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         PlayerEntityModel model = getContextModel();
         int alpha = Math.round(ov.strength() * 255) << 24 | 0xFFFFFF;
         queue.getBatchingQueue(1).submitCustom(matrices, RenderLayers.entityTranslucent(skin), (e, vc) -> {
-            model.setAngles(state);
-            model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, false), light, OverlayTexture.DEFAULT_UV, alpha);
+            model.setAngles(state); puff(model, 1.012f);
+            model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, false), light, OverlayTexture.DEFAULT_UV, alpha); puff(model, 1f);
         });
         queue.getBatchingQueue(2).submitCustom(matrices, RenderLayers.eyes(skin), (e, vc) -> {
-            model.setAngles(state);
-            model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, true), LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+            model.setAngles(state); puff(model, 1.012f);
+            model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, true), LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF); puff(model, 1f);
         });
+    }
+
+    /** Overlay minimal größer als der Spieler, sonst flimmern beide Flächen ineinander (vor allem mit Shadern). */
+    private static void puff(PlayerEntityModel m, float k) {
+        for (net.minecraft.client.model.ModelPart p : new net.minecraft.client.model.ModelPart[]{m.head, m.body, m.leftArm, m.rightArm, m.leftLeg, m.rightLeg}) { p.xScale = k; p.yScale = k; p.zScale = k; }
     }
 
     /** Färbt jede Ecke nach ihrer Höhe am Körper – ergibt einen weichen, wandernden Verlauf. */
@@ -175,6 +187,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         @Override public VertexConsumer lineWidth(float w) { d.lineWidth(w); return this; }
     }
 
+    private static final java.util.Set<String> FREE_SLOTS = java.util.Set.of("effect", "aura", "buddy");
     private static final java.util.Set<String> HEAD_SLOTS = java.util.Set.of("hat", "bandana", "face", "head");
 
     /** Bewegt die Matrix an den Knochen; Arme/Beine: Ursprung oben in der Mitte des Körperteils. */
@@ -209,7 +222,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         CosmeticDefs.Group g = groups.get(index);
         if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
         float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
-        if (g.fallDist() > 0) bob -= (float) ((t * g.fallSpeed() + g.fallPhase() * g.fallDist()) % g.fallDist());
+        if (g.fallDist() > 0) bob -= Math.signum(g.fallSpeed()) * (float) ((t * Math.abs(g.fallSpeed()) + g.fallPhase() * g.fallDist()) % g.fallDist()); // < 0 = steigt
         matrices.translate(g.px(), g.py() + bob, g.pz());
         float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
         for (CosmeticDefs.Osc o : g.osc()) {

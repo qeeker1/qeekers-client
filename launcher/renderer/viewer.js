@@ -227,7 +227,10 @@ vec3 qPal(float g) {
       case 'armR': return { parent: skin.rightArm, off: [-arm, 2, 0] };
       case 'legL': return { parent: skin.leftLeg, off: [0, 0, 0.1] };
       case 'legR': return { parent: skin.rightLeg, off: [0, 0, 0.1] };
-      default: return { parent: skin.body, off: [0, 6, 0] }; // Körpergruppe sitzt in der Körpermitte, nicht am Hals
+      default:
+        // Boden, Aura und Begleiter kippen nicht mit dem Körper (wie in der Mod)
+        if (!g.bone && ['effect', 'aura', 'buddy'].includes(def.slot)) return { parent: skin, off: [0, 0, 0] };
+        return { parent: skin.body, off: [0, 6, 0] }; // Körpergruppe sitzt in der Körpermitte, nicht am Hals
     }
   }
 
@@ -264,6 +267,8 @@ vec3 qPal(float g) {
     poseGroups(0);
   }
 
+  // Fallen (speed > 0): 0 -> -dist, Steigen (speed < 0): 0 -> +dist, jeweils in Schleife
+  const fallOff = (f, t) => Math.sign(f.speed) * ((t * Math.abs(f.speed) + f.phase * f.dist) % f.dist);
   function poseGroups(t) {
     for (const g of groups) {
       const { node, spec, base } = g;
@@ -277,7 +282,7 @@ vec3 qPal(float g) {
       node.rotation.set(rot[0] * DEG, rot[1] * DEG, rot[2] * DEG);
       if (spec.scale) node.scale.setScalar(spec.scale);
       node.position.y = base + (spec.bob ? Math.sin(t * spec.bob.speed * 2) * spec.bob.amp : 0)
-        - (spec.fall ? ((t * spec.fall.speed + spec.fall.phase * spec.fall.dist) % spec.fall.dist) : 0);
+        - (spec.fall ? fallOff(spec.fall, t) : 0);
       if (spec.pulse) {
         const k = 0.55 + 0.45 * Math.sin(t * spec.pulse * 2);
         g.glows.forEach((mt, i) => { mt.emissiveIntensity = g.glowBase[i] * k; });
@@ -387,34 +392,67 @@ vec3 qPal(float g) {
   // ---------- Emotes (Keyframes aus resources/emotes.json) ----------
   const EBONES = { head: 'head', body: 'body', armL: 'leftArm', armR: 'rightArm', legL: 'leftLeg', legR: 'rightLeg' };
   let emote = null; // { def, start, prevAnim, onEnd }
+  // Eine Pose = 8 Zeilen: 6 Knochen, dann Versatz [y, x, z] und Drehung der ganzen Figur [lean, turn, tilt].
+  // Gleiche Rechnung wie EmoteDefs.pose in der Mod.
+  const rowsOf = (f) => f._r || (f._r = [...Object.keys(EBONES).map((b) => f[b] || [0, 0, 0]), [f.y || 0, f.x || 0, f.z || 0], [f.lean || 0, f.turn || 0, f.tilt || 0]]);
   function emotePose(def, t) {
-    const fr = def.frames;
+    const fr = def.frames, n = fr.length;
     if (def.loop) t = t % def.duration;
     t = Math.min(t, def.duration);
     let i = 0;
-    while (i < fr.length - 2 && fr[i + 1].t <= t) i++;
-    const a = fr[i], b = fr[Math.min(i + 1, fr.length - 1)];
-    let k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
-    k = def.step ? (k < 0.85 ? 0 : (k - 0.85) / 0.15) : 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, k)));
-    const pose = {};
-    for (const bn in EBONES) {
-      const va = a[bn] || [0, 0, 0], vb = b[bn] || [0, 0, 0];
-      pose[bn] = [0, 1, 2].map((j) => va[j] + (vb[j] - va[j]) * k);
+    while (i < n - 2 && fr[i + 1].t <= t) i++;
+    const j = Math.min(i + 1, n - 1), a = fr[i], b = fr[j], h = b.t - a.t;
+    let k = h > 0 ? Math.max(0, Math.min(1, (t - a.t) / h)) : 0;
+    const A = rowsOf(a), B = rowsOf(b), out = [];
+    if (def.flow && h > 0) { // fließend: Hermite-Kurve durch alle Posen, die Bewegung hält nicht bei jeder Pose an
+      const wrap = def.loop;
+      const p = i > 0 ? fr[i - 1] : wrap ? fr[n - 2] : a, q = j < n - 1 ? fr[j + 1] : wrap ? fr[1] : b;
+      const hp = i > 0 ? a.t - p.t : wrap ? def.duration - p.t : 0, hq = j < n - 1 ? q.t - b.t : wrap ? q.t - fr[0].t : 0;
+      const P = rowsOf(p), Q = rowsOf(q), k2 = k * k, k3 = k2 * k;
+      // Drehungen über die Schleife hinweg (0° -> 360°) sollen nicht zurückspringen
+      const fixP = (r, c) => i > 0 || !wrap ? P[r][c] : P[r][c] - rowsOf(fr[n - 1])[r][c] + rowsOf(fr[0])[r][c];
+      const fixQ = (r, c) => j < n - 1 || !wrap ? Q[r][c] : Q[r][c] - rowsOf(fr[0])[r][c] + rowsOf(fr[n - 1])[r][c];
+      for (let r = 0; r < 8; r++) out.push([0, 1, 2].map((c) => {
+        const ma = hp + h > 0 && hp > 0 ? (B[r][c] - fixP(r, c)) / (hp + h) * h : 0, mb = hq > 0 ? (fixQ(r, c) - A[r][c]) / (h + hq) * h : 0;
+        return (2 * k3 - 3 * k2 + 1) * A[r][c] + (k3 - 2 * k2 + k) * ma + (3 * k2 - 2 * k3) * B[r][c] + (k3 - k2) * mb;
+      }));
+      return out;
     }
-    pose.y = (a.y || 0) + ((b.y || 0) - (a.y || 0)) * k;
-    return pose;
+    k = def.step ? (k < 0.85 ? 0 : (k - 0.85) / 0.15) : 0.5 - 0.5 * Math.cos(Math.PI * k);
+    for (let r = 0; r < 8; r++) out.push([0, 1, 2].map((c) => A[r][c] + (B[r][c] - A[r][c]) * k));
+    return out;
+  }
+  const PIVOT = 14; // Mitte der Figur über den Füßen, darum drehen sich Salto und Co.
+  const HANG = { armL: [5, -2, 0], armR: [-5, -2, 0], legL: [1.9, -12, -0.1], legR: [-1.9, -12, -0.1], body: [0, -6, 0] };
+  /** Hängt Skin, Cape und Elytra in eine gemeinsame Gruppe, die sich als Ganzes bewegen lässt. */
+  function rigOf(v) {
+    const po = v.playerObject;
+    if (po.userData.rig) return po.userData.rig;
+    const G = po.skin.constructor.name && Object.getPrototypeOf(po.skin.constructor);
+    const rig = new G(), back = new G();
+    for (const o of [...po.children]) rig.add(o);
+    for (const o of [po.cape, po.elytra]) if (o) { back.add(o); o.position.y -= 8; }
+    back.position.y = 8; rig.add(back); po.add(rig);
+    return (po.userData.rig = { rig, back });
   }
   function applyPose(v, pose) {
-    const skin = v.playerObject.skin;
-    for (const bn in EBONES) {
+    const skin = v.playerObject.skin, { rig, back } = rigOf(v);
+    Object.keys(EBONES).forEach((bn, i) => {
       const part = skin[EBONES[bn]];
-      if (!part) continue;
+      if (!part) return;
       part.rotation.order = 'ZYX'; // wie Minecraft
-      const r = pose ? pose[bn] : [0, 0, 0];
+      const r = pose ? pose[i] : [0, 0, 0];
       part.rotation.set(r[0] * DEG, r[1] * DEG, r[2] * DEG);
-    }
-    if (skin.userData.baseY === undefined) skin.userData.baseY = skin.position.y;
-    skin.position.y = skin.userData.baseY + (pose ? pose.y : 0);
+    });
+    // Arme und Beine hängen am Körper und gehen mit, wenn er sich neigt oder dreht
+    const body = skin.body;
+    for (const bn in HANG) { const part = skin[EBONES[bn]]; part.position.set(...HANG[bn]); if (pose) part.position.applyEuler(body.rotation); }
+    back.rotation.order = 'ZYX'; back.rotation.copy(body.rotation);
+    const o = pose ? pose[6] : [0, 0, 0], r = pose ? pose[7] : [0, 0, 0], c = PIVOT - 16; // Figur-Ursprung liegt 16 über den Füßen
+    rig.rotation.order = 'YXZ';
+    rig.rotation.set(r[0] * DEG, r[1] * DEG, r[2] * DEG);
+    rig.position.set(0, -c, 0).applyEuler(rig.rotation);
+    rig.position.x += o[1]; rig.position.y += c + o[0]; rig.position.z += o[2];
   }
   function playEmote(def, opts = {}) {
     if (!viewer || !def) return;
@@ -626,9 +664,9 @@ vec3 qPal(float g) {
       const has = (...xs) => slots.some((sl) => xs.includes(sl));
       const onlyHead = slots.every((sl) => HEAD_SLOTS.includes(sl) || sl === 'aura') && !slots.every((sl) => sl === 'aura');
       let view = { rot: -0.55, y: -3, zoom: 0.74, x: 0 };
-      if (onlyHead) view = { rot: -0.55, y: -9, zoom: 1.0, x: 0 };
-      if (has('head')) view = { rot: -0.5, y: -6.5, zoom: 0.92, x: 0 }; // Kopf-Tier sitzt oben drauf – etwas weiter weg
-      if (slots.length === 1 && ids.some((i) => /(cloud|planet|saturn)-hat$/.test(i))) view = { rot: -0.5, y: -10, zoom: 0.82, x: 0 }; // schwebt hoch über dem Kopf
+      if (onlyHead) view = { rot: -0.55, y: -13, zoom: 1.12, x: 0 };
+      if (has('head')) view = { rot: -0.5, y: -12, zoom: 1.0, x: 0 }; // Kopf-Tier sitzt oben drauf – etwas weiter weg
+      if (slots.length === 1 && ids.some((i) => /(cloud|planet|saturn)-hat$|halo$|-shard-crown$|^shard-crown$/.test(i))) view = { rot: -0.5, y: -14, zoom: 1.0, x: 0 }; // schwebt hoch über dem Kopf
       if (slots.length === 1 && slots[0] === 'aura') view = { rot: -0.4, y: -1, zoom: 0.6, x: 0 };
       if (has('pet') && slots.length === 1) view = { rot: -0.75, y: -7, zoom: 0.95, x: 0 };
       if (has('wings')) view = { rot: Math.PI * 0.9, y: -2, zoom: 0.5, x: 0 };

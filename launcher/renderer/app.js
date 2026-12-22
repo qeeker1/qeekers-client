@@ -904,7 +904,7 @@ $('btn-cape-upload').addEventListener('click', async () => {
 const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', head: 'Kopf-Tiere', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Hand', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', pet: 'Pets', buddy: 'Buddys', effect: 'Effekte', aura: 'Auren' };
 const BACK_SLOTS = ['wings', 'back']; // verdecken das Cape
 const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', 'Galaxie', 'Wolkenreich', 'Weihnachten', 'Samurai', 'Party', null];
-const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
+const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3, Mythisch: 4 };
 
 function openCosmetics() {
   S.draft = [...S.equipped];
@@ -1082,10 +1082,10 @@ function makeSnapshots() {
 
 // ---------- Emotes: Vorschau + Emote-Rad (8 Plätze, Taste B im Spiel) ----------
 const emoteOf = (id) => (S.emotes || []).find((e) => e.id === id);
-const EMOTE_CARD = { Normal: ['#18181b', '#c9c9d1'], Selten: ['#0f1824', '#5cc8ff'], Episch: ['#1a0b2e', '#a05cff'], Legendär: ['#1a1405', '#ffc62e'] };
+const EMOTE_CARD = { Normal: ['#18181b', '#c9c9d1'], Selten: ['#0f1824', '#5cc8ff'], Episch: ['#1a0b2e', '#a05cff'], Legendär: ['#1a1405', '#ffc62e'], Mythisch: ['#26060f', '#ff4d6d'] };
 function renderEmotes() {
   const wheel = (S.config.emoteWheel || []).concat(Array(8).fill('')).slice(0, 8);
-  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
+  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3, Mythisch: 4 };
   const list = [...(S.emotes || [])].sort((a, b) => (owned(`emote:${a.id}`) ? 0 : 1) - (owned(`emote:${b.id}`) ? 0 : 1) || R[a.rarity] - R[b.rarity]);
   const seg = wheel.map((id, i) => {
     const e = emoteOf(id);
@@ -1352,7 +1352,7 @@ function renderShopList() {
   const q = ($('shop-search').value || '').trim().toLowerCase();
   let list = shopEntries(S.shopTab).filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.category).toLowerCase().includes(q));
   const sort = $('shop-sort').value;
-  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3, Exklusiv: 4 };
+  const R = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3, Mythisch: 4, Exklusiv: 5 };
   list.sort((x, y) => (x.owned - y.owned) || (sort === 'name' ? x.name.localeCompare(y.name, 'de')
     : sort === 'price-asc' ? (x.price || 0) - (y.price || 0) : sort === 'price-desc' ? (y.price || 0) - (x.price || 0)
       : (R[y.rarity] || 0) - (R[x.rarity] || 0) || (y.price || 0) - (x.price || 0)));

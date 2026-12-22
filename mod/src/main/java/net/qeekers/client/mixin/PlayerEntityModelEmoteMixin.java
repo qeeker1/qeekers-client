@@ -30,18 +30,17 @@ public abstract class PlayerEntityModelEmoteMixin<T extends LivingEntity> extend
         if (!(entity instanceof AbstractClientPlayerEntity player)) return;
         EmoteManager.Active a = EmoteManager.get(player.getUuid());
         if (a == null) return;
-        float[][] p = EmoteDefs.pose(a.emote(), a.time());
+        float[][] p = a.pose(age);
         ModelPart[] parts = {head, body, leftArm, rightArm, leftLeg, rightLeg};
-        float dy = -p[6][0];   // Launcher: y hoch; Modell: y runter
         for (int i = 0; i < 6; i++) {
             ModelPart part = parts[i];
             // gleiche Reihenfolge wie Minecraft (ZYX); y/z-Achse im Modell gespiegelt
             part.pitch = (float) Math.toRadians(p[i][0]);
             part.yaw = (float) Math.toRadians(-p[i][1]);
             part.roll = (float) Math.toRadians(-p[i][2]);
-            part.pivotY += dy;
+            org.joml.Vector3f v = EmoteDefs.shift(p, i);
+            part.pivotX += v.x; part.pivotY += v.y; part.pivotZ += v.z;
         }
-        if (p[4][0] < -60 && p[5][0] < -60) { leftLeg.pivotZ = 0; rightLeg.pivotZ = 0; }   // Sitzen
         hat.copyTransform(head);
         jacket.copyTransform(body);
         leftSleeve.copyTransform(leftArm);

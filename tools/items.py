@@ -577,7 +577,7 @@ def buddy_root(m, bob=1.2, speed=1.0, osc_z=5, scale=1.5, ground=3.6, flying=Fal
                        osc=[osc("x", 0.4, 10, 0, move=6, moveSpeed=0.4), osc("z", 0.4, 5, 0, move=5, moveSpeed=0.4)], moveRot=[6, 0, 0])
     if PLACE == "head":
         # sitzt oben auf dem Kopf (Kopf-Knochen: y 0..8). Der ganze Körper dreht sich langsam = schaut sich um.
-        s = 0.58
+        s = 0.86
         if flying:
             return m.group((0, 10.5, -0.5), scale=s, bob={"amp": 0.6, "speed": 1.0},
                            osc=[noise("y", 16, 0.3), noise("z", 5, 0.5), noise("x", 4, 0.6, 2.0)])

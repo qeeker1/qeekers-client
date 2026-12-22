@@ -35,9 +35,11 @@ click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 270 452; sleep 70; shot 4-welt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 key F5; shot 5-hinten; key F5; shot 6-vorne
-wear "kabuto oni-mask katana neon-blade" 7; shot 7-vorne
+wear "sky-dragon shark-hood nine-tails" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten
-wear "knight-helm boombox soul-scythe shoe-rocket buddy-penguin aura-moon" 8; shot 8-hinten; key F5; shot 8-vorne
-wear "headphones balloons overlay-galaxy head-cat gas-mask" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
-key F5; key Shift_R; click 520 50; shot 10-emotes; click 324 107; sleep 1; shot 10a-emote; sleep 0.7; shot 10b-emote; sleep 0.7; shot 10c-emote
+wear "seraph-wings shard-crown neon-suit-cyan buddy-capybara" 8; shot 8-hinten; key F5; shot 8-vorne
+wear "black-hole aura-koi shadow-hood overlay-galaxy" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
+echo angel-wings gold-halo > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; key Escape; key F5
+emote() { key Shift_R; click 520 50; [ -n "$5" ] && shot $5; xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; for n in 1 2 3; do sleep $4; shot $3-$n; done; xdotool keydown space; sleep 0.3; xdotool keyup space; sleep 1; }
+emote 521 203 11-headspin 0.7 10-emotes; emote 717 155 12-geist 0.8; emote 717 251 13-jumpstyle 0.6; emote 128 251 14-hueft 0.9
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

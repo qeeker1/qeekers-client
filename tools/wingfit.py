@@ -5,8 +5,8 @@ import numpy as np
 from wingcheck import cube_pts, pose
 
 FIT = {  # Familie -> dz (nach hinten), lean (Neigung um x), yaw (zusätzlich nach hinten gespreizt)
-    "angel-wings": (-0.6, 12, 0), "demon-wings": (-0.6, -24, 0), "monarch-wings": (-1.5, -6, 0),
-    "mech-wings": (0, 0, 0), "crystal-wings": (0, -20, 8), "fairy-wings": (-1.0, -12, 0),
+    "demon-wings": (-0.6, -24, 0), "monarch-wings": (-1.5, -6, 0),
+    "mech-wings": (0, 0, 0), "crystal-wings": (0, -20, 8),
 }
 
 

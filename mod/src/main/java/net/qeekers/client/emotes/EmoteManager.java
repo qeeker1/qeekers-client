@@ -25,8 +25,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Wer gerade welches Emote spielt, Emote-Rad (Taste B), Kamera beim eigenen Emote. */
 public final class EmoteManager {
-    public record Active(EmoteDefs.Emote emote, long start) {
+    public record Active(EmoteDefs.Emote emote, long start, float[] memo) {
+        Active(EmoteDefs.Emote emote, long start) { this(emote, start, new float[]{Float.NaN, 0}); }
         public float time() { return (System.nanoTime() - start) / 1e9f; }
+
+        /** Gleiche Zeit für alle Teile desselben Bildes (age = Alter des Spielers im Bild), sonst verrutschen Overlay und Rüstung. */
+        public float[][] pose(float age) {
+            if (memo[0] != age) { memo[0] = age; memo[1] = time(); }
+            return EmoteDefs.pose(emote, memo[1]);
+        }
     }
 
     private static final Map<UUID, Active> ACTIVE = new ConcurrentHashMap<>();

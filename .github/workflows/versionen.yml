@@ -10,14 +10,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [ohne, mit]   # ohne = nur unser Mod, mit = Fabric API + Sodium + Iris
+        test: [ohne, mit, alt]   # ohne = nur unser Mod, mit = Fabric API + Sodium + Iris, alt = 1.20.4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '9.2.1' }
+        with: { gradle-version: "${{ matrix.test == 'alt' && '8.8' || '9.2.1' }}" }
       - name: Mod 1.21.11 bauen
+        if: matrix.test != 'alt'
         run: python3 mod-1.21.11/sync.py && cd mod-1.21.11 && gradle build
       - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb x11-utils xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox
       - name: Sodium und Iris holen
@@ -26,7 +27,7 @@ jobs:
           mkdir -p mod-1.21.11/run/mods; cd mod-1.21.11/run/mods
           for m in sodium iris; do U=$(curl -sfG "https://api.modrinth.com/v2/project/$m/version" --data-urlencode 'game_versions=["1.21.11"]' --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].files[0].url'); echo $U; curl -sfLO "$U"; done; ls -la
       - name: Minecraft 1.21.11 starten und Bilder machen
-        run: bash tools/spieltest.sh mod-1.21.11 ${{ matrix.test == 'mit' && '-PmitApi' || '' }}
+        run: bash tools/spieltest.sh ${{ matrix.test == 'alt' && 'mod' || 'mod-1.21.11' }} ${{ matrix.test == 'mit' && '-PmitApi' || '' }}
       - name: Bilder in den Zweig spieltest-bilder legen
         if: always()
         run: |

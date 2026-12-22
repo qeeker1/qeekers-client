@@ -246,6 +246,7 @@ select.field option { background: #1c1c20; }
 .rarity[data-r="Selten"] { color: #3aa0ff; }
 .rarity[data-r="Episch"] { color: #b77dff; }
 .rarity[data-r="Legendär"] { color: #ffc62e; text-shadow: 0 0 8px rgba(255,198,46,.5); }
+.rarity[data-r="Mythisch"] { color: #ff5c7a; text-shadow: 0 0 9px rgba(255,77,109,.7); }
 .rarity[data-r="Exklusiv"] { color: #e2c6ff; text-shadow: 0 0 8px rgba(160,92,255,.6); }
 .slot-tag { font-size: 11px; color: rgba(255,255,255,.7); }
 .cos-card .worn { position: absolute; top: 8px; right: 8px; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: var(--c2); color: var(--c1); opacity: 0; transform: scale(.8); transition: .25s var(--ease); }
@@ -382,6 +383,12 @@ select.field option { background: #1c1c20; }
   background: conic-gradient(from var(--ang), #ffc62e, #fff3b0 12%, #ffc62e 25%, #7a5a00 50%, #ffc62e 75%, #fff3b0 88%, #ffc62e);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   animation: spinAng 3.2s linear infinite; filter: drop-shadow(0 0 5px rgba(255,198,46,.55)); }
+/* Mythisch: roter Rahmen, läuft schneller und glüht */
+.rar-Mythisch { border-color: transparent !important; box-shadow: 0 0 22px rgba(255,60,100,.22), inset 0 0 26px color-mix(in srgb, var(--c2) 22%, transparent); }
+.rar-Mythisch::before { content: ""; position: absolute; inset: -2px; border-radius: 13px; padding: 2px; z-index: 2; pointer-events: none;
+  background: conic-gradient(from var(--ang), #ff3d6a, #ffd0dc 10%, #ff3d6a 22%, #5a0a2a 45%, #b04dff 60%, #ff3d6a 78%, #ffd0dc 90%, #ff3d6a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spinAng 2.2s linear infinite; filter: drop-shadow(0 0 6px rgba(255,60,100,.65)); }
 .rar-Episch { box-shadow: 0 0 0 1px rgba(183,125,255,.25), inset 0 0 22px color-mix(in srgb, var(--c2) 18%, transparent); }
 @keyframes spinAng { to { --ang: 360deg; } }
 .cos-card, .cape-card, .shop-card { isolation: isolate; }
@@ -526,7 +533,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .rar-line em { font-style: normal; font-weight: 500; opacity: .75; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; background: #c9c9d1; }
 .dot[data-r="Selten"] { background: #3aa0ff; } .dot[data-r="Episch"] { background: #b77dff; }
-.dot[data-r="Legendär"] { background: #ffc62e; box-shadow: 0 0 8px rgba(255,198,46,.7); } .dot[data-r="Exklusiv"] { background: #e2c6ff; box-shadow: 0 0 8px rgba(160,92,255,.7); }
+.dot[data-r="Legendär"] { background: #ffc62e; box-shadow: 0 0 8px rgba(255,198,46,.7); } .dot[data-r="Mythisch"] { background: #ff4d6d; box-shadow: 0 0 8px rgba(255,77,109,.8); } .dot[data-r="Exklusiv"] { background: #e2c6ff; box-shadow: 0 0 8px rgba(160,92,255,.7); }
 .shop-card .price { height: 28px; padding: 0 9px; font-size: 13px; }
 .shop-card .sale { top: 10px; left: 10px; }
 .card-badge { position: absolute; top: 10px; left: 10px; z-index: 3; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: rgba(12,12,15,.75); border: 1px solid var(--border); backdrop-filter: blur(6px); }

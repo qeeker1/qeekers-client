@@ -110,10 +110,14 @@ def headphones(m, body, light):
         t.put(t.poly([(11, 3), (6, 11), (9.5, 11), (8, 17), (14, 8.5), (10.5, 8.5)]), light[6], glow=True)
         q = m.group((sx * 6.35, 4.0, 0), parent=g, rot=[0, 90 * sx, 0], pulse=4.0)
         m.sprite(q, t, (-2, 2, 0), 0.2, 0.2)
-    for k in range(5):                                               # Equalizer schwebt über dem Bügel
-        b = m.group((-3 + k * 1.5, 10.6, 0), parent=g, bob={"amp": 0.7, "speed": round(2.4 + (k * 7 % 5) * 0.5, 2)}, pulse=3.0 + k * 0.4)
-        h = [1.2, 2.2, 3.0, 1.8, 1.4][k]
-        m.cube(b, (-0.45, 0, -0.45), (0.9, h, 0.9), glow(mix(light[3], light[6], k / 5)))
+    for sx in (1, -1):                                               # Equalizer-Balken laufen außen am Bügel hoch
+        for k in range(4):
+            b = m.group((sx * 5.35, 7.0 + k * 0.62, 0), parent=g, pulse=2.0 + k * 0.7)
+            w = [1.5, 1.2, 0.9, 0.6][k]
+            m.cube(b, (-0.1, -0.2, -w / 2), (0.2, 0.4, w), glow(mix(light[3], light[6], k / 4)))
+        mic = m.group((sx * 5.6, 2.2, 1.2), parent=g) if sx > 0 else None
+        if mic is not None:
+            m.cube(mic, (-0.25, -0.25, 0), (0.5, 0.5, 3.6), flat(S("#2a2a32"))); m.cube(mic, (-2.0, -0.35, 3.4), (2.3, 0.7, 0.7), flat(S("#2a2a32"))); m.cube(mic, (-2.4, -0.4, 3.35), (0.5, 0.8, 0.8), glow(light[4]))
     return g
 
 

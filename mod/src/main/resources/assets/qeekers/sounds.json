@@ -88,5 +88,89 @@
   "sounds": [
    "qeekers:emote/m-turbo"
   ]
+ },
+ "emote.m-six-seven": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-six-seven"
+  ]
+ },
+ "emote.m-criss-cross": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-criss-cross"
+  ]
+ },
+ "emote.m-samba-whisk": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-samba-whisk"
+  ]
+ },
+ "emote.m-jumpstyle": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-jumpstyle"
+  ]
+ },
+ "emote.m-hip-groove": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-hip-groove"
+  ]
+ },
+ "emote.m-beach-party": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-beach-party"
+  ]
+ },
+ "emote.m-shush": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-shush"
+  ]
+ },
+ "emote.m-zen": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-zen"
+  ]
+ },
+ "emote.m-ghost-glide": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-ghost-glide"
+  ]
+ },
+ "emote.m-smooth-flow": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-smooth-flow"
+  ]
+ },
+ "emote.m-head-nod": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-head-nod"
+  ]
+ },
+ "emote.m-lone-penguin": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-lone-penguin"
+  ]
+ },
+ "emote.m-catwalk": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-catwalk"
+  ]
+ },
+ "emote.m-headspin": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-headspin"
+  ]
  }
 }

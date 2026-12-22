@@ -2,7 +2,7 @@
 Dateien, die in src/ liegen, ersetzen das Original komplett."""
 import os, re, shutil
 H = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(H, "..", "mod", "src", "main", "java"); S = os.path.join(H, "src", "main", "java"); G = os.path.join(H, "gen")
-SKIP = {"CustomPayloadReadMixin.java", "WorldRendererSkyMixin.java", "BackgroundRendererMixin.java", "CapeFeatureRendererMixin.java"}
+SKIP = {"CustomPayloadReadMixin.java", "WorldRendererSkyMixin.java", "BackgroundRendererMixin.java", "CapeFeatureRendererMixin.java", "PlayerEntityModelEmoteMixin.java"}
 R = [
     ("new Identifier(", "Identifier.of("),
     ("import net.minecraft.client.util.SkinTextures;", "import net.minecraft.entity.player.SkinTextures;"),

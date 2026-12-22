@@ -592,7 +592,7 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
     if r[1] > 10: r = (7.5, 10.0)
     if tuple(ys) == (-20, 2): ys = (-17, 5)
     firefly = kind == "cube" and size < 0.4
-    if not firefly: n = min(n, 8)
+    if not firefly: n = min(n + 2, 10)
 
     def cross(g, t, px, planes=2, thick=0.0):
         for j in range(planes):
@@ -605,14 +605,14 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
             m.cube(g1, (-0.35, -0.35, -0.35), (0.7, 0.7, 0.7), flat([col] * 7, glow=True))
             m.cube(g1, (-0.8, -0.8, -0.8), (1.6, 1.6, 1.6), {s_: (lambda pw, ph, s__, col=col: _glowface(pw, ph, col)) for s_ in "fblrtd"}, alpha=True)
         elif kind == "cube":
-            cross(g1, obj_pearl(c[3]), 0.42, planes=3)
+            cross(g1, obj_pearl(c[3]), 0.55, planes=3)
         elif kind == "rod":
             rt = obj_rod(c[4])
             m.cube(g1, (-0.6, -3.6, -0.6), (1.2, 7.2, 1.2), {s_: (face_tex(rt) if s_ in "fblr" else flat(c, glow=True)) for s_ in "fblrtd"})
         elif kind == "chip":
             g2 = m.group((0, 0, 0), parent=g1)
             t = obj_chip(c[3])
-            m.sprite(g2, t, (-t.w * 0.2, t.h * 0.2, 0), 0.4, 0.7)
+            m.sprite(g2, t, (-t.w * 0.26, t.h * 0.26, 0), 0.52, 0.9)
         elif kind == "butterfly":
             butterfly_pair(m, g1, c[4], c[1], speed=rng.uniform(4.5, 6.5), phase=rng.uniform(0, 6))
         elif kind == "orb":
@@ -622,13 +622,15 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
                 t.c[1:-1, 1:-1] = c[6]
                 t.c[2:-2, 2:-2] = (255, 255, 255, 255)
                 return t
-            m.cube(g1, (-1.5, -1.5, -1.5), (3.0, 3.0, 3.0), core)
-            m.cube(g1, (-2.4, -2.4, -2.4), (4.8, 4.8, 4.8), {s_: (lambda pw, ph, s__, c=c: _halo(pw, ph, c)) for s_ in "fblrtd"}, alpha=True)
+            for a_, b_, c_ in ((1.6, 1.0, 1.0), (1.0, 1.6, 1.0), (1.0, 1.0, 1.6)): m.cube(g1, (-a_, -b_, -c_), (2 * a_, 2 * b_, 2 * c_), core)
+            N_ = 26; gl = Tex(N_, N_); yy, xx = np.mgrid[0:N_, 0:N_]; rr = np.hypot(xx - N_ / 2 + .5, yy - N_ / 2 + .5) / (N_ / 2)
+            gl.c[:] = c[4]; gl.c[..., 3] = (np.clip(1 - rr, 0, 1) ** 1.4 * 190).astype(np.uint8); gl.e[:] = gl.c[..., 3] > 12; gl.c[~gl.e] = CLEAR
+            cross(g1, gl, 0.3, planes=3)
             for j, (dz, sz) in enumerate([(3.0, 2.0), (5.2, 1.5), (7.0, 1.0), (8.4, 0.6)]):
                 m.cube(g1, (-sz / 2, -sz / 2, dz - sz / 2), (sz, sz, sz), flat([c[min(6, 5 - j // 2)]] * 7, glow=True, noise=0))
         else:
             t = c
-            px = {"flake": 0.5, "bill": 0.42, "petal": 0.55, "leaf": 0.55, "rune": 0.6}.get(kind, 0.55)
+            px = {"flake": 0.55, "bill": 0.55, "petal": 0.6, "leaf": 0.68, "rune": 0.62}.get(kind, 0.66)
             if kind in ("flake", "gem", "star"):
                 cross(g1, t, px, planes=2)
             else:

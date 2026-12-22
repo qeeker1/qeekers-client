@@ -11,7 +11,7 @@ capes = json.load(open(os.path.join(RES, "capes", "capes.json")))["capes"]
 cosmetics = json.load(open(os.path.join(RES, "cosmetics.json")))["cosmetics"]
 emotes = json.load(open(os.path.join(RES, "emotes.json")))["emotes"]
 
-COSMETIC_PRICE = {"Normal": 0, "Selten": 250, "Episch": 450, "Legendär": 800}
+COSMETIC_PRICE = {"Normal": 0, "Selten": 250, "Episch": 450, "Legendär": 800, "Mythisch": 1200}
 # Varianten kosten gleich viel wie das Original
 CAPE_PRICE = {"Farben": 0, "Logo": 0, "qeeker": 300, "Muster": 300, "Saison": 300, "Animiert": 600}
 CAPE_RARITY = {"Farben": "Normal", "Logo": "Normal", "qeeker": "Selten", "Muster": "Selten", "Saison": "Selten", "Animiert": "Legendär", "Team": "Exklusiv"}

@@ -46,7 +46,7 @@ def seq(start, period, poses, reps=1):
 EMOTES = []
 
 
-def emote(id_, name, rarity, price, frames, loop_=False, step=False, desc=""):
+def emote(id_, name, rarity, price, frames, loop_=False, step=False, desc="", flow=None):
     frames = sorted(frames, key=lambda f: f["t"])
     # doppelte Zeitpunkte zusammenfassen (letzter gewinnt)
     clean = []
@@ -56,6 +56,7 @@ def emote(id_, name, rarity, price, frames, loop_=False, step=False, desc=""):
     d = {"id": id_, "name": name, "rarity": rarity, "price": price, "loop": loop_, "frames": clean,
          "duration": clean[-1]["t"]}
     if step: d["step"] = True
+    if (loop_ if flow is None else flow) and not step: d["flow"] = True   # fließende Kurve statt Halt bei jeder Pose
     if desc: d["desc"] = desc
     EMOTES.append(d)
 
@@ -354,6 +355,14 @@ b3 = P(armR=[-174, 0, 22], armL=[-174, 0, -22], legR=[-10, 0, -12], legL=[-10, 0
 trend("turbo", "Turbo-Tanz", "Legendär", 600, 152, [b1, b1b, mirror(b1), mirror(b1b), b1, b1b, mirror(b1), mirror(b1b), b1, b1b, mirror(b1), mirror(b1b), b3, b1b, b3, mirror(b1b)])
 
 
+# Trends 2025/2026 (tools/trends.py)
+import trends
+for id_, name, rar, price, bpm, beats, frames in trends.build():
+    MUSIC[id_] = (bpm, beats)
+    emote(id_, name, rar, price, frames, loop_=True)
+emote("salto", "Salto", "Episch", 450, trends.salto(), flow=True)
+
+
 # Sounds zur Bewegung (Zeit in Sekunden, Name -> sounds/emote/<name>.ogg bzw. Launcher-Ton)
 def cues(e):
     fr, id_ = e["frames"], e["id"]
@@ -371,6 +380,7 @@ def cues(e):
     one = {"wave": (0.3, "pop"), "point": (0.3, "pop"), "salute": (0.25, "whoosh"), "tpose": (0.2, "whoosh"),
            "facepalm": (0.42, "slap"), "dab": (0.22, "whoosh"), "sit": (0.3, "whoosh"), "bow": (0.3, "whoosh"),
            "cheer": (0.38, "fanfare"), "shrug": (0.3, "pop"), "victory": (0.42, "fanfare")}
+    if id_ == "salto": return [{"t": 0.4, "s": "whoosh"}, {"t": 0.75, "s": "whoosh"}, {"t": 1.18, "s": "slap"}, {"t": 1.45, "s": "fanfare"}]
     return [{"t": one[id_][0], "s": one[id_][1]}] if id_ in one else []
 
 
@@ -380,8 +390,9 @@ def main():
     for e in EMOTES:
         for f in e["frames"]:
             for k in list(f):
-                if k in BONES: f[k] = [round(v, 2) for v in f[k]]
-    json.dump({"emotes": EMOTES}, open(OUT, "w"), indent=1, ensure_ascii=False)
+                if k in BONES: f[k] = [round(float(v), 1) for v in f[k]]
+                elif k != 't': f[k] = round(float(f[k]), 2)
+    json.dump({"emotes": EMOTES}, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
     print(f"{len(EMOTES)} Emotes -> {OUT}")
 
 

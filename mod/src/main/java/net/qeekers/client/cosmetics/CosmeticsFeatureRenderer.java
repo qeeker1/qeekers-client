@@ -76,7 +76,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
                 while (root.parent() >= 0 && root.parent() < groups.size() && groups.get(root.parent()) != root) root = groups.get(root.parent());
                 String boneName = root.bone() != null ? root.bone() : (headSlot ? "head" : "body");
                 matrices.push();
-                attach(matrices, boneName, slim);
+                if (root.bone() != null || !FREE_SLOTS.contains(def.slot())) attach(matrices, boneName, slim); // Boden, Aura und Begleiter kippen nicht mit dem Körper
                 matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
                 if (dy != 0) matrices.translate(0, dy, 0); // vom Spieler eingestellte Höhe
@@ -178,6 +178,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         @Override public void unfixColor() { d.unfixColor(); }
     }
 
+    private static final java.util.Set<String> FREE_SLOTS = java.util.Set.of("effect", "aura", "buddy");
     private static final java.util.Set<String> HEAD_SLOTS = java.util.Set.of("hat", "bandana", "face", "head");
 
     /** Bewegt die Matrix an den Knochen; Arme/Beine: Ursprung oben in der Mitte des Körperteils. */
@@ -212,7 +213,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
         CosmeticDefs.Group g = groups.get(index);
         if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
         float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
-        if (g.fallDist() > 0) bob -= (float) ((t * g.fallSpeed() + g.fallPhase() * g.fallDist()) % g.fallDist());
+        if (g.fallDist() > 0) bob -= Math.signum(g.fallSpeed()) * (float) ((t * Math.abs(g.fallSpeed()) + g.fallPhase() * g.fallDist()) % g.fallDist()); // < 0 = steigt
         matrices.translate(g.px(), g.py() + bob, g.pz());
         float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
         for (CosmeticDefs.Osc o : g.osc()) {

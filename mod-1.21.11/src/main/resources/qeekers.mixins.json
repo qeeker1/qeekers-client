@@ -10,7 +10,7 @@
     "TitleScreenMixin",
     "ClientPlayNetworkHandlerMixin",
     "MinecraftClientTickMixin",
-    "PlayerEntityModelEmoteMixin",
+    "BipedModelEmoteMixin",
     "InGameHudMixin",
     "MinecraftClientScreenMixin",
     "DefaultResourcePackBuilderMixin",

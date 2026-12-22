@@ -47,14 +47,24 @@ with sync_playwright() as p:
     for i in range(0, len(jobs), 8):
         chunk = jobs[i:i + 8]
         res = pg.evaluate("""async (list) => {
-            const out = await QViewer.snapshots(DEFS, SKIN, false, list.map(j => j[2]), 220);
+            const out = await QViewer.snapshots(DEFS, SKIN, false, list.map(j => j[2]), 528);
             const conv = {};
             for (const [k, u] of Object.entries(out)) {
               const blob = await (await fetch(u)).blob();
               const c = await createImageBitmap(blob);
-              const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height;
-              cv.getContext('2d').drawImage(c, 0, 0);
-              conv[k] = cv.toDataURL('image/webp', 0.88);
+              // Motiv ausschneiden und das Bild damit füllen (nur wenn es nicht am unteren Rand angeschnitten ist)
+              const W = 264, H = 304, big = document.createElement('canvas'); big.width = c.width; big.height = c.height;
+              const bx = big.getContext('2d', { willReadFrequently: true }); bx.drawImage(c, 0, 0);
+              const px = bx.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+              for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (px[(y * c.width + x) * 4 + 3] > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+              let s = [0, 0, c.width, c.height];
+              if (x1 > x0 && y1 < c.height - 6) {
+                const pad = 1.08, k = Math.max((x1 - x0) * pad / W, (y1 - y0) * pad / H), w = W * k, h = H * k;
+                s = [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+              }
+              const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+              const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, ...s, 0, 0, W, H);
+              conv[k] = cv.toDataURL('image/webp', 0.86);
             }
             return conv;
         }""", chunk)

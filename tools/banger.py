@@ -268,6 +268,9 @@ def add_snow(model, slot, bone, n=14, seed=3):
             model.sprite(g2, t, (-t.w * s / 2, t.h * s / 2, 0), s, 0, edges=False)
 
 
+import highlights as HL
+
+
 def build_all(outdir):
     os.makedirs(outdir, exist_ok=True)
     items = []
@@ -298,9 +301,7 @@ def build_all(outdir):
         ("daylight-wings", "Himmelblaue Flügel", "#6fc3ff", "#ffffff", True, ["#0a3a6e", "#8fd4ff"]),
     ]:
         m = Model(density=2)
-        art = angel2(shades(main, n=7, dark=0.45, light=0.7), S(tipc), glow)
-        ti, to = wsplit(art, 18)
-        articulated_wings(m, ti, to, px=0.45, root=(-1.3, -3.0, WING_Z), spread=26, fold=15, speed=1.1, tilt=-26, lean=-14, top=6.2, pulse=1.2 if glow else None)
+        HL.angel(m, shades(main, n=7, dark=0.45, light=0.7), S(tipc, light=0.6))
         emit(vid, name, "wings", "Legendär", None, card, m, base=None if vid == "angel-wings" else "angel-wings")
 
     # ---- Drachenflügel (3D-Knochen + Flughaut mit Verlauf) ----
@@ -396,19 +397,11 @@ def build_all(outdir):
 
     # ---- Fee ----
     for vid, name, col, spark, card in [
-        ("fairy-wings", "Feenflügel", "#bfefff", (255, 255, 255, 255), ["#06243d", "#bfefff"]),
-        ("rose-fairy-wings", "Rosenfee", "#ffc2d9", (255, 240, 120, 255), ["#3a0f24", "#ff9ec8"]),
-        ("emerald-fairy-wings", "Waldfee", "#bff5d6", (255, 255, 200, 255), ["#062a17", "#3ad06b"]),
+        ("fairy-wings", "Feenflügel", "#5cc8f0", (255, 255, 255, 255), ["#06243d", "#bfefff"]),
+        ("rose-fairy-wings", "Rosenfee", "#ff7fb0", (255, 240, 160, 255), ["#3a0f24", "#ff9ec8"]),
+        ("emerald-fairy-wings", "Waldfee", "#4ad08a", (255, 255, 200, 255), ["#062a17", "#3ad06b"]),
     ]:
-        m = Model(density=2)
-        art = fairy_art(S(col, light=0.6), spark, seed=3)
-        for side in (1, -1):
-            a = art if side == 1 else mirror_tex(art)
-            b0 = wing_base(m, side * -0.5, -5.0, lean=-28)
-            g = m.group((0, 0, 0), parent=b0, rot=[0, -side * 30, side * 4], moveRot=[0, -side * 10, 0],
-                        osc=[osc("y", -side * 22, 6.5, 0, shape="flap", moveSpeed=0.4),
-                             osc("x", 4, 6.5, 0.6, shape="flap"), osc("z", side * 3, 0.8, 0, shape="noise")], pulse=2.0)
-            m.sprite(g, a, ((-a.w * 0.62 if side == 1 else 0), 13.0, 0), 0.62, 0.3)
+        m = Model(density=2); HL.fairy_wings(m, S(col, light=0.6), spark)
         emit(vid, name, "wings", "Episch", None, card, m, base=None if vid == "fairy-wings" else "fairy-wings")
 
     # ---- Hüte ----
@@ -423,9 +416,9 @@ def build_all(outdir):
     hat("white-cat-ears", "Weiße Katzenohren", "Selten", ["#2a2a33", "#ffffff"], hats.ears, S("#f0f0f5", light=0.5), S("#ffb3c8"), base="cat-ears")
     hat("fox-ears", "Fuchsohren", "Episch", ["#2a1206", "#ff8a3d"], hats.ears, S("#e8742a"), S("#fff1e6"), S("#2a1a14"), fox=True, base="cat-ears")
     hat("propeller-cap", "Propellermütze", "Episch", ["#06243d", "#ffd228"], hats.propeller_cap, S("#e8283c"), S("#2a74ff"), S("#ffd228"), S("#3ad06b"))
-    hat("gold-halo", "Heiligenschein", "Episch", ["#2a2410", "#ffe27a"], hats.halo, S("#ffd228", light=0.7))
-    hat("void-halo", "Void-Heiligenschein", "Episch", ["#0d0418", "#a05cff"], hats.halo, S("#b06cff", light=0.6), base="gold-halo")
-    hat("frost-halo", "Frost-Heiligenschein", "Episch", ["#06243d", "#5cc8ff"], hats.halo, S("#7fdcff", light=0.7), base="gold-halo")
+    hat("gold-halo", "Heiligenschein", "Episch", ["#2a2410", "#ffe27a"], HL.halo, S("#ffd228", light=0.7))
+    hat("void-halo", "Void-Heiligenschein", "Episch", ["#0d0418", "#a05cff"], HL.halo, S("#b06cff", light=0.6), base="gold-halo")
+    hat("frost-halo", "Frost-Heiligenschein", "Episch", ["#06243d", "#5cc8ff"], HL.halo, S("#7fdcff", light=0.7), base="gold-halo")
     hat("devil-horns", "Teufelshörner", "Episch", ["#2a0508", "#e0304a"], hats.horns, S("#b0182e"), S("#ff5a2a"))
     hat("void-horns", "Void-Hörner", "Episch", ["#0d0418", "#a05cff"], hats.horns, S("#2a1a3e"), S("#c77dff"), base="devil-horns")
 
@@ -493,8 +486,8 @@ def build_all(outdir):
     mk("storm-cloud-hat", "Gewitterwolke", "hat", "Legendär", ["#14151c", "#ffd228"], hats.cloud, S("#59607a"), "bolt", base="cloud-hat")
     mk("rain-cloud-hat", "Regenwolke", "hat", "Legendär", ["#0b2238", "#6fc3ff"], hats.cloud, S("#8fa3c4"), "rain", base="cloud-hat")
     mk("sunset-cloud-hat", "Abendrotwolke", "hat", "Episch", ["#3a1030", "#ff9ec8"], hats.cloud, S("#ffb3c9", light=0.5), "star", base="cloud-hat")
-    mk("saturn-hat", "Ringplanet", "hat", "Legendär", ["#1a0f33", "#ffc98a"], hats.planet, S("#e8a35c"), S("#ffe0a8"))
-    mk("ice-planet-hat", "Eisplanet", "hat", "Legendär", ["#06243d", "#7fdcff"], hats.planet, S("#4aa8ff"), S("#e8fbff", light=0.4), base="saturn-hat")
+    mk("saturn-hat", "Ringplanet", "hat", "Legendär", ["#1a0f33", "#ffc98a"], HL.planet, S("#e8a35c"), S("#ffe0a8"))
+    mk("ice-planet-hat", "Eisplanet", "hat", "Legendär", ["#06243d", "#7fdcff"], HL.planet, S("#4aa8ff"), S("#e8fbff", light=0.4), base="saturn-hat")
 
     # ---- Tiere auf dem Kopf (sitzen oben drauf und schauen sich um) ----
     def head_pet(id_, name, rar, card, fn, *args, base=None, set_=None, **kw):
@@ -513,6 +506,7 @@ def build_all(outdir):
     # ---- Eigene Entwürfe: Helme, Masken, Rucksäcke, Weihnachten, Party (neu.py) ----
     import neu
     neu.add(mk, creature, head_pet, hats)
+    HL.add(mk, creature, head_pet, IT.sword_tex)
 
     # ---- Effekte ----
     mk("rune-circle", "Runenkreis", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.rune_circle, (180, 110, 255, 255), (255, 140, 230, 255))
@@ -581,7 +575,7 @@ def build_all(outdir):
              base=None if k == 0 else "cabin-sweater")
     for k, (n, col, card) in enumerate([("Cyan", "#2ef2ff", ["#06243d", "#2ef2ff"]), ("Pink", "#ff4fd8", ["#3a0f24", "#ff6fd8"]),
                                          ("Gold", "#ffd228", ["#2a1d05", "#ffd228"]), ("Rot", "#ff3a4a", ["#2a0508", "#ff3a4a"])]):
-        m = Model(density=2); WR.neon_suit(m, S("#16161c"), S(col, light=0.6))
+        m = Model(density=2); HL.neon_suit(m, S("#16161c"), S(col, light=0.6))
         emit(f"neon-suit-{n.lower()}", f"Neon-Anzug {n}", "suit", "Episch", None, card, m, base=None if k == 0 else "neon-suit-cyan")
 
     # ---- Schilde ----

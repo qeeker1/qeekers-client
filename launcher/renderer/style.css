@@ -689,10 +689,12 @@ select optgroup { color: var(--muted); }
 .shop-card .price s, .shop-card .price .old { display: none; }
 
 /* FPS-Boost */
-.boost { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 14px 18px; border-color: rgba(255,210,40,.35); background: linear-gradient(90deg, rgba(255,210,40,.10), rgba(255,255,255,.02)); }
-.boost.hidden { display: none; }
+.glass.panel.boost { display: flex; flex-direction: row; align-items: center; gap: 16px; margin-bottom: 14px; padding: 14px 18px; border-color: rgba(255,210,40,.35); background: linear-gradient(90deg, rgba(255,210,40,.10), rgba(255,255,255,.02)); }
+.glass.panel.boost.hidden { display: none; }
 .boost-ic { font-size: 30px; }
 .boost-txt { flex: 1; min-width: 0; }
 .boost-txt h3 { margin: 0 0 6px; }
 .boost-txt p { margin: 7px 0 0; }
-.boost .chip { cursor: default; }
+.boost .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.boost .chip { padding: 3px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); font-size: 12px; color: var(--muted, #9a9aa2); }
+.boost .chip.on { color: #7ee2a0; border-color: rgba(126,226,160,.4); }

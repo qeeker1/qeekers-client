@@ -19,6 +19,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -69,10 +70,12 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             CosmeticModel m = CosmeticModel.of(def);
             Matrix4f[] pose = m.pose(b -> bones[b] != null ? bones[b] : (bones[b] = bone(matrices, b, slim)), CosmeticsManager.adjust(player.getUuid(), id), t, motion);
             float[] pulse = m.pulse(t);
-            if (m.hasColor) emit(vertexConsumers.getBuffer(def.cutout() ? RenderLayer.getEntityCutoutNoCull(tex(def, "")) : RenderLayer.getEntityTranslucent(tex(def, ""))), m.color, pose, light, pulse, false);
-            if (m.hasGlow && glow) emit(vertexConsumers.getBuffer(RenderLayer.getEyes(tex(def, "_e"))), m.glow, pose, light, pulse, true); // leuchtende Pixel wie Spinnenaugen
-            if (m.hasSolid) emit(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE)), m.solid, pose, light, pulse, false);
-            if (m.hasClear) emit(vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)), m.clear, pose, light, pulse, false);
+            // Flügel zeigen nach hinten und wären dadurch grau schattiert: Licht etwas von oben nehmen, dann bleiben die Farben klar
+            Vector3f up = "wings".equals(def.slot()) ? bone(matrices, CosmeticModel.BODY, slim).transformDirection(0, 1, 0, new Vector3f()).normalize(0.8f) : null;
+            if (m.hasColor) emit(vertexConsumers.getBuffer(def.cutout() ? RenderLayer.getEntityCutoutNoCull(tex(def, "")) : RenderLayer.getEntityTranslucent(tex(def, ""))), m.color, pose, light, pulse, false, up);
+            if (m.hasGlow && glow) emit(vertexConsumers.getBuffer(RenderLayer.getEyes(tex(def, "_e"))), m.glow, pose, light, pulse, true, null); // leuchtende Pixel wie Spinnenaugen
+            if (m.hasSolid) emit(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE)), m.solid, pose, light, pulse, false, null);
+            if (m.hasClear) emit(vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)), m.clear, pose, light, pulse, false, null);
         }
     }
 
@@ -171,7 +174,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
     }
 
     /** Alle Flächen einer Liste von Gruppen zeichnen. Rechnet die Ecken selbst aus, ohne Zwischenobjekte. */
-    private static void emit(VertexConsumer vc, float[][] meshes, Matrix4f[] pose, int light, float[] pulse, boolean glow) {
+    private static void emit(VertexConsumer vc, float[][] meshes, Matrix4f[] pose, int light, float[] pulse, boolean glow, Vector3f up) {
         for (int i = 0; i < meshes.length; i++) {
             float[] q = meshes[i];
             if (q == null) continue;
@@ -181,6 +184,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<AbstractClientPlay
             for (int p = 0; p < q.length; p += CosmeticModel.Q) {
                 float x = q[p + 20] * inv, y = q[p + 21] * inv, z = q[p + 22] * inv;
                 float nx = a * x + b * y + c * z, ny = e * x + f * y + g * z, nz = j * x + k * y + l * z;
+                if (up != null) { nx += up.x; ny += up.y; nz += up.z; float len = 1f / Math.max(0.01f, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)); nx *= len; ny *= len; nz *= len; }
                 boolean lit = q[p + 27] != 0;
                 float s = lit ? pk : 1f, cr = q[p + 23] * s, cg = q[p + 24] * s, cb = q[p + 25] * s, ca = q[p + 26];
                 int li = lit ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;

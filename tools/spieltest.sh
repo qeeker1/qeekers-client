@@ -15,8 +15,8 @@ shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 270 452; sleep 70; shot 4-welt                    # Welt erstellen
-xdotool mousemove_relative -- 0 -90; sleep 2; shot 5-himmel
-key Shift_R; shot 6-menue-himmel
+for i in 1 2 3; do xdotool mousemove_relative -- 0 -70; sleep 0.3; done; sleep 2; shot 5-himmel
+key Shift_R; shot 6-menue-himmel; click 750 90; shot 6b-polarlicht; key Escape; shot 6c-polarlicht; key Shift_R; click 750 200; key Escape; shot 6d-sakura; key Shift_R
 click 350 50; shot 7-menue-cosmetics; click 520 50; shot 8-menue-emotes; click 690 50; shot 9-menue-anzeige; key Escape
 key F5; key F5; xdotool mousemove_relative -- 300 -60; sleep 2; shot 10-spieler
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

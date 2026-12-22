@@ -16,7 +16,8 @@
     "WorldRendererSkyMixin",
     "BackgroundRendererMixin",
     "InGameHudMixin",
-    "MinecraftClientScreenMixin"
+    "MinecraftClientScreenMixin",
+    "DefaultResourcePackBuilderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

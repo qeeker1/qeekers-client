@@ -171,6 +171,7 @@ public class QeekersMenuScreen extends Screen {
         y = toggle(c, x, y, w, "Ping anzeigen", cfg.hudPing, () -> cfg.hudPing = !cfg.hudPing);
         y = toggle(c, x, y, w, "Koordinaten anzeigen", cfg.hudCoords, () -> cfg.hudCoords = !cfg.hudCoords);
         y = toggle(c, x, y, w, "Uhrzeit anzeigen", cfg.hudClock, () -> cfg.hudClock = !cfg.hudClock);
+        y = toggle(c, x, y, w, "Mehr FPS (Cosmetics einfacher)", cfg.fast, () -> cfg.fast = !cfg.fast);
         toggle(c, x, y, w, "Qeekers-Startbildschirm", cfg.titleScreen, () -> cfg.titleScreen = !cfg.titleScreen);
     }
 

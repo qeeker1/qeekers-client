@@ -73,6 +73,15 @@ public final class CosmeticsManager {
         return ids.stream().filter(i -> !c.hidden.contains(i)).toList();
     }
 
+    /** Flügel ersetzen die Elytra ganz, Rucksäcke & Co. nur, solange man nicht fliegt. Sonst stecken beide ineinander. */
+    public static boolean hidesElytra(UUID uuid, boolean flying) {
+        for (String id : visible(uuid)) {
+            CosmeticDefs.Def d = CosmeticDefs.get(id);
+            if (d != null && ("wings".equals(d.slot()) || !flying && "back".equals(d.slot()))) return true;
+        }
+        return false;
+    }
+
     /** Beim nächsten Bild neu vom Server holen. */
     public static void refresh(UUID uuid) { Entry e = CACHE.get(uuid); if (e != null) e.checkedAt = 0; }
 

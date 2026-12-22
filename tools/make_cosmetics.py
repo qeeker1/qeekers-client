@@ -11,6 +11,34 @@ sys.path.insert(0, HERE)
 RES = os.path.normpath(os.path.join(HERE, "..", "launcher", "resources"))
 
 
+def slim(items, tex):
+    """Für mehr FPS: unsichtbare Seiten weglassen, leuchtende Seiten markieren ("e"), deckende Texturen kennzeichnen ("cut")."""
+    import numpy as np
+    from PIL import Image
+    gone = lit = total = cut = 0
+    for d in items:
+        if not d.get("tex"): continue
+        a = np.asarray(Image.open(os.path.join(tex, d["tex"] + ".png")).convert("RGBA"))[..., 3]
+        e = np.asarray(Image.open(os.path.join(tex, d["tex"] + "_e.png")).convert("RGBA"))[..., 3] if d.get("emissive") else None
+        soft = False
+        for g in d.get("groups", []):
+            keep = []
+            for c in g.get("cubes", []):
+                es = ""
+                for side, (u, v, w, h) in list(c["faces"].items()):
+                    total += 1
+                    x0, x1, y0, y1 = int(min(u, u + w)), int(-(-max(u, u + w) // 1)), int(min(v, v + h)), int(-(-max(v, v + h) // 1))
+                    q = a[y0:y1, x0:x1]
+                    if q.size and q.max() < 6: del c["faces"][side]; gone += 1; continue
+                    soft |= bool(((q > 25) & (q < 245)).any())
+                    if e is not None and e[y0:y1, x0:x1].size and e[y0:y1, x0:x1].max() > 8: es += side; lit += 1
+                if es: c["e"] = es
+                if c["faces"]: keep.append(c)
+            if "cubes" in g: g["cubes"] = keep
+        if not soft: d["cut"] = True; cut += 1
+    print(f"{total} Seiten, {gone} unsichtbare entfernt, {lit} leuchten, {cut}/{len(items)} Cosmetics ohne halb durchsichtige Pixel")
+
+
 def main():
     import banger
     tex = os.path.join(RES, "cosmetics", "tex")
@@ -18,6 +46,7 @@ def main():
     items = banger.build_all(tex)
     import wingfit
     print('Flügel angepasst:', wingfit.fit_all(items))
+    slim(items, tex)
     auras = []   # alte Partikel-Auren ersetzt durch Modell-Auren in banger.py
     allc = items + auras
     ids = [c["id"] for c in allc]

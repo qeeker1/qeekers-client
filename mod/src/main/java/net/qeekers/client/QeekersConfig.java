@@ -16,6 +16,7 @@ public final class QeekersConfig {
     public boolean titleScreen = true;
     public boolean ownCosmetics = true, otherCosmetics = true, capes = true;
     public boolean hudFps = false, hudPing = false, hudCoords = false, hudClock = false;
+    public boolean fast = false;            // Cosmetics einfacher zeichnen: weniger Leuchten, kürzere Sichtweite
     public Set<String> hidden = new HashSet<>();
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

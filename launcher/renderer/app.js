@@ -624,7 +624,25 @@ function setInstType(t) {
 }
 $$('#inst-types button').forEach((b) => b.addEventListener('click', () => setInstType(b.dataset.t)));
 
+async function loadBoost(res) {
+  const p = profileById(S.modsProfile), box = $('boost');
+  const b = res || await call('mods:boost', { profileId: p.id }).catch(() => null);
+  box.classList.toggle('hidden', !b || !b.fabric);
+  if (!b || !b.fabric) return;
+  const all = b.mods.every((m) => m.on);
+  $('boost-mods').innerHTML = b.mods.map((m) => `<span class="chip${m.on ? ' on' : ''}">${m.on ? '✓ ' : ''}${esc(m.name)}</span>`).join('');
+  $('boost-info').textContent = all ? 'Läuft. Noch mehr FPS: im Spiel rechte Shift-Taste → Anzeige → „Mehr FPS“, und Shader ausschalten.'
+    : (b.failed && b.failed.length ? `${b.failed.join(', ')} gibt es für ${p.version} nicht. ` : '') + 'Lädt bekannte Leistungs-Mods passend zu deiner Version und nimmt die FPS-Grenze raus. Dein Spiel sieht gleich aus.';
+  $('btn-boost').classList.toggle('hidden', all);
+}
+$('btn-boost').addEventListener('click', async () => {
+  const b = $('btn-boost'); b.disabled = true; b.textContent = 'Lädt …';
+  const r = await attempt(() => call('mods:boost', { profileId: S.modsProfile, install: true }));
+  b.disabled = false; b.textContent = 'Mehr FPS holen';
+  if (r) { toast(r.done && r.done.length ? `FPS-Boost aktiv: ${r.done.join(', ')}` : 'Alles schon da, FPS-Grenze ist raus.', 'ok'); loadMods(); loadBoost(r); }
+});
 async function loadMods() {
+  loadBoost();
   const p = profileById(S.modsProfile), type = instType;
   const vanilla = p.loader !== 'fabric';
   $('mods-vanilla').classList.toggle('hidden', !vanilla);
@@ -1602,6 +1620,7 @@ function renderSettings() {
   $('set-sounds').checked = c.sounds !== false;
   $('set-volume').value = c.soundVolume ?? 60;
   $('set-jvm').value = c.jvmArgs || '';
+  $('set-boost').checked = c.fpsBoost !== false;
   $('set-java').value = c.javaPath || '';
   $('set-after').value = c.afterLaunch || 'keep';
   $('set-snapshots').checked = !!c.showSnapshots;
@@ -1616,7 +1635,7 @@ $('btn-save-settings').addEventListener('click', async () => {
   S.config = await call('config:set', {
     animations: $('set-animations').checked, memory: Number($('set-memory').value),
     width: Number($('set-width').value), height: Number($('set-height').value), fullscreen: $('set-fullscreen').checked, thinCape: $('set-thincape').checked, sounds: $('set-sounds').checked, soundVolume: Number($('set-volume').value),
-    jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
+    fpsBoost: $('set-boost').checked, jvmArgs: $('set-jvm').value.trim(), javaPath: $('set-java').value.trim(), afterLaunch: $('set-after').value,
     showSnapshots: $('set-snapshots').checked, capeApi: capeApi || 'https://qeekers-api.qeekers.workers.dev',
     shopUrl: /^https:\/\//.test($('set-shopurl').value.trim()) ? $('set-shopurl').value.trim() : '',
   });

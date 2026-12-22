@@ -37,6 +37,7 @@ const DEFAULT_CONFIG = {
   height: 720,
   fullscreen: false,
   thinCape: true,
+  fpsBoost: true, // Leistungs-Mods beim ersten Start eines Profils automatisch dazuladen
   emoteWheel: ['wave', 'clap', 'point', 'salute', 'tpose', '', '', ''],
   // Launcher
   afterLaunch: 'keep', // keep | minimize | close
@@ -793,6 +794,35 @@ handle('mods:install', async ({ profileId, projectId, type = 'mod' }) => {
   return installFromModrinth(p, projectId, type);
 });
 
+// ---------- FPS-Boost: bekannte Leistungs-Mods, passend zur Version ----------
+const BOOST = [ // Modrinth-Name, Anzeige, woran man die Datei erkennt
+  ['sodium', 'Sodium', /^sodium-(?!extra|options|dynamic)/i], ['lithium', 'Lithium', /^lithium/i], ['ferrite-core', 'FerriteCore', /^ferrite-?core/i],
+  ['immediatelyfast', 'ImmediatelyFast', /^immediatelyfast/i], ['entityculling', 'EntityCulling', /^entity-?culling/i],
+];
+const boostState = (p) => {
+  const dir = modsDir(p), files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  return BOOST.map(([slug, name, re]) => ({ slug, name, on: files.some((f) => re.test(f) && f.endsWith('.jar')), off: files.some((f) => re.test(f) && f.endsWith('.disabled')) }));
+};
+/** Lädt, was fehlt. Was du selbst ausgeschaltet hast, bleibt aus. */
+async function installBoost(p) {
+  const done = [], failed = [], seen = new Set();
+  for (const m of boostState(p)) {
+    if (m.on || m.off) continue;
+    try { await installFromModrinth(p, m.slug, 'mod', seen); done.push(m.name); } catch (e) { failed.push(m.name); log(`FPS-Boost: ${m.name} geht nicht für ${p.version}: ${e.message}`); }
+  }
+  return { done, failed };
+}
+handle('mods:boost', async ({ profileId, install }) => {
+  const p = getProfile(profileId);
+  if (p.loader !== 'fabric') return { fabric: false, mods: [] };
+  if (!install) return { fabric: true, mods: boostState(p) };
+  if (gameRunning) throw new Error('Bitte erst Minecraft schließen.');
+  const res = await installBoost(p);
+  setProps(optionsFile(p), { enableVsync: 'false', maxFps: '260' }, ':'); // keine künstliche FPS-Grenze
+  p.boosted = true; saveConfig();
+  return { fabric: true, mods: boostState(p), ...res };
+});
+
 // ---------- IPC: Server ----------
 handle('server:ping', async ({ address }) => {
   try { return await serverPing.ping(address); } catch (e) { return { online: false, error: e.message }; }
@@ -827,19 +857,26 @@ handle('game:launch', async ({ profileId, server }) => {
     }
     fs.mkdirSync(profileDir(p), { recursive: true });
     const modCount = installQeekersMod(p);
+    if (config.fpsBoost !== false && p.builtin && p.loader === 'fabric' && !p.boosted) { // nur beim ersten Start, danach entscheidest du
+      send('launch:status', 'FPS-Boost wird eingerichtet …');
+      const b = await installBoost(p).catch(() => ({ done: [], failed: ['?'] }));
+      if (b.done.length || !b.failed.length) { p.boosted = true; saveConfig(); }
+    }
     writeEmoteWheel(profileDir(p));
     applyGameOptions(p); // Vollbild & Auflösung zuverlässig über options.txt setzen
     if (hasQeekersMod(p) && !modCount) send('launch:status', 'Hinweis: Qeekers-Mod fehlt – Capes & Cosmetics sind deaktiviert');
 
     const mem = Math.max(1, Number(config.memory) || 4);
     const extra = String(config.jvmArgs || '').split(/\s+/).filter(Boolean);
+    // Gleiche Speicher-Einstellungen wie im offiziellen Launcher: weniger Ruckler. Eigene JVM-Argumente gehen vor.
+    const gc = jv.major >= 17 && !extra.some((a) => /^-XX:\+Use\w*GC$/.test(a)) ? ['-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50', '-XX:G1HeapRegionSize=32M'] : [];
     const options = {
       root: GAME_DIR,
       authorization: mc.mclc(),
       version: { number: p.version, type: 'release', ...(custom ? { custom } : {}) },
       memory: { max: `${mem}G`, min: '1G' },
       window: { width: config.width, height: config.height, fullscreen: !!config.fullscreen },
-      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, `-Dqeekers.thinCape=${config.thinCape !== false}`, ...extra],
+      customArgs: [`-Dqeekers.capeApi=${config.capeApi}`, `-Dqeekers.thinCape=${config.thinCape !== false}`, ...gc, ...extra],
       overrides: { maxSockets: 48, gameDirectory: profileDir(p) }, // viele Dateien gleichzeitig laden = schnellerer erster Start
     };
     options.javaPath = javaPath;

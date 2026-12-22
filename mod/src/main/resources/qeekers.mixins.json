@@ -17,7 +17,8 @@
     "BackgroundRendererMixin",
     "InGameHudMixin",
     "MinecraftClientScreenMixin",
-    "DefaultResourcePackBuilderMixin"
+    "DefaultResourcePackBuilderMixin",
+    "ElytraFeatureRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

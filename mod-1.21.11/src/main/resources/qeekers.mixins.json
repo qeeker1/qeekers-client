@@ -18,7 +18,8 @@
     "SkyRenderingMixin",
     "FogRendererMixin",
     "PlayerCapeModelMixin",
-    "AbstractTextureAccessor"
+    "AbstractTextureAccessor",
+    "ElytraFeatureRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -10,7 +10,7 @@
 <body>
   <!-- Titelleiste -->
   <header class="titlebar">
-    <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client <span class="beta-tag">BETA</span></div>
+    <div class="titlebar-brand"><div class="qlogo tiny"></div> Qeekers Client</div>
     <button class="titlebar-feedback" id="btn-feedback" title="Bug melden oder Idee vorschlagen – öffnet unseren Discord">🐞 Bug / Idee melden</button>
     <div class="titlebar-buttons">
       <button data-send="win:minimize" title="Minimieren">&#x2014;</button>
@@ -153,6 +153,11 @@
           <div class="row"><button class="btn" id="btn-mod-file">Datei hinzufügen</button><button class="btn ghost" id="btn-mod-folder">Ordner öffnen</button></div>
         </div>
         <div class="notice hidden" id="mods-vanilla">Dieses Profil ist Vanilla – für Mods brauchst du ein Fabric-Profil.</div>
+        <div class="glass panel boost hidden" id="boost">
+          <div class="boost-ic">⚡</div>
+          <div class="boost-txt"><h3>FPS-Boost</h3><div class="chips" id="boost-mods"></div><p class="muted small" id="boost-info"></p></div>
+          <button class="btn primary" id="btn-boost">Mehr FPS holen</button>
+        </div>
         <div class="two-col">
           <div class="glass panel"><h3>Installiert</h3>
             <div class="seg mod-types" id="inst-types"><button data-t="mod" class="on">Mods</button><button data-t="shader">Shader</button><button data-t="resourcepack">Texturen</button></div>
@@ -283,6 +288,7 @@
             <p class="muted small" style="margin-top:-6px">Mehr RAM = flüssiger mit vielen Mods. Kostenlos – nimm höchstens so viel, wie dein PC hat.</p>
             <div class="set-row"><span>Fenstergröße</span><div class="row"><input class="field num" id="set-width" type="number" min="640"> <span class="muted">×</span> <input class="field num" id="set-height" type="number" min="480"></div></div>
             <label class="set-row"><span>Vollbild</span><input type="checkbox" class="switch" id="set-fullscreen"></label>
+            <label class="set-row"><span>FPS-Boost beim ersten Start einrichten</span><input type="checkbox" class="switch" id="set-boost"></label>
             <label class="set-row"><span>Blattdünne Capes &amp; Elytra</span><input type="checkbox" class="switch" id="set-thincape"></label>
             <label class="set-row"><span>Sounds im Launcher</span><input type="checkbox" class="switch" id="set-sounds"></label>
             <label class="set-row"><span>Lautstärke</span><input type="range" id="set-volume" min="0" max="100" step="5" style="width:160px"></label>

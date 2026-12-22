@@ -23,16 +23,16 @@ public final class CosmeticDefs {
     /** shape: 0 sine, 1 flap (Flügelschlag), 2 noise (organisch). move/moveSpeed: stärker/schneller beim Laufen. */
     public record Osc(int axis, float amp, float speed, float phase, int shape, float move, float moveSpeed) {}
 
-    /** Texturierter Würfel. faces: Seite (f b l r t d) -> {u, v, w, h} in Texeln; fehlende Seite = null. */
-    public record Cube(float x, float y, float z, float w, float h, float d, float rx, float ry, float rz, float[][] faces) {}
+    /** Texturierter Würfel. faces: Seite (f b l r t d) -> {u, v, w, h} in Texeln; fehlende Seite = null. glow: Seite hat leuchtende Pixel. */
+    public record Cube(float x, float y, float z, float w, float h, float d, float rx, float ry, float rz, float[][] faces, boolean[] glow) {}
 
     /** bone: head | body | armL | armR | legL | legR (null = nach Slot) */
     public record Group(float px, float py, float pz, float rx, float ry, float rz,
                         List<Osc> osc, float spin, float bobAmp, float bobSpeed, float pulse, int parent, String bone,
                         List<Part> parts, List<Cube> cubes, float scale, float fallDist, float fallSpeed, float fallPhase, float[] moveRot) {}
 
-    /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). */
-    public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive, Overlay overlay) {}
+    /** tex: Name der Textur unter assets/qeekers/textures/cosmetics (null = nur Farbwürfel). cutout: Textur ohne halb durchsichtige Pixel (viel schneller). */
+    public record Def(String id, String slot, String particle, List<Group> groups, String tex, int texW, int texH, boolean emissive, Overlay overlay, boolean cutout) {}
 
     /** Farbverlauf direkt auf dem Skin. cols: Farben (0..1, sRGB) als Schleife; speed: Durchläufe pro Sekunde. */
     public record Overlay(float[][] cols, float speed, float strength, boolean shine) {}
@@ -75,7 +75,7 @@ public final class CosmeticDefs {
                             oo.has("strength") ? oo.get("strength").getAsFloat() : 0.86f, oo.has("shine") && oo.get("shine").getAsBoolean());
                 }
                 if (o.has("name")) NAMES.put(o.get("id").getAsString(), o.get("name").getAsString());
-                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi, ov));
+                DEFS.put(o.get("id").getAsString(), new Def(o.get("id").getAsString(), o.get("slot").getAsString(), particle, groups, tex, tw, th, emi, ov, o.has("cut") && o.get("cut").getAsBoolean()));
             }
             QeekersClient.LOGGER.info("{} Cosmetics geladen", DEFS.size());
         } catch (Exception ex) {
@@ -127,7 +127,10 @@ public final class CosmeticDefs {
                     faces[i] = new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()};
                 }
             }
-            cubes.add(new Cube(f[0], f[1], f[2], s[0], s[1], s[2], rot[0], rot[1], rot[2], faces));
+            boolean[] glow = new boolean[6];
+            String lit = o.has("e") ? o.get("e").getAsString() : "";
+            for (int i = 0; i < 6; i++) glow[i] = lit.indexOf(SIDES.charAt(i)) >= 0;
+            cubes.add(new Cube(f[0], f[1], f[2], s[0], s[1], s[2], rot[0], rot[1], rot[2], faces, glow));
         }
         int parent = g.has("parent") ? g.get("parent").getAsInt() : -1;
         String bone = g.has("bone") ? g.get("bone").getAsString() : null;

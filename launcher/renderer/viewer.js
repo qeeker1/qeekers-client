@@ -274,8 +274,8 @@ vec3 qPal(float g) {
       const { node, spec, base } = g;
       const rot = [...(spec.rot || [0, 0, 0])];
       for (const o of spec.osc || []) {
-        const amp = o.amp * (1 + (o.move || 0) * motion), sp = o.speed * (1 + (o.moveSpeed || 0) * motion);
-        rot['xyz'.indexOf(o.axis)] += wave(o.shape, t * sp * 2 + (o.phase || 0)) * amp;
+        const amp = o.amp * (1 + (o.move || 0) * motion), sp = o.speed, tt = t + (o.moveSpeed || 0) * runTime; // Laufzeit aufsummiert, sonst springt die Phase beim Tempowechsel
+        rot['xyz'.indexOf(o.axis)] += wave(o.shape, tt * sp * 2 + (o.phase || 0)) * amp;
       }
       if (spec.moveRot) for (let k = 0; k < 3; k++) rot[k] += spec.moveRot[k] * motion;
       if (spec.spin) rot[1] += t * spec.spin;
@@ -387,7 +387,7 @@ vec3 qPal(float g) {
     return Math.sin(x);
   }
   // 0 = steht, 1 = läuft/rennt/fliegt – Schweife und Flügel reagieren darauf
-  let motion = 0, motionTarget = 0;
+  let motion = 0, motionTarget = 0, runTime = 0;
 
   // ---------- Emotes (Keyframes aus resources/emotes.json) ----------
   const EBONES = { head: 'head', body: 'body', armL: 'leftArm', armR: 'rightArm', legL: 'leftLeg', legR: 'rightLeg' };
@@ -492,6 +492,7 @@ vec3 qPal(float g) {
     last = now;
     time += dt;
     motion += (motionTarget - motion) * Math.min(1, dt * 3);
+    runTime += motion * dt;
     poseGroups(time);
     for (const m of ovMats) m.uni.uQTime.value = time;
     stepEmote();

@@ -99,13 +99,15 @@ jobs:
           prerelease: ${{ contains(steps.ver.outputs.tag, 'beta') }}
           make_latest: true
           body: |
-            ## Qeekers Client – Beta 🧪
+            ## Qeekers Client 1.0 🎉
             **Download:** `Qeekers-Client-Setup.exe` (Windows) unten bei *Assets*.
 
             - Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst
             - Animierte Capes, 3D-Cosmetics, Emotes, Q-Coins-Shop (50 Coins pro Woche gratis)
             - Mod-, Shader- und Texturen-Suche (Modrinth)
-            - **Neu in Beta 5:** Menü, Himmel, Cosmetics und Emotes laufen jetzt in **10 Minecraft-Versionen**: 1.20.2 bis 1.20.6, 1.21, 1.21.1, 1.21.9, 1.21.10 und 1.21.11 (auch mit Sodium und Iris)
+            - **Mehr FPS:** Cosmetics werden viel schneller gezeichnet, dazu ein FPS-Boost-Knopf (Sodium, Lithium & Co.)
+            - **Behoben:** Flügel zuckten beim Laufen, Elytra steckte in den Flügeln
+            - Menü, Himmel, Cosmetics und Emotes laufen jetzt in **10 Minecraft-Versionen**: 1.20.2 bis 1.20.6, 1.21, 1.21.1, 1.21.9, 1.21.10 und 1.21.11 (auch mit Sodium und Iris)
             - 36 neue Cosmetics (Himmelsdrache, Seraph, Schwarzes Loch, Hai-Kapuze, Capybara …), alte überarbeitet
             - 15 neue Trend-Emotes mit eigener Musik, alle Emotes laufen flüssiger
             - Neue Versionsauswahl, installierte Shader und Texturen in eigenen Tabs

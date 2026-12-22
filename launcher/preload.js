@@ -9,7 +9,7 @@ const INVOKE = [
   'cosmetics:defs', 'cosmetics:get', 'cosmetics:set', 'cosmetics:adjust', 'emotes:defs', 'cards:get',
   'shop:catalog', 'shop:me', 'shop:daily', 'shop:buy',
   'update:get', 'update:check', 'update:install', 'update:force', 'admin:release', 'admin:me', 'admin:player', 'admin:grant', 'admin:log', 'admin:users', 'admin:ban', 'admin:unban',
-  'versions:list', 'mods:list', 'mods:toggle', 'mods:remove', 'mods:add', 'mods:search', 'mods:install',
+  'versions:list', 'mods:list', 'mods:toggle', 'mods:remove', 'mods:add', 'mods:search', 'mods:install', 'mods:boost',
   'server:ping', 'game:launch',
 ];
 const SEND = ['win:minimize', 'win:maximize', 'win:close', 'open:external', 'open:gamedir', 'open:logs', 'open:mods'];

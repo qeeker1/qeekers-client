@@ -2,6 +2,9 @@
 # Startet Minecraft (Entwickler-Modus) auf einem unsichtbaren Bildschirm und fotografiert Startbildschirm, Menü und Himmel.
 M=${1:-mod}; ARGS="${@:2}"
 mkdir -p shots $M/run/config
+if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-core immediatelyfast entityculling iris; do
+  U=$(curl -s -G -A qeekers-test "https://api.modrinth.com/v2/project/$m/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode "game_versions=[\"$BOOST\"]" | jq -r '([.[]|select(.version_type=="release")]+.)[0].files[0].url // empty')
+  [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
 printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
@@ -32,14 +35,17 @@ key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
-click 270 452; sleep 70; shot 4-welt
+click 427 171; click 427 171; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 key F5; shot 5-hinten; key F5; shot 6-vorne
 wear "sky-dragon shark-hood nine-tails" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten
 wear "seraph-wings shard-crown neon-suit-cyan buddy-capybara" 8; shot 8-hinten; key F5; shot 8-vorne
 wear "black-hole aura-koi shadow-hood overlay-galaxy" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
-echo angel-wings gold-halo > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; key Escape; key F5
-emote() { key Shift_R; click 520 50; [ -n "$5" ] && shot $5; xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; for n in 1 2 3; do sleep $4; shot $3-$n; done; xdotool keydown space; sleep 0.3; xdotool keyup space; sleep 1; }
-emote 521 203 11-headspin 0.7 10-emotes; emote 717 155 12-geist 0.8; emote 717 251 13-jumpstyle 0.6; emote 128 251 14-hueft 0.9
+cmd() { key t; xdotool type --delay 60 "$1"; sleep 0.5; key Return; }
+cmd "/time set noon"; cmd "/item replace entity @s armor.chest with minecraft:elytra"
+echo > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; key Escape; sleep 9; shot 10-elytra-pur
+wear "frost-angel-wings gold-halo frost-dragon" 11; sleep 1; shot 11-elytra-fluegel
+xdotool keydown Control_L keydown w; sleep 0.5; for n in 1 2 3 4 5 6 7 8; do shot 12-lauf-$n; done; xdotool keyup w keyup Control_L; sleep 1; shot 12-stand
+key F3; sleep 1; shot 13-f3; key F3
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

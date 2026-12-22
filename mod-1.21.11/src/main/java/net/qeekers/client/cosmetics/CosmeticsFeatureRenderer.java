@@ -4,7 +4,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
@@ -12,13 +11,11 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerSkinType;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -63,61 +60,38 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         if (state.invisible) return;
         AbstractClientPlayerEntity player = player(state);
         if (player == null) return;
-        motion = Math.min(1f, state.limbSwingAmplitude * 1.4f);
         List<String> ids = CosmeticsManager.visible(player.getUuid());
         if (ids.isEmpty()) return;
+        double far = state.squaredDistanceToCamera;
+        boolean fast = net.qeekers.client.QeekersConfig.get().fast;
+        if (far > (fast ? 32 * 32 : 64 * 64)) return;                       // zu weit weg, sieht man nicht
+        boolean glow = far < (fast ? 12 * 12 : 40 * 40);
         ensureWhite();
 
-        float t = state.age / 20f; // Sekunden
+        double t = state.age / 20.0; // Sekunden
+        CosmeticModel.Motion motion = CosmeticModel.Motion.of(player.getUuid(), t, state.limbSwingAmplitude * 1.4f);
         boolean slim = state.skinTextures.model() == PlayerSkinType.SLIM;
+        Matrix4f[] bones = new Matrix4f[7];
         for (String id : ids) {
             CosmeticDefs.Def def = CosmeticDefs.get(id);
             if (def == null || def.particle() != null) continue;
-            if (def.overlay() != null) { overlay(matrices, queue, light, state, def.overlay(), t); continue; }
-            float dy = CosmeticsManager.adjust(player.getUuid(), id);
-
-            boolean headSlot = HEAD_SLOTS.contains(def.slot());
-            List<CosmeticDefs.Group> groups = def.groups();
-            for (int gi = 0; gi < groups.size(); gi++) {
-                CosmeticDefs.Group g = groups.get(gi);
-                if (g.cubes().isEmpty() && g.parts().isEmpty()) continue;
-                // Gelenk-Gruppen hängen an ihrer Eltern-Gruppe und damit am gleichen Knochen
-                CosmeticDefs.Group root = g;
-                while (root.parent() >= 0 && root.parent() < groups.size() && groups.get(root.parent()) != root) root = groups.get(root.parent());
-                String boneName = root.bone() != null ? root.bone() : (headSlot ? "head" : "body");
-                matrices.push();
-                if (root.bone() != null || !FREE_SLOTS.contains(def.slot())) attach(matrices, boneName, slim); // Boden, Aura und Begleiter kippen nicht mit dem Körper
-                matrices.scale(1 / 16f, 1 / 16f, 1 / 16f);
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180)); // Launcher-Raum (y hoch, z vorne) -> Modell-Raum
-                if (dy != 0) matrices.translate(0, dy, 0); // vom Spieler eingestellte Höhe
-                applyGroup(matrices, groups, gi, t);
-                float glowK = g.pulse() == 0 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * g.pulse() * 2);
-                // Gezeichnet wird erst später gesammelt – die Matrix merkt sich Minecraft pro Auftrag
-                if (def.tex() != null && !g.cubes().isEmpty()) {
-                    Identifier tex = Identifier.of("qeekers", "textures/cosmetics/" + def.tex() + ".png");
-                    queue.submitCustom(matrices, RenderLayers.entityTranslucent(tex), (e, vc) -> {
-                        MatrixStack ms = at(e);
-                        for (CosmeticDefs.Cube c : g.cubes()) cube(ms, vc, c, def.texW(), def.texH(), light, 1f);
-                    });
-                    if (def.emissive()) {
-                        Identifier etex = Identifier.of("qeekers", "textures/cosmetics/" + def.tex() + "_e.png");
-                        queue.getBatchingQueue(1).submitCustom(matrices, RenderLayers.eyes(etex), (e, vc) -> {
-                            MatrixStack ms = at(e);
-                            for (CosmeticDefs.Cube c : g.cubes()) cube(ms, vc, c, def.texW(), def.texH(), LightmapTextureManager.MAX_LIGHT_COORDINATE, -glowK);
-                        });
-                    }
-                }
-                for (CosmeticDefs.Part p : g.parts()) {
-                    RenderLayer layer = p.a() < 1f ? RenderLayers.entityTranslucent(WHITE) : RenderLayers.entityCutoutNoCull(WHITE);
-                    queue.submitCustom(matrices, layer, (e, vc) -> box(at(e), vc, p, p.glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, p.glow() ? glowK : 1f));
-                }
-                matrices.pop();
-            }
+            if (def.overlay() != null) { overlay(matrices, queue, light, state, def.overlay(), (float) (t % 10000), glow); continue; }
+            CosmeticModel m = CosmeticModel.of(def);
+            Matrix4f[] pose = m.pose(b -> bones[b] != null ? bones[b] : (bones[b] = bone(matrices, b, slim)), CosmeticsManager.adjust(player.getUuid(), id), t, motion);
+            float[] pulse = m.pulse(t);
+            // Gezeichnet wird erst später gesammelt: ein Auftrag je Textur, die Matrizen der Gruppen sind schon fertig
+            if (m.hasColor) queue.submitCustom(matrices, def.cutout() ? RenderLayers.entityCutoutNoCull(tex(def, "")) : RenderLayers.entityTranslucent(tex(def, "")), (e, vc) -> emit(vc, m.color, pose, light, pulse, false));
+            if (m.hasGlow && glow) queue.getBatchingQueue(1).submitCustom(matrices, RenderLayers.eyes(tex(def, "_e")), (e, vc) -> emit(vc, m.glow, pose, light, pulse, true));
+            if (m.hasSolid) queue.submitCustom(matrices, RenderLayers.entityCutoutNoCull(WHITE), (e, vc) -> emit(vc, m.solid, pose, light, pulse, false));
+            if (m.hasClear) queue.submitCustom(matrices, RenderLayers.entityTranslucent(WHITE), (e, vc) -> emit(vc, m.clear, pose, light, pulse, false));
         }
     }
 
+    private static final java.util.Map<String, Identifier> TEX = new java.util.HashMap<>();
+    private static Identifier tex(CosmeticDefs.Def def, String end) { return TEX.computeIfAbsent(def.tex() + end, k -> Identifier.of("qeekers", "textures/cosmetics/" + k + ".png")); }
+
     /** Overlay: Spielermodell noch einmal mit dem eigenen Skin, Farbe je Ecke aus einem wandernden Verlauf. */
-    private void overlay(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, CosmeticDefs.Overlay ov, float t) {
+    private void overlay(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, CosmeticDefs.Overlay ov, float t, boolean glow) {
         Identifier skin = state.skinTextures.body().texturePath();
         PlayerEntityModel model = getContextModel();
         int alpha = Math.round(ov.strength() * 255) << 24 | 0xFFFFFF;
@@ -125,7 +99,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
             model.setAngles(state); puff(model, 1.012f);
             model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, false), light, OverlayTexture.DEFAULT_UV, alpha); puff(model, 1f);
         });
-        queue.getBatchingQueue(2).submitCustom(matrices, RenderLayers.eyes(skin), (e, vc) -> {
+        if (glow) queue.getBatchingQueue(2).submitCustom(matrices, RenderLayers.eyes(skin), (e, vc) -> {
             model.setAngles(state); puff(model, 1.012f);
             model.render(at(e), new GradientConsumer(vc, ov, new Matrix4f(e.getPositionMatrix()).invert(), t, true), LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF); puff(model, 1f);
         });
@@ -144,6 +118,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         private final float t;
         private final boolean glow;
         private final org.joml.Vector3f tmp = new org.joml.Vector3f();
+        private final float[] out = new float[4];
         private float px, py, pz;
 
         GradientConsumer(VertexConsumer d, CosmeticDefs.Overlay ov, Matrix4f inv, float t, boolean glow) {
@@ -167,10 +142,11 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
                 s = (float) Math.pow(Math.max(0, 1 - Math.abs((q - Math.floor(q)) - 0.5) * 7), 2);
             }
             float k = glow ? 0.42f : 1f, sk = glow ? 0.5f : 0.6f;
-            return new float[]{
-                Math.min(1, (a[0] + (b[0] - a[0]) * f) * k + s * sk),
-                Math.min(1, (a[1] + (b[1] - a[1]) * f) * k + s * sk),
-                Math.min(1, (a[2] + (b[2] - a[2]) * f) * k + s * sk), alpha};
+            out[0] = Math.min(1, (a[0] + (b[0] - a[0]) * f) * k + s * sk);
+            out[1] = Math.min(1, (a[1] + (b[1] - a[1]) * f) * k + s * sk);
+            out[2] = Math.min(1, (a[2] + (b[2] - a[2]) * f) * k + s * sk);
+            out[3] = alpha;
+            return out;
         }
 
         @Override public VertexConsumer vertex(float x, float y, float z) { px = x; py = y; pz = z; d.vertex(x, y, z); return this; }
@@ -192,121 +168,51 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         @Override public VertexConsumer lineWidth(float w) { d.lineWidth(w); return this; }
     }
 
-    private static final java.util.Set<String> FREE_SLOTS = java.util.Set.of("effect", "aura", "buddy");
-    private static final java.util.Set<String> HEAD_SLOTS = java.util.Set.of("hat", "bandana", "face", "head");
-
     /** Bewegt die Matrix an den Knochen; Arme/Beine: Ursprung oben in der Mitte des Körperteils. */
-    private void attach(MatrixStack matrices, String bone, boolean slim) {
+    private void attach(MatrixStack matrices, int bone, boolean slim) {
         PlayerEntityModel m = getContextModel();
         float arm = slim ? 0.5f : 1f;
         switch (bone) {
-            case "head" -> m.head.applyTransform(matrices);
-            case "armL" -> { m.leftArm.applyTransform(matrices); matrices.translate(arm / 16f, -2 / 16f, 0); }
-            case "armR" -> { m.rightArm.applyTransform(matrices); matrices.translate(-arm / 16f, -2 / 16f, 0); }
-            case "legL" -> m.leftLeg.applyTransform(matrices);
-            case "legR" -> m.rightLeg.applyTransform(matrices);
+            case CosmeticModel.HEAD -> m.head.applyTransform(matrices);
+            case CosmeticModel.ARM_L -> { m.leftArm.applyTransform(matrices); matrices.translate(arm / 16f, -2 / 16f, 0); }
+            case CosmeticModel.ARM_R -> { m.rightArm.applyTransform(matrices); matrices.translate(-arm / 16f, -2 / 16f, 0); }
+            case CosmeticModel.LEG_L -> m.leftLeg.applyTransform(matrices);
+            case CosmeticModel.LEG_R -> m.rightLeg.applyTransform(matrices);
+            case CosmeticModel.FREE -> { }
             default -> m.body.applyTransform(matrices);
         }
     }
 
-    /** Verschiebt/dreht an den Drehpunkt einer Gruppe – zuerst die Eltern-Gruppe. */
-    /** Gleiche Formen wie wave() in viewer.js. */
-    private static float wave(int shape, double x) {
-        if (shape == 1) {
-            double p = ((x / (Math.PI * 2)) % 1 + 1) % 1;
-            return (float) (p < 0.35 ? Math.cos(Math.PI * p / 0.35) : -Math.cos(Math.PI * (p - 0.35) / 0.65));
-        }
-        if (shape == 2) return (float) ((Math.sin(x) + 0.5 * Math.sin(2.3 * x + 1.7) + 0.25 * Math.sin(4.1 * x + 3.1)) / 1.75);
-        return (float) Math.sin(x);
-    }
-
-    /** 0 = steht, 1 = läuft (aus der Beinbewegung des Spielers). */
-    private static float motion = 0f;
-
-    private static void applyGroup(MatrixStack matrices, List<CosmeticDefs.Group> groups, int index, float t) {
-        CosmeticDefs.Group g = groups.get(index);
-        if (g.parent() >= 0 && g.parent() < index) applyGroup(matrices, groups, g.parent(), t);
-        float bob = g.bobAmp() == 0 ? 0 : (float) Math.sin(t * g.bobSpeed() * 2) * g.bobAmp();
-        if (g.fallDist() > 0) bob -= Math.signum(g.fallSpeed()) * (float) ((t * Math.abs(g.fallSpeed()) + g.fallPhase() * g.fallDist()) % g.fallDist()); // < 0 = steigt
-        matrices.translate(g.px(), g.py() + bob, g.pz());
-        float[] rot = {g.rx(), g.ry() + t * g.spin(), g.rz()};
-        for (CosmeticDefs.Osc o : g.osc()) {
-            float amp = o.amp() * (1 + o.move() * motion), sp = o.speed() * (1 + o.moveSpeed() * motion);
-            rot[o.axis()] += wave(o.shape(), t * sp * 2 + o.phase()) * amp;
-        }
-        for (int k = 0; k < 3; k++) rot[k] += g.moveRot()[k] * motion;
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rot[0]));
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rot[1]));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot[2]));
-        if (g.scale() != 1f) matrices.scale(g.scale(), g.scale(), g.scale());
-    }
-
-    // Ecken je Seite (von außen gesehen: oben links, oben rechts, unten rechts, unten links) + Normale – wie viewer.js
-    private static final float[][][] FACE = {
-        {{0, 1, 1}, {1, 1, 1}, {1, 0, 1}, {0, 0, 1}, {0, 0, 1}},     // f
-        {{1, 1, 0}, {0, 1, 0}, {0, 0, 0}, {1, 0, 0}, {0, 0, -1}},    // b
-        {{1, 1, 1}, {1, 1, 0}, {1, 0, 0}, {1, 0, 1}, {1, 0, 0}},     // l
-        {{0, 1, 0}, {0, 1, 1}, {0, 0, 1}, {0, 0, 0}, {-1, 0, 0}},    // r
-        {{0, 1, 0}, {1, 1, 0}, {1, 1, 1}, {0, 1, 1}, {0, 1, 0}},     // t
-        {{0, 0, 1}, {1, 0, 1}, {1, 0, 0}, {0, 0, 0}, {0, -1, 0}},    // d
-    };
-
-    /** Texturierter Würfel (Koordinaten im Launcher-Raum, Drehung um die eigene Mitte). */
-    private static void cube(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Cube c, int tw, int th, int light, float k) {
-        // k < 0 = Leucht-Ebene: volle Helligkeit, pulsiert über die Deckkraft
-        float b = k < 0 ? 1f : k, a = k < 0 ? 0.35f - 0.65f * k : 1f;
-        matrices.push();
-        float cx = c.x() + c.w() / 2, cy = c.y() + c.h() / 2, cz = c.z() + c.d() / 2;
-        matrices.translate(cx, cy, cz);
-        if (c.rx() != 0) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(c.rx()));
-        if (c.ry() != 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(c.ry()));
-        if (c.rz() != 0) matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(c.rz()));
-        Matrix4f m = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry n = matrices.peek();
-        float[] size = {c.w(), c.h(), c.d()};
-        for (int s = 0; s < 6; s++) {
-            float[] uv = c.faces()[s];
-            if (uv == null) continue;
-            float u0 = uv[0] / tw, u1 = (uv[0] + uv[2]) / tw, v0 = uv[1] / th, v1 = (uv[1] + uv[3]) / th;
-            float[][] f = FACE[s];
-            float[][] tc = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
-            // gegen den Uhrzeigersinn wie im Launcher: TL, BL, BR, TR
-            int[] order = {0, 3, 2, 1};
-            for (int oi : order) {
-                float x = (f[oi][0] - 0.5f) * size[0], y = (f[oi][1] - 0.5f) * size[1], z = (f[oi][2] - 0.5f) * size[2];
-                vc.vertex(m, x, y, z).color(b, b, b, a).texture(tc[oi][0], tc[oi][1])
-                  .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n, f[4][0], f[4][1], f[4][2]);
+    /** Alle Flächen einer Liste von Gruppen zeichnen. Rechnet die Ecken selbst aus, ohne Zwischenobjekte. */
+    private static void emit(VertexConsumer vc, float[][] meshes, Matrix4f[] pose, int light, float[] pulse, boolean glow) {
+        for (int i = 0; i < meshes.length; i++) {
+            float[] q = meshes[i];
+            if (q == null) continue;
+            Matrix4f m = pose[i];
+            float a = m.m00(), b = m.m10(), c = m.m20(), d = m.m30(), e = m.m01(), f = m.m11(), g = m.m21(), h = m.m31(), j = m.m02(), k = m.m12(), l = m.m22(), n = m.m32();
+            float inv = 1f / (float) Math.sqrt(a * a + e * e + j * j), pk = pulse[i];
+            for (int p = 0; p < q.length; p += CosmeticModel.Q) {
+                float x = q[p + 20] * inv, y = q[p + 21] * inv, z = q[p + 22] * inv;
+                float nx = a * x + b * y + c * z, ny = e * x + f * y + g * z, nz = j * x + k * y + l * z;
+                boolean lit = q[p + 27] != 0;
+                // Leucht-Ebene (glow): volle Helligkeit, pulsiert über die Deckkraft
+                float s = lit && !glow ? pk : 1f, ca = glow ? 0.35f + 0.65f * pk : q[p + 26];
+                int argb = (int) (ca * 255) << 24 | (int) (q[p + 23] * s * 255) << 16 | (int) (q[p + 24] * s * 255) << 8 | (int) (q[p + 25] * s * 255);
+                int li = lit ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+                for (int o = p; o < p + 20; o += 5) {
+                    float vx = q[o], vy = q[o + 1], vz = q[o + 2];
+                    vc.vertex(a * vx + b * vy + c * vz + d, e * vx + f * vy + g * vz + h, j * vx + k * vy + l * vz + n, argb, q[o + 3], q[o + 4], OverlayTexture.DEFAULT_UV, li, nx, ny, nz);
+                }
             }
         }
-        matrices.pop();
     }
 
-    private static void box(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Part p, int light, float k) {
+    /** Matrix eines Knochens, umgerechnet in den Launcher-Raum (Pixel, y hoch, z vorne). */
+    private Matrix4f bone(MatrixStack matrices, int bone, boolean slim) {
         matrices.push();
-        matrices.translate(p.x() + p.w() / 2, p.y() + p.h() / 2, p.z() + p.d() / 2);
-        if (p.rx() != 0) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(p.rx()));
-        if (p.ry() != 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(p.ry()));
-        if (p.rz() != 0) matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(p.rz()));
-        Matrix4f m = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry n = matrices.peek();
-        float x0 = -p.w() / 2, x1 = p.w() / 2, y0 = -p.h() / 2, y1 = p.h() / 2, z0 = -p.d() / 2, z1 = p.d() / 2;
-        float r = p.r() * k, g = p.g() * k, b = p.b() * k, a = p.a();
-        // je Seite 4 Ecken
-        quad(vc, m, n, r, g, b, a, light, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
-        quad(vc, m, n, r, g, b, a, light, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
-        quad(vc, m, n, r, g, b, a, light, 1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
-        quad(vc, m, n, r, g, b, a, light, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
-        quad(vc, m, n, r, g, b, a, light, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
-        quad(vc, m, n, r, g, b, a, light, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        attach(matrices, bone, slim);
+        Matrix4f m = new Matrix4f(matrices.peek().getPositionMatrix()).scale(1 / 16f).rotateX((float) Math.PI);
         matrices.pop();
-    }
-
-    private static void quad(VertexConsumer vc, Matrix4f m, MatrixStack.Entry n, float r, float g, float b, float a, int light,
-                             float nx, float ny, float nz, float... v) {
-        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (int i = 0; i < 4; i++) {
-            vc.vertex(m, v[i * 3], v[i * 3 + 1], v[i * 3 + 2]).color(r, g, b, a).texture(uv[i][0], uv[i][1])
-              .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n, nx, ny, nz);
-        }
+        return m;
     }
 }

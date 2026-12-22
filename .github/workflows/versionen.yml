@@ -1,5 +1,7 @@
+# Startet jede Minecraft-Version wirklich, zieht Sachen an, tanzt und legt Bilder in die Zweige spieltest-bilder-<version>
 name: Versionen
 on:
+  workflow_dispatch:
   push:
     branches: [versionen]
 permissions: { contents: write }
@@ -18,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.2.1' }
       - name: Bauen
-        run: python3 tools/mods.py ${{ matrix.v }} && cat mods-build/${{ matrix.v }}/build.gradle | sed -n 7,14p && gradle -p mods-build/${{ matrix.v }} build && ls -la mods-build/${{ matrix.v }}/build/libs
+        run: python3 tools/mods.py ${{ matrix.v }}; for n in 1 2 3; do gradle -p mods-build/${{ matrix.v }} build && exit 0; sleep 20; done; exit 1
       - run: sudo apt-get update -q >/dev/null && sudo apt-get install -y -q xvfb x11-utils xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox >/dev/null
       - name: Spielen und Bilder machen
         run: bash tools/spieltest.sh mods-build/${{ matrix.v }} -PmitApi

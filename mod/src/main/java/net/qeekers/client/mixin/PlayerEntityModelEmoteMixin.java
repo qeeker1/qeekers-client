@@ -27,6 +27,7 @@ public abstract class PlayerEntityModelEmoteMixin<T extends LivingEntity> extend
 
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void qeekers$emote(T entity, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        leftLeg.pivotX = 1.9f; rightLeg.pivotX = -1.9f; leftPants.pivotX = 1.9f; rightPants.pivotX = -1.9f; // setzt Minecraft nicht selbst zurück
         if (!(entity instanceof AbstractClientPlayerEntity player)) return;
         EmoteManager.Active a = EmoteManager.get(player.getUuid());
         if (a == null) return;

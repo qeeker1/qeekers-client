@@ -81,7 +81,9 @@ def zwischen(v):
         s[PK + f] = s[PK + f].replace("net.minecraft.client.render.command.OrderedRenderCommandQueue", "net.minecraft.client.render.VertexConsumerProvider").replace("net/minecraft/client/render/command/OrderedRenderCommandQueue", "net/minecraft/client/render/VertexConsumerProvider").replace("OrderedRenderCommandQueue", "VertexConsumerProvider")
     s.sub(CR, ("PlayerSkinType.SLIM", "net.minecraft.client.util.SkinTextures.Model.SLIM"), ("state.skinTextures.body().texturePath()", "state.skinTextures.texture()"), ("import net.minecraft.entity.player.PlayerSkinType;\n", ""))
     s.sub("CapeManager.java", (".getColor(", ".getColorArgb("), (".setColor(", ".setColorArgb("))
+    c = s[PK + CR]; a = c.index("    private static MatrixStack at("); s[PK + CR] = (c[:a] + c[c.index("\n", a) + 1:]).replace("at(e)", "matrices")
     if n < (1, 21, 5):
+        s.sub(CR, (".applyTransform(matrices)", ".rotate(matrices)"))
         s.sub(CR, ("limbSwingAmplitude", "limbAmplitudeMultiplier"), ("() -> \"qeekers_white\", ", ""))
         s.sub(M + "BipedModelEmoteMixin.java", ("part.origin", "part.pivot"))
         s.sub("sky/Skies.java", ("RenderSystem.setShader(GameRenderer::getPositionTexProgram)", "RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_TEX)"))
@@ -123,6 +125,7 @@ def mojang(v):
     if n >= (26, 2): s.sub("sky/Skies.java", ("VertexFormat.Mode.QUADS", ("com.mojang.renderpearl.api.pipeline" if n >= (26, 3) else "com.mojang.blaze3d") + ".PrimitiveTopology.QUADS"))
     if n >= (26, 3):
         s.sub("sky/Skies.java", ("com.mojang.blaze3d.buffers.GpuBuffer", "com.mojang.renderpearl.api.buffers.GpuBuffer"))
+        s.sub("cosmetics/CosmeticsFeatureRenderer.java", ("        @Override public VertexConsumer setNormal(", "        @Override public VertexConsumer setUv3(float u, float v) { d.setUv3(u, v); return this; }\n        @Override public VertexConsumer setNormal("))
         s.sub("mixin/PlayerEntityRendererMixin.java", ("matrices.mulPose(q)", "matrices.rotate(q)"))
     if n >= (26, 4):
         s.everywhere("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED", "net.minecraft.client.gui.GuiPipeline.TEXTURED")

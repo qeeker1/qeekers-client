@@ -1,0 +1,24 @@
+name: Versionen
+on:
+  push:
+    branches: [versionen]
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.2.1' }
+      - name: Signaturen
+        run: |
+          curl -s https://meta.fabricmc.net/v2/versions/yarn/1.21.11 | head -c 400; echo
+          curl -s https://meta.fabricmc.net/v2/versions/loader | head -c 200; echo
+          Y=$(curl -s https://meta.fabricmc.net/v2/versions/yarn/1.21.11 | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])")
+          cd mod-1.21.11; gradle -q apiJar -Pyarn_mappings=$Y > /tmp/cp.txt; grep -i minecraft /tmp/cp.txt
+          J=$(grep "^CP" /tmp/cp.txt | sed 's/CP //' | grep -E "minecraft-(merged|client)" | head -1); echo "JAR $J"
+          unzip -l "$J" | awk '{print $4}' | grep -E "client/(render|gui/render|gl|texture|input|session)/|client/gui/(Click|DrawContext|hud)|entity/player/(Skin|Player)|AssetInfo|CustomPayload|network/codec" | grep -vE 'block/|chunk/|debug/|item/|particle|\$[0-9]' > /tmp/list.txt
+          echo LISTE; cat /tmp/list.txt
+          CP=$(grep "^CP" /tmp/cp.txt | sed 's/CP //' | tr '\n' ':')
+          for c in $(cat klassen.txt); do echo "##### $c"; javap -p -cp "$CP" "$c" 2>&1 | grep -v "^Compiled" | sed 's/net\.minecraft\.client\./nmc./g;s/net\.minecraft\./nm./g'; done

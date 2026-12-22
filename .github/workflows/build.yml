@@ -103,6 +103,7 @@ jobs:
             - Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst
             - Animierte Capes, 3D-Cosmetics, Emotes, Q-Coins-Shop (50 Coins pro Woche gratis)
             - Mod-, Shader- und Texturen-Suche (Modrinth)
+            - **Neu in Beta 4:** Menü im Spiel (rechte Shift-Taste), 8 eigene Himmel, über 60 neue Cosmetics, 8 Tanz-Emotes mit Musik
             - Capes & Cosmetics im Spiel mit **Fabric 1.20.4**
 
             Windows warnt bei neuen Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.

@@ -1,0 +1,218 @@
+
+xwininfo: Window id: 0x21f (the root window) (has no name)
+
+  Root window id: 0x21f (the root window) (has no name)
+  Parent window id: 0x0 (none)
+     13 children:
+     0x400001 (has no name): ()  1x1+0+0  +0+0
+     0x20011f "Openbox": ("" (none))  1x1+-100+-100  +-100+-100
+     0x200173 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x200174 (has no name): ()  1x1+0+0  +1+1
+     0x200171 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x200172 (has no name): ()  1x1+0+0  +1+1
+     0x20016e (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x20016f (has no name): ()  1x1+0+0  +1+1
+     0x20016a (has no name): ("OPENBOX_FOCUS_CYCLE_POPUP" "OPENBOX_FOCUS_CYCLE_POPUP")  1x1+0+0  +0+0
+        3 children:
+        0x20016d (has no name): ()  1x1+0+0  +1+1
+        0x20016c (has no name): ()  1x1+0+0  +1+1
+        0x20016b (has no name): ()  1x1+0+0  +1+1
+     0x200167 (has no name): ()  1x1+0+0  +0+0
+        2 children:
+        0x200169 (has no name): ()  1x1+0+0  +1+1
+        0x200168 (has no name): ()  1x1+0+0  +1+1
+     0x200166 (has no name): ()  1x1+0+0  +0+0
+     0x200165 (has no name): ()  1x1+0+0  +0+0
+     0x200164 (has no name): ()  1x1+0+0  +0+0
+     0x200163 (has no name): ()  1x1+0+0  +0+0
+     0x200170 (has no name): ()  1x1+0+0  +0+0
+     0x200175 (has no name): ()  856x505+-1+-20  +-1+-20
+        56 children:
+        0x400007 "Minecraft* 1.21.11": ("Minecraft* 1.21.11" "Minecraft* 1.21.11")  854x480+1+20  +0+0
+        0x2001c1 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001c0 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001bf (has no name): ()  1x1+0+0  +-1+-20
+        0x2001be (has no name): ()  1x1+0+0  +-1+-20
+        0x2001bd (has no name): ()  1x1+0+0  +-1+-20
+        0x2001bc (has no name): ()  1x1+0+0  +-1+-20
+        0x2001bb (has no name): ()  1x1+0+0  +-1+-20
+        0x2001ba (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b9 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b8 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b7 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b6 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b5 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b4 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b3 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b2 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b1 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001b0 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001af (has no name): ()  1x1+0+0  +-1+-20
+        0x2001ae (has no name): ()  1x1+0+0  +-1+-20
+        0x2001ad (has no name): ()  1x1+0+0  +-1+-20
+        0x2001ac (has no name): ()  1x1+0+0  +-1+-20
+        0x2001ab (has no name): ()  1x1+0+0  +-1+-20
+        0x2001aa (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a9 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a8 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a7 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a6 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a5 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a4 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a3 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a2 (has no name): ()  1x1+0+0  +-1+-20
+        0x2001a1 (has no name): ()  26x1+829+504  +828+484
+        0x2001a0 (has no name): ()  26x1+829+500  +828+480
+        0x20019f (has no name): ()  1x25+855+480  +854+460
+        0x20019e (has no name): ()  26x1+1+504  +0+484
+        0x20019d (has no name): ()  26x1+1+500  +0+480
+        0x20019c (has no name): ()  1x25+0+480  +-1+460
+        0x20019b (has no name): ()  802x1+27+504  +26+484
+        0x20019a (has no name): ()  802x1+27+500  +26+480
+        0x200195 (has no name): ()  854x3+1+501  +0+481
+           4 children:
+           0x200199 (has no name): ()  1x3+828+0  +828+481
+           0x200198 (has no name): ()  1x3+25+0  +25+481
+           0x200197 (has no name): ()  25x3+829+0  +829+481
+           0x200196 (has no name): ()  25x3+0+0  +0+481
+        0x20018d (has no name): ()  1x455+855+26  +854+6
+        0x20018c (has no name): ()  1x455+0+26  +-1+6
+        0x200186 (has no name): ()  854x1+1+19  +0+-1
+        0x200185 (has no name): ()  1x25+855+1  +854+-19
+        0x200184 (has no name): ()  26x1+830+0  +829+-20
+        0x200183 (has no name): ()  26x1+0+0  +-1+-20
+        0x200182 (has no name): ()  804x1+26+0  +25+-20
+        0x200181 (has no name): ()  1x25+0+1  +-1+-19
+        0x200180 (has no name): ()  854x18+1+1  +0+-19
+           12 children:
+           0x200194 (has no name): ()  12x12+806+3  +806+-16
+           0x200193 (has no name): ()  14x14+4+2  +4+-17
+           0x200192 (has no name): ()  12x12+0+0  +0+-19
+           0x200191 (has no name): ()  12x12+0+0  +0+-19
+           0x200190 (has no name): ()  12x12+838+3  +838+-16
+           0x20018f (has no name): ()  12x12+822+3  +822+-16
+           0x20018e (has no name): ()  750x14+52+2  +52+-17
+           0x20018b (has no name): ()  4x18+850+0  +850+-19
+           0x20018a (has no name): ()  25x3+829+0  +829+-19
+           0x200189 (has no name): ()  4x18+0+0  +0+-19
+           0x200188 (has no name): ()  25x3+0+0  +0+-19
+           0x200187 (has no name): ()  804x3+25+0  +25+-19
+        0x20017b (has no name): ()  1x1+0+0  +-1+-20
+           2 children:
+           0x20017d (has no name): ()  1x1+0+0  +-1+-20
+           0x20017c (has no name): ()  1x1+0+0  +-1+-20
+        0x20017a (has no name): ()  1x1+0+0  +-1+-20
+           1 child:
+           0x20017f (has no name): ()  1x1+0+0  +-1+-20
+        0x200179 (has no name): ()  1x1+0+0  +-1+-20
+        0x200178 (has no name): ()  1x1+0+0  +-1+-20
+           1 child:
+           0x20017e (has no name): ()  1x1+0+0  +-1+-20
+        0x200176 (has no name): ()  854x480+1+20  +0+0
+           1 child:
+           0x200177 (has no name): ()  854x480+0+0  +0+0
+
+
+xwininfo: Window id: 0x400007 "Minecraft* 1.21.11"
+
+  Root window id: 0x21f (the root window) (has no name)
+  Parent window id: 0x200175 (has no name)
+     0 children.
+
+  Absolute upper-left X:  0
+  Absolute upper-left Y:  0
+  Relative upper-left X:  1
+  Relative upper-left Y:  20
+  Width: 854
+  Height: 480
+  Depth: 24
+  Visual: 0x21
+  Visual Class: TrueColor
+  Border width: 0
+  Class: InputOutput
+  Colormap: 0x400006 (installed)
+  Bit Gravity State: ForgetGravity
+  Window Gravity State: NorthWestGravity
+  Backing Store State: NotUseful
+  Save Under State: no
+  Map State: IsViewable
+  Override Redirect State: no
+  Corners:  +0+0  -0+0  -0-0  +0-0
+  -geometry 854x480+0+0
+
+  Bit gravity: ForgetGravity
+  Window gravity: NorthWestGravity
+  Backing-store hint: NotUseful
+  Backing-planes to be preserved: 0xffffffff
+  Backing pixel: 0
+  Save-unders: No
+
+  Someone wants these events:
+      KeyPress
+      KeyRelease
+      ButtonPress
+      ButtonRelease
+      EnterWindow
+      LeaveWindow
+      PointerMotion
+      Exposure
+      VisibilityChange
+      StructureNotify
+      FocusChange
+      PropertyChange
+      ColormapChange
+  Do not propagate these events:
+      ButtonPress
+      ButtonRelease
+      ButtonMotion
+  Override redirection?: No
+
+  Window manager hints:
+      Initial state is Normal State
+      Displayed on desktop 0
+      Window type:
+          Normal
+      Process id: 3901 on host ip-10-0-141-192
+      Frame extents: 1, 1, 20, 5
+
+  Normal window size hints:
+      Program supplied maximum size: 16384 by 16384
+      Program supplied window gravity: StaticGravity
+  No zoom window size hints defined
+
+  No window shape defined
+  No border shape defined
+
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+"Render thread" #1 [3902] prio=5 os_prio=0 cpu=9312.17ms elapsed=40.74s tid=0x00007f3b2002e1d0 nid=3902 runnable  [0x00007f3b269fd000]
+   java.lang.Thread.State: RUNNABLE
+	at org.lwjgl.system.JNI.invokePV(Native Method)
+	at org.lwjgl.glfw.GLFW.glfwSwapBuffers(GLFW.java:4937)
+	at com.mojang.blaze3d.systems.RenderSystem.flipFrame(RenderSystem.java:141)
+	at net.minecraft.client.util.Window.swapBuffers(Window.java:313)
+	at net.minecraft.client.MinecraftClient.render(MinecraftClient.java:1411)
+	at net.minecraft.client.MinecraftClient.run(MinecraftClient.java:966)
+	at net.minecraft.client.main.Main.main(Main.java:250)
+	at java.lang.invoke.LambdaForm$DMH/0x00007f3aa8084000.invokeStaticInit(java.base@21.0.13.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x00007f3aa8002c00.invokeExact_MT(java.base@21.0.13.1/LambdaForm$MH)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:514)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at java.lang.invoke.LambdaForm$DMH/0x00007f3aa8002400.invokeStatic(java.base@21.0.13.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x00007f3aa8002c00.invokeExact_MT(java.base@21.0.13.1/LambdaForm$MH)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+
+"Reference Handler" #9 [3916] daemon prio=10 os_prio=0 cpu=3.53ms elapsed=40.72s tid=0x00007f3b2015f810 nid=3916 waiting on condition  [0x00007f3b243fe000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.13.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@21.0.13.1/Reference.java:246)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@21.0.13.1/Reference.java:208)
+
+"Finalizer" #10 [3917] daemon prio=8 os_prio=0 cpu=0.22ms elapsed=40.72s tid=0x00007f3b20160d80 nid=3917 in Object.wait()  [0x00007f3b242fe000]
+   java.lang.Thread.State: WAITING (on object monitor)

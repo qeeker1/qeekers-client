@@ -199,6 +199,8 @@ def make(v):
 version = '{MOD_VERSION}+mc{v}'
 group = 'net.qeekers'
 base {{ archivesName = 'qeekers-client' }}
+def spiegel = repositories.maven {{ name = 'Spiegel'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }} // zuerst die Kopie von Maven Central fragen, das Original bremst Bau-Server oft aus
+repositories.remove(spiegel); repositories.addFirst(spiegel)
 {"loom { accessWidenerPath = file('src/main/resources/qeekers.accesswidener') }" if aw else ""}
 dependencies {{
     minecraft 'com.mojang:minecraft:{v}'

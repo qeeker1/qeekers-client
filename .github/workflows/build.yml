@@ -62,7 +62,6 @@ jobs:
 
   launcher:
     needs: mod
-    if: always()          # auch ohne Mod einen Launcher bauen
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +69,6 @@ jobs:
         with:
           node-version: 20
       - uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           name: qeekers-mod
           path: launcher/resources/mods
@@ -81,6 +79,7 @@ jobs:
         run: |
           npm install
           npx electron-builder --win --publish never
+          dir dist, dist\win-unpacked\resources\resources\mods
       - uses: actions/upload-artifact@v4
         with:
           name: qeekers-client-windows
@@ -92,7 +91,8 @@ jobs:
   # Bei jedem Push auf main: Release v<Version aus launcher/package.json> anlegen bzw. aktualisieren
   # (Version mit "beta" im Namen = Vorabversion). So bleibt die Beta immer auf dem neuesten Stand.
   release:
-    if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # nur wenn wirklich alles gebaut ist, sonst käme ein Launcher ohne Mods raus
+    if: needs.mod.result == 'success' && needs.launcher.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [mod, plugin, launcher]
     runs-on: ubuntu-latest
     steps:

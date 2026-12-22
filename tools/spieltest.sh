@@ -22,7 +22,7 @@ ThreadingHTTPServer(('127.0.0.1', 8099), H).serve_forever()
 PY
 echo santa-hat gift-sack candy-cane pet-snowman dance-floor > /tmp/outfit; python3 /tmp/srv.py &
 export JAVA_TOOL_OPTIONS=-Dqeekers.capeApi=http://127.0.0.1:8099
-(cd $M && env -u CI -u GITHUB_ACTIONS gradle runClient --no-daemon $ARGS > ../shots/log.txt 2>&1) &
+(cd $M && env -u CI -u GITHUB_ACTIONS gradle runClient --no-daemon $ARGS > "$OLDPWD/shots/log.txt" 2>&1) &
 for i in $(seq 1 90); do sleep 5; grep -q "Sound engine started\|OpenAL initialized\|Created: .*textures/atlas/gui" shots/log.txt && break; grep -q "BUILD FAILED" shots/log.txt && exit 1; done
 sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name Minecraft getwindowname 2>/dev/null | tail -1)"; for p in $(pgrep java); do jstack $p | grep -A25 "Render thread"; done; } > shots/fenster.txt 2>&1
 shot() { import -window root "shots/$1.png"; }

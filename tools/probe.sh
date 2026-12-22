@@ -1,16 +1,13 @@
 #!/bin/bash
-# Übersetzt den fertigen 1.21.11-Quelltext in die offiziellen Mojang-Namen (Grundlage für 26.x) und zeigt ihn im Log.
-export JAVA_HOME=$JAVA_HOME_21_X64; export PATH=$JAVA_HOME/bin:$PATH
-python3 tools/mods.py 1.21.11 && cd mods-build/1.21.11 && gradle migrateMappings --mappings "net.minecraft:mappings:1.21.11" 2>&1 | tail -15
-ls; find . -path '*remapped*' -name '*.java' | sort | while read f; do echo "@@@ $f"; cat "$f"; done; echo "@@@ ende"
-cd ../..; for v in 1.21.2 1.21.4 1.21.5 1.21.6 1.21.8; do python3 - $v <<'PY'
-import sys,re
-sys.path.insert(0,'tools'); import mods
-v=sys.argv[1]; mods.ALLE[v]=("neu",1); mods.sources=lambda x,_s=mods.sources:(mods.Src(),{"client":[]},None)
-mods.make(v)
-PY
-(cd mods-build/$v; mkdir -p src/main/java/x; echo 'package x; class X{}' > src/main/java/x/X.java; gradle compileJava 2>&1 | grep -i "error\|wrong\|FAILED" | head -3)
-J=$(find ~/.gradle/caches/fabric-loom mods-build/$v/.gradle -name "minecraft-merged*$v*.jar" | grep -v "intermediary\|sources\|noapi" | head -1); echo "@@@ jar $v $J"
-[ -n "$J" ] && KLY='^net/minecraft/(client/(MinecraftClient|gui/(DrawContext|hud/InGameHud|screen/(Screen|TitleScreen|multiplayer/ConnectScreen|ingame/InventoryScreen)|widget/(ClickableWidget|ButtonWidget))|gl/RenderPipelines|util/(SkinTextures|InputUtil|math/MatrixStack)|input/[A-Za-z]+|texture/(NativeImage|NativeImageBackedTexture|AbstractTexture|TextureManager)|sound/PositionedSoundInstance|network/(AbstractClientPlayerEntity|ClientPlayNetworkHandler|ClientCommonNetworkHandler)|resource/DefaultResourcePackBuilder|render/(RenderLayer(\$[A-Za-z]+)*|RenderPhase(\$[A-Za-z]+)?|SkyRendering|WorldRenderer|BackgroundRenderer|Fog|fog/[A-Za-z]+|VertexConsumer|VertexConsumerProvider|BufferBuilder|Tessellator|VertexFormats|VertexFormat(\$DrawMode)?|BufferRenderer|Camera|GameRenderer|LightmapTextureManager|OverlayTexture|block/entity/[Z]|entity/(PlayerEntityRenderer|LivingEntityRenderer|EntityRenderDispatcher|EntityRenderer|feature/(FeatureRenderer|FeatureRendererContext|CapeFeatureRenderer|ElytraFeatureRenderer)|state/(EntityRenderState|LivingEntityRenderState|BipedEntityRenderState|PlayerEntityRenderState)|model/(BipedEntityModel|PlayerEntityModel|ElytraEntityModel|PlayerCapeModel|EntityModel)))|model/(Model|ModelPart))|resource/DefaultResourcePackBuilder|network/packet/CustomPayload(\$[A-Za-z0-9]+)?|entity/player/SkinTextures|util/AssetInfo(\$[A-Za-z]+)?)\.class$|^com/mojang/blaze3d/(systems/RenderSystem|vertex/VertexFormat(\$[A-Za-z]+)?|pipeline/RenderPipeline)\.class$'
-[ -n "$J" ] && { echo "@@@ $v api"; javap -p -cp "$J" $(unzip -Z1 "$J" '*.class' | grep -E "$KLY" | sed 's/\.class$//; s#/#.#g') 2>/dev/null | grep -vE 'lambda\$|^Compiled from|^}|access\$|method_[0-9]+|field_[0-9]+' | sed 's/net\.minecraft\./nm./g; s/com\.mojang\.blaze3d\./bz./g; s/java\.\(lang\|util\)\.//g'; }
+# Fragt gezielt Bauteile der neuen Versionen ab (nur Log)
+M=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+for v in 26.1 26.2 26.3 26.4; do
+  curl -s $(curl -s $(echo "$M" | jq -r --arg v $v '.versions[]|select(.id==$v)|.url') | jq -r .downloads.client.url) -o /tmp/$v.jar
+  echo "@@@ $v api"
+  javap -p -cp /tmp/$v.jar $(unzip -Z1 /tmp/$v.jar '*.class' | grep -E '^(net/minecraft/util/LightCoordsUtil|net/minecraft/client/gui/(Gui|Hud)|net/minecraft/client/gui/components/DebugScreenOverlay|net/minecraft/client/(Options|Camera|MouseHandler|KeyboardHandler)|net/minecraft/client/renderer/texture/[A-Za-z]+|net/minecraft/client/renderer/(StagedVertexBuffer|MappableRingBuffer|DynamicUniforms|RenderPipelines|GuiPipeline)(\$[A-Za-z]+)?|net/minecraft/client/renderer/state/level/SkyRenderState|com/mojang/renderpearl/api/(commands|buffers|textures|pipeline|device)/[A-Za-z]+|com/mojang/blaze3d/(systems|buffers|textures|pipeline)/[A-Za-z]+|com/mojang/blaze3d/platform/InputConstants|com/mojang/blaze3d/vertex/(MeshData|MeshData\$DrawState)|net/minecraft/world/level/dimension/BuiltinDimensionTypes|net/minecraft/network/protocol/common/custom/CustomPacketPayload\$1|net/minecraft/client/gui/components/events/GuiEventListener|net/minecraft/client/gui/pip/[Z]|net/minecraft/client/gui/render/GuiPipeline|net/minecraft/client/gui/[A-Za-z]*Pipeline[A-Za-z]*|net/minecraft/client/model/object/[a-z]+/ElytraModel)\.class$' | sed 's/\.class$//; s#/#.#g') 2>/dev/null | grep -vE 'lambda\$|^Compiled|^}|access\$' | sed 's/net\.minecraft\./nm./g; s/com\.mojang\.blaze3d\./bz./g; s/java\.\(lang\|util\)\.//g'
+  echo "@@@ $v rufe"
+  for c in net.minecraft.client.renderer.SkyRenderer net.minecraft.client.renderer.fog.FogRenderer; do javap -p -c -cp /tmp/$v.jar $c | grep -E '^  [a-z].*\(|invoke|getstatic' | sed 's/^ *[0-9]*: //; s/ #[0-9]*,* *[0-9]* *//' | grep -E "renderEndSky|renderSkyDisc|void render\(|void prepare\(|computeFog|setupFog|buildEndSky|<init>|renderDark" -A34 | head -330; done
+  echo "@@@ $v bildschirm"; javap -p -c -cp /tmp/$v.jar net.minecraft.client.gui.screens.PauseScreen net.minecraft.client.gui.screens.DeathScreen net.minecraft.client.gui.screens.options.OptionsScreen | grep -E 'invoke.*(etScreen|forUI)|getfield.*[gG]ui' | sort | uniq -c | head -12
+  javap -p -constants -cp /tmp/$v.jar com.mojang.blaze3d.platform.InputConstants | grep -E 'RSHIFT|KEY_B |KEY_ESC|KEY_1 |KEY_0 |KEY_LSHIFT'
+  unzip -Z1 /tmp/$v.jar '*.class' | grep -iE 'DynamicTexture|LightCoord|FogType|EmptyTexture|NativeImage' | head -20
 done

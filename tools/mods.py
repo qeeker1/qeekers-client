@@ -9,7 +9,10 @@ OUT = os.path.join(ROOT, "mods-build")
 PK = "net/qeekers/client/"
 # Version -> (Grundlage, Yarn-Build)
 ALLE = {"1.20.2": ("alt", 4), "1.20.3": ("alt", 1), "1.20.4": ("alt", 3), "1.20.5": ("mittel", 1), "1.20.6": ("mittel", 3), "1.21": ("mittel", 9), "1.21.1": ("mittel", 3),
-        "1.21.9": ("neu", 1), "1.21.10": ("neu", 3), "1.21.11": ("neu", 6)}
+        "1.21.2": ("zwischen", 1), "1.21.3": ("zwischen", 2), "1.21.4": ("zwischen", 8), "1.21.5": ("zwischen", 1), "1.21.6": ("zwischen", 1), "1.21.7": ("zwischen", 8), "1.21.8": ("zwischen", 1),
+        "1.21.9": ("neu", 1), "1.21.10": ("neu", 3), "1.21.11": ("neu", 6),
+        # ab hier Mojangs eigene Namen statt Yarn, Java 25
+        **{v: ("moj", 0) for v in ("26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1")}}
 MOD_VERSION = re.search(r"mod_version=(\S+)", open(os.path.join(ROOT, "mod-1.21.11", "gradle.properties")).read()).group(1)
 num = lambda v: tuple(int(x) for x in (v + ".0").split(".")[:3])
 
@@ -63,7 +66,76 @@ accessible method net/minecraft/client/render/RenderLayer$MultiPhaseParameters$B
 """
 
 
+def zwischen(v):
+    """1.21.2 bis 1.21.8: Oberfläche und Netzwerk wie 1.21.1, Figuren schon mit Render-Zustand wie 1.21.9."""
+    n = num(v); s, _, _ = sources("1.21.1"); neu, mix, aw = sources("1.21.10"); CR = "cosmetics/CosmeticsFeatureRenderer.java"; M = "mixin/"
+    for f in ("PlayerEntityModelEmoteMixin", "CapeFeatureRendererMixin", "WorldRendererSkyMixin", "BackgroundRendererMixin"): del s[PK + M + f + ".java"]
+    for f in (CR, M + "BipedModelEmoteMixin.java", M + "PlayerEntityRendererMixin.java", M + "ElytraFeatureRendererMixin.java", M + "ElytraEntityModelMixin.java", M + "PlayerCapeModelMixin.java", M + "SkyRenderingMixin.java", M + "FogRendererMixin.java"): s[PK + f] = neu[PK + f]
+    # Figuren: sofort zeichnen statt Aufträge sammeln
+    c = s[PK + CR]
+    c = re.sub(r"queue(?:\.getBatchingQueue\(\d\))?\.submitCustom\(matrices, ([^;]*?), \(e, vc\) -> emit\(vc, (.*?)\)\);", r"emit(queue.getBuffer(\1), \2);", c)
+    c = re.sub(r"queue\.getBatchingQueue\(\d\)\.submitCustom\(matrices, ([^;]*?), \(e, vc\) -> \{(.*?)\n        \}\);", r"{ VertexConsumer vc = queue.getBuffer(\1); MatrixStack.Entry e = matrices.peek();\2\n        }", c, flags=re.S)
+    assert "submitCustom" not in c, "Zeichenauftrag nicht umgewandelt"
+    s[PK + CR] = c
+    for f in (CR, M + "ElytraFeatureRendererMixin.java"):
+        s[PK + f] = s[PK + f].replace("net.minecraft.client.render.command.OrderedRenderCommandQueue", "net.minecraft.client.render.VertexConsumerProvider").replace("net/minecraft/client/render/command/OrderedRenderCommandQueue", "net/minecraft/client/render/VertexConsumerProvider").replace("OrderedRenderCommandQueue", "VertexConsumerProvider")
+    s.sub(CR, ("PlayerSkinType.SLIM", "net.minecraft.client.util.SkinTextures.Model.SLIM"), ("state.skinTextures.body().texturePath()", "state.skinTextures.texture()"), ("import net.minecraft.entity.player.PlayerSkinType;\n", ""))
+    s.sub("CapeManager.java", (".getColor(", ".getColorArgb("), (".setColor(", ".setColorArgb("))
+    if n < (1, 21, 5):
+        s.sub(CR, ("limbSwingAmplitude", "limbAmplitudeMultiplier"), ("() -> \"qeekers_white\", ", ""))
+        s.sub(M + "BipedModelEmoteMixin.java", ("part.origin", "part.pivot"))
+        s.sub("sky/Skies.java", ("RenderSystem.setShader(GameRenderer::getPositionTexProgram)", "RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_TEX)"))
+        s.sub(M + "SkyRenderingMixin.java", ("Skies.draw(s)", "Skies.draw(s, new net.minecraft.client.util.math.MatrixStack())"), ("renderTopSky", "renderSky"))
+        aw = None
+    else:
+        s.sub("CapeManager.java", ("new NativeImageBackedTexture(", "new NativeImageBackedTexture(() -> \"qeekers\", "))
+        s[PK + "sky/Skies.java"] = neu[PK + "sky/Skies.java"]
+        if n < (1, 21, 6): s.sub("sky/Skies.java", ("sky.texture(), false)", "sky.texture(), net.minecraft.util.TriState.FALSE, false)"))
+    if n < (1, 21, 6):
+        s[PK + M + "FogRendererMixin.java"] = s[PK + M + "FogRendererMixin.java"].replace("net.minecraft.client.render.fog.FogRenderer", "net.minecraft.client.render.BackgroundRenderer").replace("FogRenderer.class", "BackgroundRenderer.class").replace("private void", "private static void").replace("float darkness, boolean thick,", "float darkness,")
+    for k in s:
+        t = re.sub(r"\.drawTexture\(([^;]*)\);", lambda m: gui_bild(m, "net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED" if n >= (1, 21, 6) else "net.minecraft.client.render.RenderLayer::getGuiTextured"), s[k])
+        if n >= (1, 21, 6):
+            for a, b in (("getMatrices().push()", "getMatrices().pushMatrix()"), ("getMatrices().pop()", "getMatrices().popMatrix()"), ("getMatrices().translate(width / 2f, logoY + 46, 0)", "getMatrices().translate(width / 2f, logoY + 46)"), ("getMatrices().scale(2f, 2f, 1f)", "getMatrices().scale(2f, 2f)"), ("4, 4, 0xFFFFFF)", "4, 4, 0xFFFFFFFF)")): t = t.replace(a, b)
+        s[k] = t
+    return s, mix, aw
+
+
+def gui_bild(m, pipe):
+    a, d, cur = [], 0, ""
+    for ch in m.group(1):
+        if ch == "," and d == 0: a.append(cur.strip()); cur = ""; continue
+        d += (ch == "(") - (ch == ")"); cur += ch
+    a.append(cur.strip()); assert len(a) == 11, a
+    i, x, y, w, h, u, v, rw, rh, tw, th = a
+    return f".drawTexture({pipe}, {i}, {x}, {y}, {u}, {v}, {w}, {h}, {rw}, {rh}, {tw}, {th});"
+
+
+NEUTRAL = ("QeekersConfig.java", "cosmetics/CosmeticModel.java", "cosmetics/CosmeticDefs.java", "emotes/EmoteDefs.java")   # ohne Minecraft-Code, für alle gleich
+
+
+def mojang(v):
+    """26.x: eigene Quellen in mod-26/ (offizielle Namen), Abweichungen je Version in ab-26.x/ und hier."""
+    n = num(v); M26 = os.path.join(ROOT, "mod-26"); s = load(os.path.join(M26, "src/main/java"))
+    for f in NEUTRAL: s[PK + f] = rd(os.path.join(ROOT, "mod/src/main/java", PK + f))
+    for k in (2, 3, 4):
+        if n >= (26, k): s.update(load(os.path.join(M26, f"ab-26.{k}")))
+    if n >= (26, 2): s.sub("sky/Skies.java", ("VertexFormat.Mode.QUADS", ("com.mojang.renderpearl.api.pipeline" if n >= (26, 3) else "com.mojang.blaze3d") + ".PrimitiveTopology.QUADS"))
+    if n >= (26, 3):
+        s.sub("sky/Skies.java", ("com.mojang.blaze3d.buffers.GpuBuffer", "com.mojang.renderpearl.api.buffers.GpuBuffer"))
+        s.sub("mixin/PlayerEntityRendererMixin.java", ("matrices.mulPose(q)", "matrices.rotate(q)"))
+    if n >= (26, 4):
+        s.everywhere("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED", "net.minecraft.client.gui.GuiPipeline.TEXTURED")
+        s.everywhere("extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {", "extractRenderState(GuiGraphicsExtractor ctx) {\n        int mouseX = ctx.mouseX(), mouseY = ctx.mouseY();")
+        s.everywhere("extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta)", "extractBackground(GuiGraphicsExtractor ctx)")
+        s.sub("mixin/TitleScreenMixin.java", ("int mouseX, int mouseY, float delta, ", "")); s.sub("mixin/InGameHudMixin.java", ("net.minecraft.client.DeltaTracker tick, ", ""))
+    mix = json.loads(rd(os.path.join(ROOT, "mod-1.21.11/src/main/resources/qeekers.mixins.json"))); mix["client"].remove("AbstractTextureAccessor")
+    return s, mix, None
+
+
 def sources(v):
+    if ALLE[v][0] == "moj": return mojang(v)
+    if ALLE[v][0] == "zwischen": return zwischen(v)
     art, _ = ALLE[v]; n = num(v)
     old, new = os.path.join(ROOT, "mod", "src", "main", "java"), os.path.join(ROOT, "mod-1.21.11", "src", "main", "java")
     mix = json.loads(rd(os.path.join(ROOT, "mod" if art != "neu" else "mod-1.21.11", "src/main/resources/qeekers.mixins.json"))); aw = None
@@ -110,7 +182,7 @@ def make(v):
     art, build = ALLE[v]; d = os.path.join(OUT, v); shutil.rmtree(d, ignore_errors=True)
     s, mix, aw = sources(v)
     for k, t in s.items(): wr(os.path.join(d, "src/main/java", k), t)
-    res = os.path.join(d, "src/main/resources"); java = 17 if num(v) < (1, 20, 5) else 21
+    res = os.path.join(d, "src/main/resources"); java = 17 if num(v) < (1, 20, 5) else 21 if num(v) < (26,) else 25; moj = art == 'moj'
     mix["compatibilityLevel"] = f"JAVA_{java}"; wr(os.path.join(res, "qeekers.mixins.json"), json.dumps(mix, indent=2))
     f = json.loads(rd(os.path.join(ROOT, "mod/src/main/resources/fabric.mod.json"))); f["depends"] = {"fabricloader": ">=0.15.0", "minecraft": v, "java": f">={java}"}
     if aw: f["accessWidener"] = "qeekers.accesswidener"; wr(os.path.join(res, "qeekers.accesswidener"), aw)
@@ -119,17 +191,16 @@ def make(v):
     if uses and not api: raise SystemExit(f"{v}: Fabric API nicht gefunden")
     wr(os.path.join(d, "settings.gradle"), rd(os.path.join(ROOT, "mod-1.21.11/settings.gradle")))
     wr(os.path.join(d, "gradle.properties"), "org.gradle.jvmargs=-Xmx3G\n")
-    wr(os.path.join(d, "build.gradle"), f"""plugins {{ id 'fabric-loom' version '1.14.10' }}
+    wr(os.path.join(d, "build.gradle"), f"""plugins {{ id '{'net.fabricmc.fabric-loom' if moj else 'fabric-loom'}' version '{'1.19.7' if moj else '1.14.10'}' }}
 version = '{MOD_VERSION}+mc{v}'
 group = 'net.qeekers'
 base {{ archivesName = 'qeekers-client' }}
 {"loom { accessWidenerPath = file('src/main/resources/qeekers.accesswidener') }" if aw else ""}
 dependencies {{
     minecraft 'com.mojang:minecraft:{v}'
-    mappings 'net.fabricmc:yarn:{yarn(v, build)}:v2'
-    modImplementation 'net.fabricmc:fabric-loader:0.18.4'
-    {"modCompileOnly 'net.fabricmc.fabric-api:fabric-api:" + api + "'" if uses else ""}
-    {"if (project.hasProperty('mitApi')) modLocalRuntime 'net.fabricmc.fabric-api:fabric-api:" + api + "'" if api else ""}
+    {"implementation 'net.fabricmc:fabric-loader:0.20.1'" if moj else f"mappings 'net.fabricmc:yarn:{yarn(v, build)}:v2'\n    modImplementation 'net.fabricmc:fabric-loader:0.18.4'"}
+    {("compileOnly" if moj else "modCompileOnly") + " 'net.fabricmc.fabric-api:fabric-api:" + api + "'" if uses else ""}
+    {"if (project.hasProperty('mitApi')) " + ("runtimeOnly" if moj else "modLocalRuntime") + " 'net.fabricmc.fabric-api:fabric-api:" + api + "'" if api else ""}
 }}
 processResources {{
     inputs.property 'version', project.version
@@ -139,7 +210,7 @@ processResources {{
     from('../../launcher/resources/cosmetics/tex') {{ into 'assets/qeekers/textures/cosmetics' }}
     filesMatching('fabric.mod.json') {{ expand 'version': project.version }}
 }}
-tasks.withType(JavaCompile).configureEach {{ it.options.release = {java} }}
+tasks.withType(JavaCompile).configureEach {{ it.options.release = {java}; it.options.compilerArgs << '-Xmaxerrs' << '100' }}
 """)
     print(v, art, len(s), "Dateien", "Fabric API", api)
 

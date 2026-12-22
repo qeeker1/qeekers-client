@@ -1,5 +1,6 @@
 package net.qeekers.client.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.qeekers.client.Mc;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -78,7 +79,7 @@ public class QeekersTitleScreen extends Screen {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
         double mx = click.x(), my = click.y(); int button = click.button();
-        if (button == 0) for (Btn b : List.copyOf(buttons)) if (Ui.in(mx, my, b.x, b.y, b.w, b.h)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) for (Btn b : List.copyOf(buttons)) if (Ui.in(mx, my, b.x, b.y, b.w, b.h)) {
             minecraft.getSoundManager().play(Mc.click());
             b.run.run();
             return true;

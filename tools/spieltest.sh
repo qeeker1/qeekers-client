@@ -7,7 +7,7 @@ if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-c
   [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
 printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
-export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
+export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
 mkdir -p ~/.config/openbox; sed 's#</applications>#<application class="*"><decor>no</decor><position force="yes"><x>0</x><y>0</y></position></application></applications>#' /etc/xdg/openbox/rc.xml > ~/.config/openbox/rc.xml   # Fenster ohne Leiste
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
 # kleiner Ersatz-Server: jeder Spieler trägt, was in /tmp/outfit steht

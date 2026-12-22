@@ -181,7 +181,7 @@ public class QeekersMenuScreen extends Screen {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
         double x = click.x(), y = click.y(); int button = click.button();
-        if (button == 0) for (Hit h : List.copyOf(hits)) if (Ui.in(x, y, h.x, h.y, h.w, h.h)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) for (Hit h : List.copyOf(hits)) if (Ui.in(x, y, h.x, h.y, h.w, h.h)) {
             minecraft.getSoundManager().play(Mc.click());
             h.run.run();
             return true;

@@ -24,7 +24,7 @@ jobs:
       - name: Mod für alle Minecraft-Versionen bauen (tools/mods.py)
         run: |
           python3 tools/mods.py; mkdir -p jars
-          for d in mods-build/1.*/; do for n in 1 2 3 4; do gradle -q -p $d build && break; sleep 30; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
+          for d in mods-build/1.*/; do for n in 1 2 3 4 5 6 7; do gradle -q -p $d build && break; sleep 45; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,7 +34,7 @@ jobs:
           gradle-version: '9.8.0'
       - name: Mod für 26.x bauen (Java 25)
         run: |
-          for d in mods-build/2*/; do for n in 1 2 3 4; do gradle -q -p $d build && break; sleep 30; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
+          for d in mods-build/2*/; do for n in 1 2 3 4 5 6 7; do gradle -q -p $d build && break; sleep 45; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
           ls -la jars; test $(ls jars | wc -l) = $(ls -d mods-build/*/ | wc -l)
       - uses: actions/upload-artifact@v4
         with:

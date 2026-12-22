@@ -510,6 +510,10 @@ def build_all(outdir):
     head_pet("axolotl", "Axolotl", "Episch", ["#3a0f24", "#ff9ec8"], IT.axolotl, S("#ffa9c9", light=0.5), S("#e8467e"))
     head_pet("slime", "Schleimi", "Selten", ["#0a2a10", "#7ee05a"], IT.slime, S("#4cc23a"), S("#8af06a"))
 
+    # ---- Eigene Entwürfe: Helme, Masken, Rucksäcke, Weihnachten, Party (neu.py) ----
+    import neu
+    neu.add(mk, creature, head_pet, hats)
+
     # ---- Effekte ----
     mk("rune-circle", "Runenkreis", "effect", "Legendär", ["#0d0418", "#a05cff"], IT.rune_circle, (180, 110, 255, 255), (255, 140, 230, 255))
     mk("frost-rune-circle", "Frost-Runenkreis", "effect", "Legendär", ["#06243d", "#5cc8ff"], IT.rune_circle, (120, 220, 255, 255), (230, 250, 255, 255), base="rune-circle")
@@ -653,6 +657,9 @@ def build_all(outdir):
         "Void": ["void-dragon-wings", "void-crown", "void-sword", "pet-void-mini-dragon", "aura-void-pearls"],
         "Galaxie": ["galaxy-wings", "saturn-hat", "overlay-galaxy", "aura-moon"],
         "Wolkenreich": ["daylight-wings", "cloud-hat", "overlay-daylight"],
+        "Weihnachten": ["santa-hat", "gift-sack", "candy-cane", "pet-snowman"],
+        "Samurai": ["kabuto", "oni-mask", "katana"],
+        "Party": ["headphones", "boombox", "dance-floor", "shoe-neon-sneaker"],
         "Winterzauber": ["cranberry-beanie", "cranberry-sweater", "shoe-winterstiefel", "pet-orange-cat-buddy"],
     }
     where = {i: k for k, ids in SETS.items() for i in ids}

@@ -254,20 +254,46 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 
 // Auto-Update: beim Start prüfen, im Hintergrund laden, beim Schließen installieren.
+// Updates kommen erst zu den Spielern, wenn der Owner die Version freischaltet (/config → release.version).
+const upd = { current: app.getVersion(), available: null, approved: null, state: 'idle', percent: 0 };
+let updater = null, updForce = false;
+const pushUpd = (patch) => { Object.assign(upd, patch); send('update:status', { ...upd }); };
+/** Vergleicht Versionen wie 1.0.0-beta.4 (Vorabversion < fertige Version). */
+function cmpVersion(a, b) {
+  const split = (v) => { const [m, p] = String(v).replace(/^v/, '').split('-'); return [...m.split('.').map(Number), p ? Number(p.split('.')[1] || 0) : Infinity]; };
+  const x = split(a), y = split(b);
+  for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
+  return 0;
+}
+async function checkUpdate() {
+  if (!updater || upd.state === 'downloading' || upd.state === 'ready') return { ...upd };
+  try {
+    const cfg = await fetch(`${config.capeApi}/config?t=${Date.now()}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null));
+    if (cfg) upd.approved = (cfg.release && cfg.release.version) || null;
+  } catch { /* Server nicht erreichbar: letzter bekannter Stand gilt weiter */ }
+  try {
+    const r = await updater.checkForUpdates();
+    const v = r && r.updateInfo && r.updateInfo.version;
+    upd.available = v && cmpVersion(v, upd.current) > 0 ? v : null;
+  } catch (e) { log('Update-Prüfung fehlgeschlagen: ' + (e && e.message)); }
+  const allowed = upd.available && (updForce || (upd.approved && cmpVersion(upd.available, upd.approved) <= 0));
+  if (allowed) {
+    pushUpd({ state: 'downloading', percent: 0 });
+    updater.downloadUpdate().catch((e) => { log('Update-Download fehlgeschlagen: ' + (e && e.message)); pushUpd({ state: 'error' }); });
+  } else pushUpd({ state: 'idle' });
+  return { ...upd };
+}
 function setupAutoUpdate() {
   if (!app.isPackaged) return; // im Entwicklungsmodus gibt es nichts zu aktualisieren
-  let autoUpdater;
-  try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true; // installiert die neue Version beim nächsten Schließen/Öffnen
-  autoUpdater.allowPrerelease = true; // Beta-Versionen auch als Update anbieten
-  autoUpdater.on('update-available', (info) => send('update:status', { state: 'downloading', version: info && info.version }));
-  autoUpdater.on('download-progress', (p) => send('update:status', { state: 'downloading', percent: Math.round(p.percent) }));
-  autoUpdater.on('update-downloaded', (info) => send('update:status', { state: 'ready', version: info && info.version }));
-  autoUpdater.on('error', (e) => log('Auto-Update-Fehler: ' + (e && e.message)));
-  autoUpdater.checkForUpdates().catch((e) => log('Update-Prüfung fehlgeschlagen: ' + (e && e.message)));
-  // regelmäßig nachsehen, falls der Launcher lange offen bleibt
-  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 2 * 60 * 60 * 1000);
+  try { ({ autoUpdater: updater } = require('electron-updater')); } catch { return; }
+  updater.autoDownload = false;
+  updater.autoInstallOnAppQuit = true; // installiert die neue Version beim nächsten Schließen/Öffnen
+  updater.allowPrerelease = true; // Beta-Versionen auch als Update anbieten
+  updater.on('download-progress', (p) => pushUpd({ state: 'downloading', percent: Math.round(p.percent) }));
+  updater.on('update-downloaded', (info) => pushUpd({ state: 'ready', percent: 100, available: (info && info.version) || upd.available }));
+  updater.on('error', (e) => log('Auto-Update-Fehler: ' + (e && e.message)));
+  checkUpdate();
+  setInterval(checkUpdate, 10 * 60 * 1000); // freigeschaltete Updates kommen so auch bei offenem Launcher an
 }
 
 const handle = (ch, fn) => ipcMain.handle(ch, (_e, arg) => fn(arg || {}));
@@ -589,6 +615,16 @@ handle('shop:daily', () => capeServer('POST', '/shop/daily'));
 handle('shop:buy', ({ key, bundle }) => capeServer('POST', '/shop/buy', JSON.stringify(bundle ? { bundle } : { key }), 'application/json'));
 
 // ---------- IPC: Admin (nur für Admin-Accounts, prüft der Cape-Server) ----------
+handle('update:get', () => ({ ...upd }));
+handle('update:check', () => checkUpdate());
+handle('update:install', () => { if (updater && upd.state === 'ready') setImmediate(() => updater.quitAndInstall(true, true)); return upd.state === 'ready'; });
+// Owner: neue Version zuerst nur auf dem eigenen PC ausprobieren
+handle('update:force', () => { updForce = true; return checkUpdate(); });
+handle('admin:release', async ({ version }) => {
+  const r = await capeServer('POST', '/admin/release', JSON.stringify({ version: String(version || '') }), 'application/json');
+  if (r && r.version) pushUpd({ approved: r.version });
+  return r;
+});
 handle('admin:me', () => capeServer('GET', '/admin/me').then((r) => !!r.admin).catch(() => false));
 handle('admin:player', ({ q }) => capeServer('GET', `/admin/player?q=${encodeURIComponent(String(q || '').trim())}`));
 handle('admin:grant', (payload) => {

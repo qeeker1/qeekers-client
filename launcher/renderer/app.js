@@ -826,7 +826,7 @@ $('btn-cape-upload').addEventListener('click', async () => {
 // ---------- Cosmetics ----------
 const SLOTS = { hat: 'Hüte', bandana: 'Bandanas', face: 'Gesicht', head: 'Kopf-Tiere', wings: 'Flügel', back: 'Rücken', shield: 'Schilde', hand: 'Hand', suit: 'Anzüge', overlay: 'Overlays', shoes: 'Schuhe', pet: 'Pets', buddy: 'Buddys', effect: 'Effekte', aura: 'Auren' };
 const BACK_SLOTS = ['wings', 'back']; // verdecken das Cape
-const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', 'Galaxie', 'Wolkenreich', null];
+const SET_ORDER = ['qeeker', 'Himmel', 'Inferno', 'Froststurm', 'Void', 'Winterzauber', 'Galaxie', 'Wolkenreich', 'Weihnachten', 'Samurai', 'Party', null];
 const RARITY = { Normal: 0, Selten: 1, Episch: 2, Legendär: 3 };
 
 function openCosmetics() {
@@ -1588,6 +1588,7 @@ function openAdmin() {
   renderAdminPlayer();
   loadAdminLog();
   loadAdminUsers();
+  call('update:check').then(renderUpdate).catch(() => {});
 }
 const COUNTRY_FLAG = (c) => (c && /^[A-Z]{2}$/.test(c) ? c.replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0))) : '🌐');
 async function loadAdminUsers() {
@@ -1729,10 +1730,37 @@ $('set-volume').addEventListener('change', () => { const keep = S.config.soundVo
 
 QViewer.onSound = (name) => sfx('e-' + name);
 
-// Auto-Update-Hinweis
-api.on('update:status', (u) => {
+// Updates: Leiste für alle, Freischalten für den Owner
+let U = {};
+function renderUpdate(u) {
   if (!u) return;
-  if (u.state === 'ready') toast(`Update ${u.version || ''} bereit – wird beim Schließen installiert`, 'ok');
+  U = u;
+  const show = u.state === 'downloading' || u.state === 'ready';
+  $('upd-bar').classList.toggle('hidden', !show);
+  $('upd-go').classList.toggle('hidden', u.state !== 'ready');
+  $('upd-text').textContent = u.state === 'ready' ? `Update ${u.available || ''} ist bereit.` : `Update wird geladen … ${u.percent || 0} %`;
+  const live = u.approved === u.available || (!u.available && u.approved === u.current);
+  const target = u.available || u.current;
+  $('rel-info').textContent = !u.current ? 'Updates gehen nur im installierten Launcher.'
+    : live ? `Version ${u.approved} ist für alle freigeschaltet.`
+      : u.available ? `Neue Version ${u.available} ist fertig. Spieler haben sie noch nicht.`
+        : `Du hast Version ${u.current}. Für die Spieler ist sie noch nicht freigeschaltet.`;
+  $('rel-go').disabled = !u.current || live;
+  $('rel-go').dataset.v = target || '';
+  $('rel-test').classList.toggle('hidden', !u.available || show);
+}
+api.on('update:status', renderUpdate);
+call('update:get').then(renderUpdate).catch(() => {});
+$('upd-go').addEventListener('click', () => { sfx('click'); call('update:install').catch(() => {}); });
+$('rel-test').addEventListener('click', async () => { sfx('click'); renderUpdate(await call('update:force').catch(() => null)); });
+$('rel-go').addEventListener('click', async () => {
+  sfx('click');
+  const version = $('rel-go').dataset.v;
+  if (!version || !confirm(`Version ${version} jetzt für alle Spieler freischalten?`)) return;
+  $('rel-go').disabled = true;
+  try { await call('admin:release', { version }); toast(`Update ${version} ist für alle freigeschaltet.`, 'ok'); loadAdminLog(); }
+  catch (e) { toast(e.message || 'Freischalten hat nicht geklappt', 'err'); }
+  renderUpdate(await call('update:check').catch(() => null));
 });
 
 // Bugs & Vorschläge: Discord-Ticket (Link kommt aus der Konfiguration)

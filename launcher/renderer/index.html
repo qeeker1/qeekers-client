@@ -254,6 +254,10 @@
 
       <!-- ADMIN -->
       <section class="page" id="page-admin" data-title="Admin">
+        <div class="glass rel-card">
+          <div class="rel-text"><h3>Update für alle</h3><p id="rel-info" class="muted">Wird geprüft …</p></div>
+          <div class="rel-btns"><button class="btn ghost" id="rel-test">Erst bei mir testen</button><button class="btn primary" id="rel-go" disabled>Für alle freischalten</button></div>
+        </div>
         <form class="glass admin-search" id="admin-search">
           <input id="admin-q" placeholder="Minecraft-Name des Spielers (z. B. PurpleBlud)" maxlength="36" autocomplete="off" required>
           <button type="submit" class="btn primary">Suchen</button>
@@ -314,6 +318,7 @@
   <div class="toast hidden" id="toast"></div>
   <canvas class="confetti" id="confetti"></canvas>
 
+  <div class="upd-bar hidden" id="upd-bar"><span id="upd-text"></span><button class="btn primary small-btn hidden" id="upd-go">Jetzt neu starten</button></div>
   <script src="vendor/skinview3d.bundle.js"></script>
   <script src="viewer.js"></script>
   <script src="app.js"></script>

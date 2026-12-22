@@ -5,6 +5,19 @@ printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:tr
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > mod/run/config/qeekers-client.json
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
+# kleiner Ersatz-Server: jeder Spieler trägt, was in /tmp/outfit steht
+cat > /tmp/srv.py <<'PY'
+import json
+from http.server import *
+class H(BaseHTTPRequestHandler):
+    def do_GET(s):
+        ok = s.path.startswith('/cosmetics/'); b = json.dumps({"equipped": open('/tmp/outfit').read().split(), "adjust": {}}).encode() if ok else b''
+        s.send_response(200 if ok else 404); s.send_header('Content-Type', 'application/json'); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
+    def log_message(s, *a): pass
+ThreadingHTTPServer(('127.0.0.1', 8099), H).serve_forever()
+PY
+echo santa-hat gift-sack candy-cane pet-snowman dance-floor > /tmp/outfit; python3 /tmp/srv.py &
+export JAVA_TOOL_OPTIONS=-Dqeekers.capeApi=http://127.0.0.1:8099
 (cd mod && gradle runClient --no-daemon > ../shots/log.txt 2>&1) &
 for i in $(seq 1 90); do sleep 5; grep -q "Sound engine started\|OpenAL initialized\|Created: .*textures/atlas/gui" shots/log.txt && break; grep -q "BUILD FAILED" shots/log.txt && exit 1; done
 sleep 25; shot() { import -window root "shots/$1.png"; }
@@ -14,9 +27,11 @@ key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
-click 270 452; sleep 70; shot 4-welt                    # Welt erstellen
-for i in 1 2 3; do xdotool mousemove_relative -- 0 -70; sleep 0.3; done; sleep 2; shot 5-himmel
-key Shift_R; shot 6-menue-himmel; click 750 90; shot 6b-polarlicht; key Escape; shot 6c-polarlicht; key Shift_R; click 750 200; key Escape; shot 6d-sakura; key Shift_R
-click 350 50; shot 7-menue-cosmetics; click 520 50; shot 8-menue-emotes; click 690 50; shot 9-menue-anzeige; key Escape
-key F5; key F5; xdotool mousemove_relative -- 300 -60; sleep 2; shot 10-spieler
+click 270 452; sleep 70; shot 4-welt
+wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 100; sleep 2; shot $2-menue; key Escape; sleep 1; }
+key F5; shot 5-hinten; key F5; shot 6-vorne
+wear "kabuto oni-mask katana neon-blade galaxy-wings" 7; shot 7-vorne
+key F5; key F5; shot 7-hinten
+wear "knight-helm boombox soul-scythe shoe-rocket buddy-penguin aura-moon" 8; shot 8-hinten; key F5; shot 8-vorne
+wear "headphones balloons overlay-galaxy head-cat gas-mask" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

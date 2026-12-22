@@ -93,3 +93,8 @@ r = await W.fetch(new Request('https://x/admin'), env); ok(r.status === 200 && (
 r = await call('GET', '/admin/catalog', { headers: AD }); ok(r.s === 200 && Array.isArray(r.b.items) && r.b.items.some((i) => i.name), 'catalog has item names');
 r = await call('POST', '/admin/config', { headers: AD, body: JSON.stringify({ news: 'Hallo', discordUrl: 'https://discord.gg/x', shopUrl: 'http://evil' }) }); ok(r.s === 200 && r.b.news === 'Hallo' && r.b.discordUrl === 'https://discord.gg/x' && r.b.shopUrl === '', 'client config saved, bad url dropped');
 r = await W.fetch(new Request('https://x/config'), env); ok(r.status === 200 && (await r.json()).news === 'Hallo', 'public /config serves news');
+r = await call('POST', '/admin/release', { headers: AD, body: JSON.stringify({ version: 'v1.0.0-beta.4' }) }); ok(r.s === 200 && r.b.version === '1.0.0-beta.4', 'update released for everyone');
+r = await call('POST', '/admin/release', { headers: AD, body: JSON.stringify({ version: '<script>' }) }); ok(r.s === 400, 'bad version rejected');
+r = await call('POST', '/admin/release', { body: JSON.stringify({ version: '9.9.9' }) }); ok(r.s >= 400, 'release needs owner');
+await call('POST', '/admin/config', { headers: AD, body: JSON.stringify({ news: 'Neu' }) });
+r = await W.fetch(new Request('https://x/config'), env); { const c = await r.json(); ok(c.news === 'Neu' && c.release.version === '1.0.0-beta.4', 'release survives text edits'); }

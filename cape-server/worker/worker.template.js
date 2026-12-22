@@ -449,8 +449,24 @@ async function handle(req, env) {
         discordUrl: /^https:\/\//.test(body.discordUrl || '') ? String(body.discordUrl).slice(0, 200) : '',
         shopUrl: /^https:\/\//.test(body.shopUrl || '') ? String(body.shopUrl).slice(0, 200) : '',
       };
+      const old = (await env.QK.get('clientconfig', 'json')) || {};
+      if (old.release) clean.release = old.release; // Freischaltung bleibt beim Speichern der Texte erhalten
       await env.QK.put('clientconfig', JSON.stringify(clean));
       return json(200, clean);
+    }
+    // Update für alle Spieler freischalten: Launcher laden nur Versionen bis zu dieser Nummer
+    if (method === 'POST' && path === '/admin/release') {
+      let body;
+      try { body = await readJson(req); } catch { return json(400, { error: 'Ungültige Daten' }); }
+      const version = String(body.version || '').replace(/^v/, '');
+      if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}(-[a-z]{1,10}\.\d{1,4})?$/.test(version)) return json(400, { error: 'Ungültige Version' });
+      const cfg = (await env.QK.get('clientconfig', 'json')) || {};
+      cfg.release = { version, at: Date.now() };
+      await env.QK.put('clientconfig', JSON.stringify(cfg));
+      const log = (await env.QK.get('adminlog', 'json')) || [];
+      log.push({ t: Date.now(), by: admin.name, to: `Update ${version} für alle`, coins: 0, add: [], remove: [] });
+      await env.QK.put('adminlog', JSON.stringify(log.slice(-200)));
+      return json(200, cfg.release);
     }
     // Eigenes Cape erstellen (Bild hochladen) / löschen
     if (method === 'POST' && path === '/admin/cape') {

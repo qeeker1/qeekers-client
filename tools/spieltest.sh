@@ -7,6 +7,7 @@ if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-c
   [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
 printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
+[[ $M == *26.4 ]] && sed -i '/guiScale/d' $M/run/options.txt; [[ $M == *26.4.1 ]] && sed -i 's/guiScale:2/guiScale:"2"/' $M/run/options.txt   # 26.4 speichert die Menügröße anders
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
 mkdir -p ~/.config/openbox; sed 's#</applications>#<application class="*"><decor>no</decor><position force="yes"><x>0</x><y>0</y></position></application></applications>#' /etc/xdg/openbox/rc.xml > ~/.config/openbox/rc.xml   # Fenster ohne Leiste
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
@@ -35,7 +36,7 @@ click() { xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
-click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
+cp $M/run/options.txt shots/optionen.txt; click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 427 171; click 427 171; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 key F5; shot 5-hinten; key F5; shot 6-vorne

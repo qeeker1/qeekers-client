@@ -75,7 +75,7 @@ def sources(v):
             aw = AW
             s.everywhere("PositionedSoundInstance.ui(", "PositionedSoundInstance.master(")
             s.sub(CR, ("RenderLayers.entityTranslucent(", "RenderLayer.getEntityTranslucent("), ("RenderLayers.entityCutoutNoCull(", "RenderLayer.getEntityCutoutNoCull("), ("RenderLayers.eyes(", "RenderLayer.getEyes("),
-                  ("import net.minecraft.client.render.RenderLayers;\n", ""), ("        @Override public VertexConsumer lineWidth(float w) { d.lineWidth(w); return this; }\n", ""))
+                  ("import net.minecraft.client.render.RenderLayers;", "import net.minecraft.client.render.RenderLayer;"), ("        @Override public VertexConsumer lineWidth(float w) { d.lineWidth(w); return this; }\n", ""))
             c = s[PK + "CapeManager.java"]; s[PK + "CapeManager.java"] = re.sub(r"\(\(net\.qeekers\.client\.mixin\.AbstractTextureAccessor\) tex\)\.qeekers\$sampler\(.*?LINEAR\)\);", "tex.setFilter(true, false);", c)
             del s[PK + "mixin/AbstractTextureAccessor.java"]; mix["client"].remove("AbstractTextureAccessor")
             s.sub("sky/Skies.java", ("import net.minecraft.client.render.RenderSetup;\n", "import net.minecraft.client.render.RenderPhase;\n"),

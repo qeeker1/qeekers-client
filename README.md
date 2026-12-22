@@ -1,5 +1,7 @@
 # Qeekers Client
 
+**Download:** https://qeeker1.github.io/qeekers-client/
+
 Eigener Minecraft-Client für ThunderSMP – mit Microsoft-Login, Ein-Klick-Server-Join und Custom Capes.
 
 ```
@@ -160,3 +162,21 @@ Drehen, Schweben, Partikel). Nach einer Änderung `python3 tools/make_cosmetics.
 - Auto-Update für Launcher und Mod
 - Java automatisch mitliefern
 - Weitere Minecraft-Versionen
+
+## Deinstallieren
+
+Windows-Einstellungen → Apps → „Qeekers Client“ → Deinstallieren.
+
+## Code signing policy
+
+The Windows installer is **not signed yet**. We are applying for free code signing by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Releases are built only by GitHub Actions from this repository ([build.yml](.github/workflows/build.yml)).
+- Committers and reviewers: [qeeker1](https://github.com/qeeker1)
+- Approvers: [qeeker1](https://github.com/qeeker1)
+- Privacy policy: https://qeeker1.github.io/qeekers-client/datenschutz.html
+
+## Lizenz
+
+[MIT](LICENSE). Fremde Bausteine behalten ihre eigene Lizenz, zum Beispiel [skinview3d](launcher/renderer/vendor/skinview3d-LICENSE.txt).
+Kein offizielles Minecraft-Produkt, keine Verbindung zu Mojang oder Microsoft.

@@ -21,7 +21,7 @@ public class ClientPlayNetworkHandlerMixin {
 
     @Inject(method = "onCustomPayload(Lnet/minecraft/network/packet/CustomPayload;)V", at = @At("HEAD"), cancellable = true)
     private void qeekers$payload(CustomPayload payload, CallbackInfo ci) {
-        if (payload instanceof EmotePayload e) { EmoteManager.remote(e.player(), e.emote()); ci.cancel(); }
+        if (payload instanceof EmotePayload e) { if (e.player() != null) EmoteManager.remote(e.player(), e.emote()); ci.cancel(); }
         else if (payload instanceof EmotePayload.Register) ci.cancel();
     }
 }

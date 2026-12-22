@@ -12,6 +12,9 @@ import json
 from http.server import *
 class H(BaseHTTPRequestHandler):
     def do_GET(s):
+        if s.path.startswith('/capes/'):
+            b = open('launcher/resources/capes/anim-aurora.png', 'rb').read()
+            s.send_response(200); s.send_header('Content-Type', 'image/png'); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b); return
         ok = s.path.startswith('/cosmetics/'); b = json.dumps({"equipped": open('/tmp/outfit').read().split(), "adjust": {}}).encode() if ok else b''
         s.send_response(200 if ok else 404); s.send_header('Content-Type', 'application/json'); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
     def log_message(s, *a): pass
@@ -32,7 +35,7 @@ click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 270 452; sleep 70; shot 4-welt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 key F5; shot 5-hinten; key F5; shot 6-vorne
-wear "kabuto oni-mask katana neon-blade galaxy-wings" 7; shot 7-vorne
+wear "kabuto oni-mask katana neon-blade" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten
 wear "knight-helm boombox soul-scythe shoe-rocket buddy-penguin aura-moon" 8; shot 8-hinten; key F5; shot 8-vorne
 wear "headphones balloons overlay-galaxy head-cat gas-mask" 9; shot 9-vorne; key F5; key F5; shot 9-hinten

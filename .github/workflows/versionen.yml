@@ -7,6 +7,10 @@ jobs:
   mod:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [ohne, mit]   # ohne = nur unser Mod, mit = Fabric API + Sodium + Iris
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,15 +20,17 @@ jobs:
       - name: Mod 1.21.11 bauen
         run: python3 mod-1.21.11/sync.py && cd mod-1.21.11 && gradle build
       - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb x11-utils xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox
+      - name: Sodium und Iris holen
+        if: matrix.test == 'mit'
+        run: |
+          mkdir -p mod-1.21.11/run/mods; cd mod-1.21.11/run/mods
+          for m in sodium iris; do U=$(curl -sfG "https://api.modrinth.com/v2/project/$m/version" --data-urlencode 'game_versions=["1.21.11"]' --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].files[0].url'); echo $U; curl -sfLO "$U"; done; ls -la
       - name: Minecraft 1.21.11 starten und Bilder machen
-        run: bash tools/spieltest.sh mod-1.21.11 -PmitApi
-      - name: Log
-        if: always()
-        run: cat shots/fehler.txt; tail -c 15000 shots/log.txt
+        run: bash tools/spieltest.sh mod-1.21.11 ${{ matrix.test == 'mit' && '-PmitApi' || '' }}
       - name: Bilder in den Zweig spieltest-bilder legen
         if: always()
         run: |
-          cp -r shots /tmp/shots; cd /tmp/shots; git init -q -b spieltest-bilder
+          cp -r shots /tmp/shots; cd /tmp/shots; git init -q -b x
           git config user.name spieltest; git config user.email spieltest@users.noreply.github.com
           git add -A; git commit -qm "Spieltest ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" spieltest-bilder
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:spieltest-bilder-${{ matrix.test }}

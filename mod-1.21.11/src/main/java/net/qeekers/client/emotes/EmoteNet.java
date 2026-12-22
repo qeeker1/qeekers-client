@@ -15,7 +15,7 @@ public final class EmoteNet {
             net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(EmotePayload.TYPE, EmotePayload.CODEC);
             net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(EmotePayload.TYPE, EmotePayload.CODEC);
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(EmotePayload.TYPE,
-                    (p, ctx) -> ctx.client().execute(() -> EmoteManager.remote(p.player(), p.emote())));
+                    (p, ctx) -> { if (p.player() != null) ctx.client().execute(() -> EmoteManager.remote(p.player(), p.emote())); });
         }
     }
 }

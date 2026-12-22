@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://qeeker1.github.io/qeekers-client/">
 <meta property="og:image" content="https://qeeker1.github.io/qeekers-client/a/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Qeekers Client","applicationCategory":"GameApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.0.0","url":"https://qeeker1.github.io/qeekers-client/","downloadUrl":"https://github.com/qeeker1/qeekers-client/releases/latest/download/Qeekers-Client-Setup.exe","image":"https://qeeker1.github.io/qeekers-client/a/og.jpg","inLanguage":"de","description":"Minecraft-Launcher für Windows mit Capes, 3D-Cosmetics, Emotes, FPS-Boost und Mod-Suche.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Qeekers Client","applicationCategory":"GameApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.1.0","url":"https://qeeker1.github.io/qeekers-client/","downloadUrl":"https://github.com/qeeker1/qeekers-client/releases/latest/download/Qeekers-Client-Setup.exe","image":"https://qeeker1.github.io/qeekers-client/a/og.jpg","inLanguage":"de","description":"Minecraft-Launcher für Windows mit Capes, 3D-Cosmetics, Emotes, FPS-Boost und Mod-Suche.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <style>
 @font-face{font-family:Anybody;src:url(a/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 @font-face{font-family:Onest;src:url(a/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -90,7 +90,7 @@ footer p{max-width:60em}
       <h1><span>Qeekers</span><span>Client</span></h1>
       <p class="lead">Kostenloser Minecraft-Launcher für Windows. Mit Flügeln, Capes, Begleitern und Emotes, die andere Qeekers-Spieler auch sehen.</p>
       <div class="btnbox"><a class="btn dl" href="https://github.com/qeeker1/qeekers-client/releases/latest/download/Qeekers-Client-Setup.exe">Für Windows herunterladen</a>
-      <p class="small" style="margin-top:12px">Version <span class="ver">1.0.0</span>, 141 MB, Windows 10 und 11</p></div>
+      <p class="small" style="margin-top:12px">Version <span class="ver">1.1.0</span>, <span class="mb">95</span> MB, Windows 10 und 11</p></div>
     </div>
     <div id="figure" role="img" aria-label="3D-Figur mit Cosmetics aus dem Qeekers Client. Mit Maus oder Finger drehbar."><img class="still" src="a/figur.webp" alt=""></div>
   </div>
@@ -104,7 +104,7 @@ footer p{max-width:60em}
     <div><dt>Emotes mit Musik</dt><dd>Im Spiel das Emote-Rad öffnen und lostanzen.</dd></div>
     <div><dt>FPS-Boost</dt><dd>Ein Klick lädt Sodium, Lithium und weitere Leistungs-Mods passend zu deiner Version.</dd></div>
     <div><dt>Mods, Shader und Texturen</dt><dd>Direkt im Launcher suchen und installieren, über Modrinth.</dd></div>
-    <div><dt>Viele Minecraft-Versionen</dt><dd>Der Launcher startet 1.8 bis 26.x. Cosmetics und Emotes im Spiel laufen in <span id="mc">1.20.2 bis 1.21.1 und 1.21.9 bis 1.21.11</span>.</dd></div>
+    <div><dt>Viele Minecraft-Versionen</dt><dd>Der Launcher startet 1.8 bis 26.x. Cosmetics und Emotes im Spiel laufen in jeder Version von 1.20.2 bis 26.4.1.</dd></div>
   </dl>
 </section>
 <section class="shots">
@@ -148,7 +148,7 @@ let current=0;
 FITS.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.textContent=f[0];b.onclick=()=>wear(i);box.append(b)});wear(0);
 // Am Handy oder Mac: ehrlich sagen, dass es ein Windows-Programm ist
 if(!/Windows NT/.test(navigator.userAgent))document.querySelectorAll('.btn.dl').forEach(b=>{if(navigator.share){b.textContent='Link an meinen PC schicken';b.onclick=e=>{e.preventDefault();navigator.share({title:'Qeekers Client',url:'https://qeeker1.github.io/qeekers-client/'}).catch(()=>{})}}});
-fetch('https://api.github.com/repos/qeeker1/qeekers-client/releases/latest').then(r=>r.json()).then(d=>{if(d.tag_name)document.querySelector('.ver').textContent=d.tag_name.slice(1)}).catch(()=>{});
+fetch('https://api.github.com/repos/qeeker1/qeekers-client/releases/latest').then(r=>r.json()).then(d=>{if(d.tag_name){document.querySelector('.ver').textContent=d.tag_name.slice(1);const f=(d.assets||[]).find(a=>/Setup\.exe$/.test(a.name));if(f)document.querySelector('.mb').textContent=Math.round(f.size/1048576)}}).catch(()=>{});
 const js=s=>new Promise((o,e)=>{const t=document.createElement('script');t.src=s;t.onload=o;t.onerror=e;document.head.append(t)});
 (async()=>{try{
   const h=document.getElementById('figure');

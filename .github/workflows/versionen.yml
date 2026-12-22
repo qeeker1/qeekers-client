@@ -5,7 +5,7 @@ on:
 permissions: { contents: write }
 jobs:
   mod:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +15,7 @@ jobs:
         with: { gradle-version: '9.2.1' }
       - name: Mod 1.21.11 bauen
         run: python3 mod-1.21.11/sync.py && cd mod-1.21.11 && gradle build
-      - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox
+      - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb x11-utils xdotool imagemagick libgl1-mesa-dri libglx-mesa0 openbox
       - name: Minecraft 1.21.11 starten und Bilder machen
         run: bash tools/spieltest.sh mod-1.21.11 -PmitApi
       - name: Log

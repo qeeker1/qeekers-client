@@ -40,5 +40,53 @@
   "sounds": [
    "qeekers:emote/beep"
   ]
+ },
+ "emote.m-kung-fu": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-kung-fu"
+  ]
+ },
+ "emote.m-xmas-samba": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-xmas-samba"
+  ]
+ },
+ "emote.m-scuba": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-scuba"
+  ]
+ },
+ "emote.m-shuffle": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-shuffle"
+  ]
+ },
+ "emote.m-hand-dance": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-hand-dance"
+  ]
+ },
+ "emote.m-aura-flow": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-aura-flow"
+  ]
+ },
+ "emote.m-arm-wave": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-arm-wave"
+  ]
+ },
+ "emote.m-turbo": {
+  "subtitle": "qeekers.subtitle.emote",
+  "sounds": [
+   "qeekers:emote/m-turbo"
+  ]
  }
 }

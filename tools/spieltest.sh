@@ -1,7 +1,7 @@
 #!/bin/bash
 # Startet Minecraft (Entwickler-Modus) auf einem unsichtbaren Bildschirm und fotografiert Startbildschirm, Menü und Himmel.
 mkdir -p shots mod/run/config
-printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.0\npauseOnLostFocus:false\nlang:de_de\n' > mod/run/options.txt
+printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > mod/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > mod/run/config/qeekers-client.json
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
@@ -28,10 +28,11 @@ shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 270 452; sleep 70; shot 4-welt
-wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 100; sleep 2; shot $2-menue; key Escape; sleep 1; }
+wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 key F5; shot 5-hinten; key F5; shot 6-vorne
 wear "kabuto oni-mask katana neon-blade galaxy-wings" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten
 wear "knight-helm boombox soul-scythe shoe-rocket buddy-penguin aura-moon" 8; shot 8-hinten; key F5; shot 8-vorne
 wear "headphones balloons overlay-galaxy head-cat gas-mask" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
+key F5; key Shift_R; click 520 50; shot 10-emotes; click 324 107; sleep 1; shot 10a-emote; sleep 0.7; shot 10b-emote; sleep 0.7; shot 10c-emote
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

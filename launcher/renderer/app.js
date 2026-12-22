@@ -1728,7 +1728,18 @@ $('admin-users-refresh').addEventListener('click', () => { sfx('click'); loadAdm
 
 $('set-volume').addEventListener('change', () => { const keep = S.config.soundVolume; S.config.soundVolume = Number($('set-volume').value); sfx('coins'); S.config.soundVolume = keep; });
 
-QViewer.onSound = (name) => sfx('e-' + name);
+// Kurze Töne kommen aus sfx(), die Musik der Trend-Emotes (m-…) als Datei
+let emoteMusic = null;
+function stopEmoteMusic() { if (emoteMusic) { emoteMusic.pause(); emoteMusic = null; } }
+QViewer.onSound = (name) => {
+  if (!name.startsWith('m-')) { sfx('e-' + name); return; }
+  stopEmoteMusic();
+  if (!S.config || S.config.sounds === false) return;
+  emoteMusic = new Audio(`sounds/${name}.ogg`);
+  emoteMusic.volume = Math.min(1, (S.config.soundVolume ?? 60) / 100 * 0.6);
+  emoteMusic.play().catch(() => {});
+};
+QViewer.onEmoteStop = stopEmoteMusic;
 
 // Updates: Leiste für alle, Freischalten für den Owner
 let U = {};

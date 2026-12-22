@@ -31,6 +31,8 @@ public final class EmoteManager {
 
     private static final Map<UUID, Active> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Float> LAST_T = new ConcurrentHashMap<>(); // bis wohin die Sounds schon gespielt sind
+    private record Playing(SoundInstance sound, long start) {}
+    private static final Map<UUID, Playing> MUSIC = new ConcurrentHashMap<>();
     private static final List<String> WHEEL = new ArrayList<>();
     private static Perspective before = null;
     private static double sx, sz;
@@ -118,6 +120,13 @@ public final class EmoteManager {
     private static void sounds(MinecraftClient mc) {
         if (mc.world == null) return;
         LAST_T.keySet().removeIf((u) -> !ACTIVE.containsKey(u));
+        // Musik endet sofort, wenn das Emote endet oder gewechselt wird
+        MUSIC.entrySet().removeIf((m) -> {
+            Active a = get(m.getKey());
+            if (a != null && a.start() == m.getValue().start()) return false;
+            mc.getSoundManager().stop(m.getValue().sound());
+            return true;
+        });
         for (Map.Entry<UUID, Active> en : ACTIVE.entrySet()) {
             Active a = en.getValue();
             List<EmoteDefs.Cue> cues = a.emote().sounds();
@@ -135,9 +144,13 @@ public final class EmoteManager {
                     double at = c.t() + k * dur;
                     hit = at > prev && at <= now && at >= 0;
                 } else hit = c.t() > prev && c.t() <= now;
-                if (hit) mc.getSoundManager().play(new PositionedSoundInstance(new Identifier("qeekers", "emote." + c.sound()),
+                if (!hit) continue;
+                boolean music = c.sound().startsWith("m-");
+                SoundInstance si = new PositionedSoundInstance(new Identifier("qeekers", "emote." + c.sound()),
                         SoundCategory.PLAYERS, 0.7f, 1f, SoundInstance.createRandom(), false, 0, SoundInstance.AttenuationType.LINEAR,
-                        p.getX(), p.getY() + 1, p.getZ(), false));
+                        p.getX(), p.getY() + 1, p.getZ(), false);
+                mc.getSoundManager().play(si);
+                if (music) MUSIC.put(en.getKey(), new Playing(si, a.start()));
             }
         }
     }

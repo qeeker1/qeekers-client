@@ -276,9 +276,88 @@ emote("ymca", "Arme hoch", "Episch", 350,
       loop(2.0, [Y, add(Y, y=-0.7), M, add(M, y=-0.6), Cc, add(Cc, y=-0.7), A, add(A, y=-0.7)], reps=2), loop_=True)
 
 
+# =====================================================================
+# Trend-Emotes mit eigener Musik (tools/make_sounds.py -> MUSIK). Eigene Bewegungen im Stil aktueller Kurzvideo-Tänze.
+# Dauer = 8 Schläge, damit Bewegung und Musik genau zusammen laufen.
+# =====================================================================
+MUSIC = {}
+
+
+def trend(id_, name, rarity, price, bpm, poses, beats=8, desc=""):
+    """poses gleichmäßig über `beats` Schläge verteilt, Schleife."""
+    MUSIC[id_] = (bpm, beats)
+    emote(id_, name, rarity, price, loop(beats * 60 / bpm, poses), loop_=True, desc=desc)
+
+
+def bounce(ps, dn=-0.6, nod=5):
+    """Zwischen je zwei Posen ein Wippen auf den Schlag."""
+    out = []
+    for p in ps: out += [p, add(p, y=dn, head=[nod, 0, 0])]
+    return out
+
+
+def mirror(p):
+    sw = {"armL": "armR", "armR": "armL", "legL": "legR", "legR": "legL"}
+    return {sw.get(k, k): ([v[0], -v[1], -v[2]] if isinstance(v, list) else v) for k, v in p.items()}
+
+
+# Kampfkunst: Deckung, Schlag rechts, Schlag links, Tritt, Blocken, Kranich
+g_ = P(armR=[-78, -18, 8], armL=[-92, 24, -8], legR=[14, 0, -8], legL=[-14, 0, 8], body=[4, -10, 0], y=-0.9)
+pR = add(g_, armR=[-14, 10, -6], armL=[34, 0, 14], body=[2, 26, 0], head=[0, 8, 0], y=-0.3)
+pL = add(g_, armL=[-2, -20, 6], armR=[36, 0, -12], body=[2, -18, 0], head=[0, -6, 0], y=-0.3)
+kick = P(armR=[-40, 0, -40], armL=[-60, 0, 30], legR=[-98, 0, 0], legL=[8, 0, 2], body=[-12, 0, 0], head=[8, 0, 0], y=0.6)
+crane = P(armR=[-20, 0, -122], armL=[-20, 0, 122], legR=[-62, 0, 4], legL=[0, 0, 0], head=[-4, 0, 0], y=1.0)
+trend("kung-fu", "Kampfkunst", "Episch", 450, 116, [g_, pR, g_, pL, pR, pL, g_, kick, add(kick, y=-0.5), g_, crane, add(crane, armR=[0, 0, 26], armL=[0, 0, -26]), crane, mirror(kick), g_, g_])
+
+# Weihnachts-Samba: schnelle Schritte, Hüfte, Arme wechseln hoch und runter
+s1 = P(armR=[-168, 0, 26], armL=[-28, 0, 40], legR=[-24, 0, 0], legL=[14, 0, 6], body=[0, 14, 4], head=[-8, -10, 6], y=0.7)
+s1b = add(s1, legR=[30, 0, -8], legL=[-24, 0, 0], body=[0, -10, -6], y=-0.9)
+s2, s2b = mirror(s1), mirror(s1b)
+s3 = P(armR=[-160, 0, 44], armL=[-160, 0, -44], legR=[-18, 0, -8], legL=[10, 0, 8], head=[-16, 0, 8], body=[0, 8, 5], y=1.4)
+trend("xmas-samba", "Weihnachts-Samba", "Legendär", 600, 132, [s1, s1b, s1, s1b, s2, s2b, s2, s2b, s3, add(s3, y=-1.6), mirror(s3), add(mirror(s3), y=-1.6), s3, add(s3, y=-1.6), mirror(s3), add(s2b, y=0)])
+
+# Tauchgang: Nase zuhalten, Arm winkt nach oben, in Wellen nach unten sinken und wieder auftauchen
+u0 = P(armR=[-128, 26, 0], armL=[-172, 0, -14], head=[4, 0, 0], y=0.6)
+def dive(d, side): return P(armR=[-128, 26, 0], armL=[-172, 0, -14 + side * 22], legR=[-9 * d, 4, 0], legL=[-9 * d, -4, 0], body=[1.4 * d, 0, side * 6], head=[4, 0, side * 10], y=-1.0 * d)
+swim = P(armR=[-84, 0, -58], armL=[-84, 0, 58], legR=[-16, 0, 0], legL=[12, 0, 0], body=[14, 0, 0], head=[-14, 0, 0], y=0.4)
+swim2 = P(armR=[-172, 0, 10], armL=[-172, 0, -10], legR=[12, 0, 0], legL=[-16, 0, 0], body=[14, 0, 0], head=[-14, 0, 0], y=0.8)
+trend("scuba", "Tauchgang", "Episch", 450, 124, [u0, dive(1, 1), dive(2, -1), dive(3, 1), dive(4, -1), dive(5, 1), dive(4, -1), dive(2, 1), u0, swim2, swim, swim2, swim, swim2, swim, u0])
+
+# Party-Shuffle: T-Step und Kick, Arme pumpen
+t1 = P(legR=[-42, 0, -10], legL=[10, 0, 10], armR=[-34, 0, -30], armL=[-58, 0, 20], body=[4, 10, 0], head=[4, -6, 0], y=1.0)
+t2 = P(legR=[6, 0, 14], legL=[-4, 0, -12], armR=[-58, 0, -10], armL=[-30, 0, 8], body=[4, -6, 0], head=[-2, 4, 0], y=-0.6)
+t3 = P(legR=[-64, 0, 0], legL=[18, 0, 0], armR=[30, 0, -12], armL=[-86, 0, 10], body=[-4, 0, 0], y=1.1)
+trend("shuffle", "Party-Shuffle", "Legendär", 600, 128, [t1, t2, mirror(t1), mirror(t2), t1, t2, t3, t2, mirror(t1), mirror(t2), t1, t2, mirror(t1), mirror(t2), mirror(t3), mirror(t2)])
+
+# Handtanz: Welle über die Hände, Rollen, Herz, Zeigen
+roll1 = P(armR=[-92, 30, 4], armL=[-72, -30, -4], head=[4, 0, 5], y=0.3)
+roll2 = P(armR=[-72, 30, 4], armL=[-92, -30, -4], head=[4, 0, -5], y=-0.3)
+hrt = P(armR=[-180, 0, -24], armL=[-180, 0, 24], head=[-8, 0, 10], body=[0, 0, 4], y=0.5)
+you = P(armR=[-94, -8, 0], armL=[-30, 0, 30], head=[4, -10, 0], body=[0, -10, 0], y=0.4)
+chin = P(armR=[-118, 34, 0], armL=[-118, -34, 0], head=[-6, 0, 14], y=0.2)
+trend("hand-dance", "Handtanz", "Episch", 450, 104, [you, add(you, y=-0.7), mirror(you), add(mirror(you), y=-0.7), roll1, roll2, roll1, roll2, hrt, add(hrt, head=[0, 0, -20], body=[0, 0, -8]), hrt, add(hrt, y=-0.7, head=[0, 0, -20]), chin, add(chin, head=[0, 0, -28]), chin, add(chin, y=-0.6)])
+
+# Aura: ganz ruhig, Arme rollen langsam, kaum eine Miene
+a1 = P(armR=[-90, 26, -6], armL=[-64, -30, 6], body=[0, 8, 0], head=[8, 6, 0], legR=[0, 0, -5], legL=[0, 0, 5], y=-0.2)
+a2 = P(armR=[-60, 30, -4], armL=[-90, -26, 8], body=[0, -8, 0], head=[8, -6, 0], legR=[0, 0, -5], legL=[0, 0, 5], y=0.2)
+a3 = P(armR=[-94, 0, -30], armL=[-8, 0, 12], body=[0, 14, 0], head=[10, -16, 0], legR=[0, 0, -5], legL=[0, 0, 5], y=-0.4)
+trend("aura-flow", "Aura", "Legendär", 600, 92, [a1, a2, a1, a2, a3, add(a3, armR=[0, 0, 30]), mirror(a3), add(mirror(a3), armL=[0, 0, -30])])
+
+# Welle: Bewegung läuft von einer Hand über die Schultern zur anderen
+def wv(a, b, h, bz, y): return P(armR=[0, 0, a], armL=[0, 0, b], head=[0, 0, h], body=[0, 0, bz], y=y)
+trend("arm-wave", "Welle", "Episch", 450, 112, [wv(-118, 78, -8, 0, 0), wv(-70, 82, 6, 4, 0.6), wv(-84, 70, 12, 2, 0.9), wv(-92, 112, 6, -4, 0.4), wv(-88, 128, -4, -5, -0.4), wv(-82, 104, -10, -3, 0.3), wv(-96, 76, -12, 0, 0.8), wv(-126, 72, -10, 3, 0.2)])
+
+# Turbo-Tanz: überdreht schnell, Knie hoch, Fäuste kreisen
+b1 = P(armR=[-108, 0, -26], armL=[-66, 0, 20], legR=[-66, 0, 0], legL=[6, 0, 0], head=[0, 0, 12], body=[0, 10, 0], y=1.3)
+b1b = P(armR=[-66, 0, -14], armL=[-108, 0, 30], head=[8, 0, 0], y=-0.7)
+b3 = P(armR=[-174, 0, 22], armL=[-174, 0, -22], legR=[-10, 0, -12], legL=[-10, 0, 12], head=[-14, 0, 0], y=2.4)
+trend("turbo", "Turbo-Tanz", "Legendär", 600, 152, [b1, b1b, mirror(b1), mirror(b1b), b1, b1b, mirror(b1), mirror(b1b), b1, b1b, mirror(b1), mirror(b1b), b3, b1b, b3, mirror(b1b)])
+
+
 # Sounds zur Bewegung (Zeit in Sekunden, Name -> sounds/emote/<name>.ogg bzw. Launcher-Ton)
 def cues(e):
     fr, id_ = e["frames"], e["id"]
+    if id_ in MUSIC: return [{"t": 0.02, "s": "m-" + id_}]   # ganze Musikschleife, startet bei jedem Durchgang neu
     if id_ == "clap":   # Hände treffen sich (Unterarme nach innen)
         return [{"t": f["t"], "s": "clap"} for f in fr if f.get("armL") and f["armL"][2] < 0 and f["t"] > 0.3]
     if id_ == "hype":

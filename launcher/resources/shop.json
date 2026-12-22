@@ -3490,6 +3490,86 @@
    "rarity": "Episch",
    "price": 350,
    "exclusive": false
+  },
+  {
+   "key": "emote:kung-fu",
+   "type": "emote",
+   "id": "kung-fu",
+   "name": "Kampfkunst",
+   "category": "Emote",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false
+  },
+  {
+   "key": "emote:xmas-samba",
+   "type": "emote",
+   "id": "xmas-samba",
+   "name": "Weihnachts-Samba",
+   "category": "Emote",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "emote:scuba",
+   "type": "emote",
+   "id": "scuba",
+   "name": "Tauchgang",
+   "category": "Emote",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false
+  },
+  {
+   "key": "emote:shuffle",
+   "type": "emote",
+   "id": "shuffle",
+   "name": "Party-Shuffle",
+   "category": "Emote",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "emote:hand-dance",
+   "type": "emote",
+   "id": "hand-dance",
+   "name": "Handtanz",
+   "category": "Emote",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false
+  },
+  {
+   "key": "emote:aura-flow",
+   "type": "emote",
+   "id": "aura-flow",
+   "name": "Aura",
+   "category": "Emote",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
+  },
+  {
+   "key": "emote:arm-wave",
+   "type": "emote",
+   "id": "arm-wave",
+   "name": "Welle",
+   "category": "Emote",
+   "rarity": "Episch",
+   "price": 450,
+   "exclusive": false
+  },
+  {
+   "key": "emote:turbo",
+   "type": "emote",
+   "id": "turbo",
+   "name": "Turbo-Tanz",
+   "category": "Emote",
+   "rarity": "Legendär",
+   "price": 600,
+   "exclusive": false
   }
  ],
  "bundles": [

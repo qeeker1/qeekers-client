@@ -423,6 +423,7 @@ vec3 qPal(float g) {
     viewer.animation = null;
   }
   function stopEmote(callEnd = true) {
+    if (emote && api.onEmoteStop) api.onEmoteStop();
     if (!emote || !viewer) return;
     const e = emote; emote = null;
     applyPose(viewer, null);
@@ -679,6 +680,6 @@ vec3 qPal(float g) {
     requestAnimationFrame(step);
   }
 
-  const api = { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, setControls, snapshots, playEmote, stopEmote, emotePose, pop, onSound: null, get state() { return state; } };
+  const api = { mount, update, setAnimation, setAutoRotate, turn, setZoom, setOffset, setControls, snapshots, playEmote, stopEmote, emotePose, pop, onSound: null, onEmoteStop: null, get state() { return state; } };
   return api;
 })();

@@ -49,6 +49,9 @@ public class QeekersMenuScreen extends Screen {
     public void close() { QeekersConfig.save(); client.setScreen(parent); }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { } // eigener Hintergrund in render()
+
+    @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         mx = mouseX; my = mouseY;
         hits.clear();

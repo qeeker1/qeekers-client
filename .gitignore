@@ -12,3 +12,7 @@ cape-server/tebex.json
 __pycache__/
 mod/run/
 shots/
+mod-1.21.11/gen/
+mod-1.21.11/run/
+mod-1.21.11/build/
+mod-1.21.11/.gradle/

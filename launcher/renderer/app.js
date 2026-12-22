@@ -341,7 +341,9 @@ $('btn-logout').addEventListener('click', async () => {
 
 // ---------- Play ----------
 const profileById = (id) => S.config.profiles.find((p) => p.id === id) || S.config.profiles[0];
-const profileSub = (p) => `${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${p.version}${p.version === S.config.qeekersVersion && p.loader === 'fabric' ? ' · Qeekers' : ''}`;
+const qkVersions = () => (S.config.qeekersVersions && S.config.qeekersVersions.length ? S.config.qeekersVersions : [S.config.qeekersVersion]);
+const hasQk = (v) => qkVersions().includes(v);
+const profileSub = (p) => `${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${p.version}${p.loader === 'fabric' && hasQk(p.version) ? ' · Qeekers' : ''}`;
 
 
 // ---------- Jede Minecraft-Version direkt auswählen (legt das Profil automatisch an) ----------
@@ -395,6 +397,67 @@ function renderPlay() {
       <h3>${esc(first.name)}</h3><p class="muted small">${fp ? (fp.online ? `<span class="dot on" style="display:inline-block"></span> ${fp.players.online}/${fp.players.max} Spieler online` : fp.online === false ? 'Offline' : esc(fp.note || '')) : 'Status wird geladen …'}</p>
       <p class="small">${esc(fp && fp.motd ? fp.motd : first.address)}</p></div></div>` : '<p class="muted">Noch keine Server gespeichert.</p>';
 }
+
+// ---------- Auswahl-Fenster (ersetzt die Windows-Liste bei Version, Profil und Server) ----------
+const picker = { el: null, sel: null, fam: '', q: '' };
+function closePicker() { if (picker.el) { picker.el.remove(); picker.el = null; picker.sel.focus(); } }
+const family = (id) => { const m = id.match(/^(\d+)\.(\d+)/); return !m ? id : Number(m[1]) >= 26 ? m[1] : `${m[1]}.${m[2]}`; };
+function openPicker(sel) {
+  closePicker();
+  const versions = sel.id !== 'play-server';
+  Object.assign(picker, { sel, fam: '', q: '' });
+  const el = picker.el = document.createElement('div');
+  el.className = `picker${versions ? '' : ' small'}`;
+  el.innerHTML = versions ? '<div class="picker-top"><input id="picker-q" placeholder="Version suchen, z. B. 1.21.11" autocomplete="off" spellcheck="false"></div><div class="picker-body"></div>' : '<div class="picker-body"></div>';
+  document.body.append(el);
+  const r = (sel.closest('.pick') || sel).getBoundingClientRect(), w = versions ? Math.max(460, r.width) : Math.max(280, r.width);
+  const up = r.top > window.innerHeight - r.bottom, room = (up ? r.top : window.innerHeight - r.bottom) - 52;
+  Object.assign(el.style, { width: `${w}px`, left: `${Math.min(r.left, window.innerWidth - w - 12)}px`, maxHeight: `${Math.min(versions ? 520 : 360, room)}px`, [up ? 'bottom' : 'top']: `${(up ? window.innerHeight - r.top : r.bottom) + 8}px` });
+  const pickValue = (v) => { closePicker(); if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change')); sfx('click'); } };
+  el.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-fam]'); if (f) { picker.fam = f.dataset.fam; draw(); return; }
+    const b = e.target.closest('[data-v]'); if (b) pickValue(b.dataset.v);
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); closePicker(); return; }
+    const items = $$('[data-v]', el);
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && items.length) { e.preventDefault(); pickValue(items[0].dataset.v); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = items.indexOf(document.activeElement); (items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length] || items[0])?.focus(); }
+  });
+  const row = (v, name, sub, icon, qk) => `<button class="picker-row${v === sel.value ? ' on' : ''}" data-v="${esc(v)}">${icon}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${qk ? '<i class="qk-badge">Qeekers</i>' : ''}</button>`;
+  function draw() {
+    const body = el.querySelector('.picker-body');
+    if (!versions) {
+      body.innerHTML = row('', 'Hauptmenü', 'Kein Server', '<img class="pick-icon" src="assets/icon.png" alt="">') + S.config.servers.map((s) => { const p = S.ping[s.address]; return row(s.address, s.name, p && p.online ? `${p.players.online}/${p.players.max} online` : s.address, `<img class="pick-icon" src="${p && p.favicon ? p.favicon : 'assets/icon.png'}" alt="">`); }).join('');
+      return;
+    }
+    const q = picker.q.toLowerCase();
+    const prof = S.config.profiles.filter((p) => !q || `${p.name} ${p.version}`.toLowerCase().includes(q));
+    const have = new Set(S.config.profiles.filter((p) => !p.builtin).map((p) => p.version));
+    const all = (S.versions || []).filter((v) => v.type === 'release' && (!v.date || v.date >= '2014-09-02'));
+    const fams = [...new Set(all.map((v) => family(v.id)))];
+    const list = all.filter((v) => (q ? v.id.includes(q) : !picker.fam || family(v.id) === picker.fam));
+    body.innerHTML = (prof.length ? `<h4>Deine Profile</h4>${prof.map((p) => row(p.id, p.name, `${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${p.version}`, '<span class="pick-icon grass"></span>', p.loader === 'fabric' && hasQk(p.version))).join('')}` : '')
+      + '<h4>Alle Versionen</h4>'
+      + (!S.versions ? '<div class="empty">Versionen werden geladen …</div>'
+        : `${q ? '' : `<div class="picker-fams">${['', ...fams].map((f) => `<button data-fam="${esc(f)}" class="${f === picker.fam ? 'on' : ''}">${f ? (/^\d+$/.test(f) ? `${f}.x` : esc(f)) : 'Alle'}</button>`).join('')}</div>`}
+          <div class="picker-grid">${list.map((v) => { const own = S.config.profiles.find((p) => !p.builtin && p.version === v.id); return `<button data-v="${esc(own ? own.id : `ver:${v.id}`)}" class="${own && own.id === sel.value ? 'on' : ''}${have.has(v.id) ? ' have' : ''}"><b>${esc(v.id)}</b><small>${v === all[0] ? 'Neueste' : hasQk(v.id) ? 'Qeekers' : v.fabric ? 'Fabric' : 'Vanilla'}</small></button>`; }).join('') || '<div class="empty">Keine Version gefunden.</div>'}</div>`);
+  }
+  draw();
+  if (versions) {
+    const inp = el.querySelector('input');
+    inp.addEventListener('input', () => { picker.q = inp.value.trim(); draw(); });
+    inp.focus();
+    if (!S.versions) loadVersions().then(() => { if (picker.el === el) draw(); });
+  } else el.querySelector('button').focus();
+}
+for (const id of ['play-profile', 'mods-profile', 'play-server']) {
+  const sel = $(id);
+  sel.addEventListener('mousedown', (e) => { e.preventDefault(); if (picker.el && picker.sel === sel) closePicker(); else openPicker(sel); });
+  sel.addEventListener('keydown', (e) => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); openPicker(sel); } });
+}
+document.addEventListener('mousedown', (e) => { if (picker.el && !picker.el.contains(e.target) && e.target !== picker.sel) closePicker(); });
+window.addEventListener('resize', closePicker);
 
 $('play-profile').addEventListener('change', async (e) => {
   let id = e.target.value;
@@ -483,7 +546,7 @@ function renderProfiles() {
     <div class="glass profile-card${p.id === S.config.selectedProfile ? ' selected' : ''}" style="animation-delay:${i * 40}ms" data-id="${esc(p.id)}">
       <div class="profile-top"><span class="pick-icon grass"></span><div><b>${esc(p.name)}</b><span class="muted small">Minecraft ${esc(p.version)}</span></div></div>
       <div class="profile-badges"><span class="badge">${p.loader === 'fabric' ? 'Fabric' : 'Vanilla'}</span>
-        ${p.loader === 'fabric' && p.version === S.config.qeekersVersion ? '<span class="badge accent">Capes & Cosmetics</span>' : ''}
+        ${p.loader === 'fabric' && hasQk(p.version) ? '<span class="badge accent">Capes & Cosmetics</span>' : ''}
         ${p.builtin ? '<span class="badge">Standard</span>' : ''}</div>
       <div class="row wrap"><button class="btn primary small-btn" data-act="play">Spielen</button><button class="btn small-btn" data-act="select">Auswählen</button>
         <button class="btn small-btn" data-act="edit">Bearbeiten</button>${p.loader === 'fabric' ? '<button class="btn small-btn" data-act="mods">Mods</button>' : ''}
@@ -514,12 +577,12 @@ async function editProfile(p) {
     .filter((v) => (S.config.showSnapshots ? ['release', 'snapshot'].includes(v.type) : v.type === 'release'))
     .filter((v) => !v.date || v.date >= '2014-09-02') // ab 1.8
     .filter((v) => loader !== 'fabric' || v.fabric)
-    .map((v) => `<option value="${esc(v.id)}"${v.id === cur.version ? ' selected' : ''}>${esc(v.id)}${v.type === 'snapshot' ? ' (Snapshot)' : ''}${v.id === S.config.qeekersVersion ? ' – Qeekers' : ''}</option>`).join('');
+    .map((v) => `<option value="${esc(v.id)}"${v.id === cur.version ? ' selected' : ''}>${esc(v.id)}${v.type === 'snapshot' ? ' (Snapshot)' : ''}${hasQk(v.id) ? ' – Qeekers' : ''}</option>`).join('');
   const values = await dialog(isNew ? 'Neues Profil' : 'Profil bearbeiten', `
     <label>Name<input name="name" maxlength="32" required value="${esc(cur.name)}" placeholder="z. B. Survival 1.21"></label>
     <label>Loader<select class="field" name="loader" id="dlg-loader"><option value="fabric"${cur.loader === 'fabric' ? ' selected' : ''}>Fabric (Mods)</option><option value="vanilla"${cur.loader === 'vanilla' ? ' selected' : ''}>Vanilla</option></select></label>
     <label>Version<select class="field" name="version" id="dlg-version">${options(cur.loader)}</select></label>
-    <p class="muted small">Alle Versionen von 1.8 bis zur neuesten. Die passende Java-Version lädt der Launcher automatisch. Capes & Cosmetics im Spiel laufen mit Fabric ${esc(S.config.qeekersVersion)}, andere Versionen starten ohne die Qeekers-Mod.</p>`,
+    <p class="muted small">Alle Versionen von 1.8 bis zur neuesten. Die passende Java-Version lädt der Launcher automatisch. Capes & Cosmetics im Spiel laufen mit Fabric ${esc(qkVersions().join(', '))}, andere Versionen starten ohne die Qeekers-Mod.</p>`,
   isNew ? 'Erstellen' : 'Speichern', (form) => {
     form.querySelector('#dlg-loader').addEventListener('change', (e) => { form.querySelector('#dlg-version').innerHTML = options(e.target.value); });
   });
@@ -548,27 +611,41 @@ $('mods-profile').addEventListener('change', async (e) => {
   S.modsProfile = id; loadMods(); searchMods();
 });
 
+let instType = 'mod';
+const INST = {
+  mod: { empty: 'Noch keine Mods installiert.', del: 'Mod entfernen?', added: 'Mod(s) hinzugefügt' },
+  shader: { empty: 'Noch keine Shader installiert. Such rechts unter „Shader“ einen aus.', del: 'Shader entfernen?', added: 'Shader hinzugefügt' },
+  resourcepack: { empty: 'Noch keine Texturenpakete installiert. Such rechts unter „Texturen“ eins aus.', del: 'Texturenpaket entfernen?', added: 'Texturenpaket(e) hinzugefügt' },
+};
+function setInstType(t) {
+  instType = t;
+  $$('#inst-types button').forEach((x) => x.classList.toggle('on', x.dataset.t === t));
+  loadMods();
+}
+$$('#inst-types button').forEach((b) => b.addEventListener('click', () => setInstType(b.dataset.t)));
+
 async function loadMods() {
-  const p = profileById(S.modsProfile);
+  const p = profileById(S.modsProfile), type = instType;
   const vanilla = p.loader !== 'fabric';
   $('mods-vanilla').classList.toggle('hidden', !vanilla);
-  $('btn-mod-file').disabled = vanilla;
-  const list = await attempt(() => call('mods:list', { profileId: p.id })) || [];
+  $('btn-mod-file').disabled = vanilla && type !== 'resourcepack';
+  const list = await attempt(() => call('mods:list', { profileId: p.id, type })) || [];
+  if (type !== instType) return;
   $('mod-list').innerHTML = list.length ? list.map((m, i) => `
     <div class="mod${m.enabled ? '' : ' off'}" style="animation-delay:${i * 25}ms" data-file="${esc(m.file)}">
       <div class="mod-ph">${esc(m.name.charAt(0).toUpperCase())}</div>
-      <div class="mod-info"><b>${esc(m.name)}</b><small>${m.builtin ? 'Eingebaut · wird beim Start installiert' : `${(m.size / 1024 / 1024).toFixed(1)} MB`}</small></div>
+      <div class="mod-info"><b>${esc(m.name)}</b><small>${m.builtin ? 'Eingebaut · wird beim Start installiert' : `${m.size ? `${(m.size / 1024 / 1024).toFixed(1)} MB` : 'Ordner'}${type !== 'mod' ? (m.enabled ? ' · aktiv' : ' · aus') : ''}`}</small></div>
       ${m.builtin ? '<span class="badge accent">Qeekers</span>' : `<input type="checkbox" class="switch" ${m.enabled ? 'checked' : ''} title="An/Aus"><button class="btn ghost danger small-btn" title="Entfernen">✕</button>`}
-    </div>`).join('') : '<div class="empty">Noch keine Mods installiert.</div>';
+    </div>`).join('') : `<div class="empty">${INST[type].empty}</div>`;
   $$('.mod', $('mod-list')).forEach((row) => {
     const file = row.dataset.file;
     const sw = row.querySelector('.switch');
-    if (sw) sw.addEventListener('change', async () => { await attempt(() => call('mods:toggle', { profileId: p.id, file })); loadMods(); });
+    if (sw) sw.addEventListener('change', async () => { await attempt(() => call('mods:toggle', { profileId: p.id, file, type })); loadMods(); });
     const del = row.querySelector('.danger');
-    if (del) del.addEventListener('click', async () => { if (await confirmBox('Mod entfernen?', file)) { await attempt(() => call('mods:remove', { profileId: p.id, file })); loadMods(); } });
+    if (del) del.addEventListener('click', async () => { if (await confirmBox(INST[type].del, file)) { await attempt(() => call('mods:remove', { profileId: p.id, file, type })); loadMods(); } });
   });
 }
-$('btn-mod-file').addEventListener('click', async () => { const n = await attempt(() => call('mods:add', { profileId: S.modsProfile })); if (n) { toast(`${n} Mod(s) hinzugefügt`, 'ok'); loadMods(); } });
+$('btn-mod-file').addEventListener('click', async () => { const n = await attempt(() => call('mods:add', { profileId: S.modsProfile, type: instType })); if (n) { toast(`${n} ${INST[instType].added}`, 'ok'); loadMods(); } });
 $('btn-mod-folder').addEventListener('click', () => api.send('open:mods', S.modsProfile));
 // Mod-Browser: Typ (Mods / Shader / Texturen), Kategorie, Sortierung, „Mehr laden“
 const MOD_CATS = {
@@ -619,7 +696,7 @@ async function searchMods(more = false) {
       b.disabled = true; b.textContent = 'Lädt …';
       const n = await attempt(() => call('mods:install', { profileId: p.id, projectId: b.dataset.id, type: MS.type }));
       b.textContent = n ? 'Installiert' : 'Installieren';
-      if (n) { sfx('equip'); toast(n > 1 ? `Installiert (inkl. ${n - 1} benötigte Mod${n > 2 ? 's' : ''})` : 'Installiert', 'ok'); loadMods(); } else b.disabled = false;
+      if (n) { sfx('equip'); toast(n > 1 ? `Installiert (inkl. ${n - 1} benötigte Mod${n > 2 ? 's' : ''})` : 'Installiert', 'ok'); setInstType(MS.type); } else b.disabled = false;
     });
   });
 }

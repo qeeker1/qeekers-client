@@ -53,6 +53,9 @@ public class QeekersTitleScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { } // eigener Hintergrund in render()
+
+    @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0xFF08080C);
         Skies.Sky s = Skies.byId(QeekersConfig.get().menuSky);

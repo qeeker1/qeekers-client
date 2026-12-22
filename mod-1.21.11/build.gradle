@@ -1,9 +1,22 @@
 plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-version = project.mod_version
+version = "${project.mod_version}+mc${project.minecraft_version}"
 group = 'net.qeekers'
+base { archivesName = 'qeekers-client' }
+sourceSets { main { java { srcDirs = ['src/main/java', 'gen'] } } }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    // Nur zum Kompilieren: ist Fabric API beim Spieler installiert, laufen Emotes über deren Kanäle
+    modCompileOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_api}"
+    if (project.hasProperty('mitApi')) modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${project.fabric_api}"
 }
-tasks.register('apiJar') { doLast { configurations.compileClasspath.files.each { println "CP " + it } } }
+processResources {
+    inputs.property "version", project.version
+    from('../mod/src/main/resources') { exclude 'fabric.mod.json', 'qeekers.mixins.json' }
+    from('../launcher/resources/cosmetics.json') { into 'assets/qeekers' }
+    from('../launcher/resources/emotes.json') { into 'assets/qeekers' }
+    from('../launcher/resources/cosmetics/tex') { into 'assets/qeekers/textures/cosmetics' }
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+tasks.withType(JavaCompile).configureEach { it.options.release = 21; it.options.compilerArgs << '-Xmaxerrs' << '200' }

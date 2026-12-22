@@ -201,18 +201,21 @@ function checkJava(javaPath) {
 const getProfile = (id) => config.profiles.find((p) => p.id === id) || config.profiles[0];
 const profileDir = (p) => path.join(GAME_DIR, 'profiles', p.id);
 const modsDir = (p) => path.join(profileDir(p), 'mods');
-const hasQeekersMod = (p) => p.loader === 'fabric' && p.version === QEEKERS_VERSION;
+// Qeekers-Mods liegen als qeekers-client-<Mod-Version>+mc<Minecraft-Version>.jar in resources/mods
 const bundledMods = () => {
   const dir = path.join(RES, 'mods');
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.jar')) : [];
 };
+const modVersion = (f) => (f.match(/\+mc([\w.]+)\.jar$/) || [null, QEEKERS_VERSION])[1];
+const qeekersVersions = () => [...new Set(bundledMods().map(modVersion))];
+const hasQeekersMod = (p) => p.loader === 'fabric' && qeekersVersions().includes(p.version);
 
 function installQeekersMod(p) {
   const dst = modsDir(p);
   fs.mkdirSync(dst, { recursive: true });
   for (const f of fs.readdirSync(dst)) if (f.startsWith('qeekers-client')) fs.rmSync(path.join(dst, f));
   if (!hasQeekersMod(p)) return 0;
-  const jars = bundledMods();
+  const jars = bundledMods().filter((f) => modVersion(f) === p.version);
   for (const f of jars) fs.copyFileSync(path.join(RES, 'mods', f), path.join(dst, f));
   return jars.length;
 }
@@ -309,7 +312,7 @@ ipcMain.on('open:mods', (_e, id) => { const d = modsDir(getProfile(id)); fs.mkdi
 
 // ---------- IPC: Config ----------
 const CONFIG_KEYS = Object.keys(DEFAULT_CONFIG);
-handle('config:get', () => ({ ...config, qeekersVersion: QEEKERS_VERSION, gameDir: GAME_DIR, hasMod: bundledMods().length > 0 }));
+handle('config:get', () => ({ ...config, qeekersVersion: QEEKERS_VERSION, qeekersVersions: qeekersVersions(), gameDir: GAME_DIR, hasMod: bundledMods().length > 0 }));
 handle('config:set', (patch) => {
   for (const k of CONFIG_KEYS) if (k in patch) config[k] = patch[k];
   if (!/^#[0-9a-fA-F]{6}$/.test(config.accent)) config.accent = DEFAULT_CONFIG.accent;
@@ -648,8 +651,44 @@ handle('versions:list', async () => {
 });
 
 // ---------- IPC: Mods ----------
-handle('mods:list', ({ profileId }) => {
+// Shader und Texturenpakete: an/aus läuft über die Einstellungen von Iris bzw. Minecraft
+const readText = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const irisFile = (p) => path.join(profileDir(p), 'config', 'iris.properties');
+const optionsFile = (p) => path.join(profileDir(p), 'options.txt');
+function activeShader(p) {
+  const t = readText(irisFile(p));
+  if (/^enableShaders=false/m.test(t)) return '';
+  const m = t.match(/^shaderPack=(.*)$/m);
+  return m ? m[1].trim().replace(/\\(.)/g, '$1') : '';
+}
+function setProps(file, props, sep) {
+  let lines = readText(file).split(/\r?\n/).filter(Boolean);
+  for (const [k, v] of Object.entries(props)) { lines = lines.filter((l) => !l.startsWith(k + sep)); lines.push(k + sep + v); }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+}
+function activePacks(p) {
+  const m = readText(optionsFile(p)).match(/^resourcePacks:(.*)$/m);
+  try { return m ? JSON.parse(m[1]) : []; } catch { return []; }
+}
+function packList(p, type) {
+  const dir = path.join(profileDir(p), PACK_DIR[type]);
+  if (!fs.existsSync(dir)) return [];
+  const shader = type === 'shader' ? activeShader(p) : '', packs = type === 'resourcepack' ? activePacks(p) : [];
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() || d.name.toLowerCase().endsWith('.zip')).map((d) => ({
+    file: d.name, name: d.name.replace(/\.zip$/i, ''), size: d.isDirectory() ? 0 : fs.statSync(path.join(dir, d.name)).size,
+    enabled: type === 'shader' ? shader === d.name : packs.includes('file/' + d.name),
+  }));
+}
+const packFile = (p, type, f) => {
+  const name = path.basename(String(f));
+  if (type === 'mod' || !PACK_DIR[type] || !name || name === '.' || name === '..') throw new Error('Ungültige Datei.');
+  return path.join(profileDir(p), PACK_DIR[type], name);
+};
+
+handle('mods:list', ({ profileId, type = 'mod' }) => {
   const p = getProfile(profileId);
+  if (type !== 'mod') { if (!PACK_DIR[type]) throw new Error('Unbekannter Typ.'); return packList(p, type); }
   const dir = modsDir(p);
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.jar(\.disabled)?$/.test(f)) : [];
   const list = files.filter((f) => !f.startsWith('qeekers-client')).map((f) => ({
@@ -668,22 +707,41 @@ const modFile = (p, f) => {
   return path.join(modsDir(p), name);
 };
 
-handle('mods:toggle', ({ profileId, file }) => {
+handle('mods:toggle', ({ profileId, file, type = 'mod' }) => {
   const p = getProfile(profileId);
+  if (type === 'shader') {
+    const name = path.basename(packFile(p, type, file)), on = activeShader(p) !== name;
+    setProps(irisFile(p), on ? { enableShaders: 'true', shaderPack: name } : { enableShaders: 'false' }, '=');
+    return true;
+  }
+  if (type === 'resourcepack') {
+    const key = 'file/' + path.basename(packFile(p, type, file));
+    let list = activePacks(p);
+    if (list.includes(key)) list = list.filter((x) => x !== key); else list = [...(list.length ? list : ['vanilla']), key];
+    setProps(optionsFile(p), { resourcePacks: JSON.stringify(list) }, ':');
+    return true;
+  }
   const src = modFile(p, file);
   const dst = file.endsWith('.disabled') ? src.replace(/\.disabled$/, '') : `${src}.disabled`;
   fs.renameSync(src, dst);
   return true;
 });
 
-handle('mods:remove', ({ profileId, file }) => { fs.rmSync(modFile(getProfile(profileId), file), { force: true }); return true; });
-
-handle('mods:add', async ({ profileId }) => {
+handle('mods:remove', ({ profileId, file, type = 'mod' }) => {
   const p = getProfile(profileId);
-  const r = await dialog.showOpenDialog(win, { title: 'Mods hinzufügen (.jar)', filters: [{ name: 'Mod', extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
+  fs.rmSync(type === 'mod' ? modFile(p, file) : packFile(p, type, file), { force: true, recursive: type !== 'mod' });
+  return true;
+});
+
+handle('mods:add', async ({ profileId, type = 'mod' }) => {
+  const p = getProfile(profileId);
+  if (!PACK_DIR[type]) throw new Error('Unbekannter Typ.');
+  const [title, ext] = { mod: ['Mods hinzufügen (.jar)', 'jar'], shader: ['Shader hinzufügen (.zip)', 'zip'], resourcepack: ['Texturenpaket hinzufügen (.zip)', 'zip'] }[type];
+  const r = await dialog.showOpenDialog(win, { title, filters: [{ name: ext, extensions: [ext] }], properties: ['openFile', 'multiSelections'] });
   if (r.canceled) return 0;
-  fs.mkdirSync(modsDir(p), { recursive: true });
-  for (const f of r.filePaths) fs.copyFileSync(f, path.join(modsDir(p), path.basename(f)));
+  const dir = path.join(profileDir(p), PACK_DIR[type]);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of r.filePaths) fs.copyFileSync(f, path.join(dir, path.basename(f)));
   return r.filePaths.length;
 });
 

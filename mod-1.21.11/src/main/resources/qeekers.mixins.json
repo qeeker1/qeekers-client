@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.qeekers.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerEntityMixin",
+    "ElytraEntityModelMixin",
+    "PlayerEntityRendererMixin",
+    "TitleScreenMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "MinecraftClientTickMixin",
+    "PlayerEntityModelEmoteMixin",
+    "InGameHudMixin",
+    "MinecraftClientScreenMixin",
+    "DefaultResourcePackBuilderMixin",
+    "CustomPayloadCodecMixin",
+    "SkyRenderingMixin",
+    "FogRendererMixin",
+    "PlayerCapeModelMixin",
+    "AbstractTextureAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

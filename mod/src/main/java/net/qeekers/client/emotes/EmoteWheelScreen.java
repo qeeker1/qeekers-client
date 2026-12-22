@@ -16,6 +16,9 @@ public class EmoteWheelScreen extends Screen {
     public boolean shouldPause() { return false; }
 
     @Override
+    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { } // eigener Hintergrund in render()
+
+    @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         int cx = width / 2, cy = height / 2, r = Math.min(width, height) / 4;
         ctx.fill(0, 0, width, height, 0x66000000);

@@ -5,7 +5,7 @@ Eigener Minecraft-Client für ThunderSMP – mit Microsoft-Login, Ein-Klick-Serv
 ```
 qeekers-client/
 ├── launcher/      Electron-Launcher (die App, die Spieler installieren)
-├── mod/           Fabric-Mod für 1.20.4 – zeigt die Capes im Spiel an
+├── mod/           Fabric-Mod (Grundlage 1.20.x/1.21.1); mod-1.21.11 = Grundlage ab 1.21.9; tools/mods.py baut daraus alle Versionen
 ├── cape-server/   Kleiner Server, der Capes speichert und ausliefert
 ├── branding/      Logo als Vektor (SVG) + PNG in allen Größen, weiß und farbig (color/)
 ├── tools/         make_cosmetics.py (Cosmetics) und make_capes.py (Capes inkl. Elytra & Animationen)
@@ -118,7 +118,7 @@ Die Standardfarbe steht als `accent` in `DEFAULT_CONFIG` in `launcher/main.js`. 
 
 ## Version & Server
 
-Der Client läuft auf **Minecraft 1.20.4**. Läuft ThunderSMP auf einer neueren Version, braucht der Server
+Die Mod gibt es für 1.20.2–1.20.6, 1.21, 1.21.1 und 1.21.9–1.21.11. Läuft ThunderSMP auf einer neueren Version, braucht der Server
 **ViaVersion** (+ ViaBackwards), damit 1.20.4-Spieler joinen können. Die Server-Liste lässt sich im Launcher bearbeiten.
 Die Voreinstellung steht in `DEFAULT_CONFIG` in `launcher/main.js`.
 

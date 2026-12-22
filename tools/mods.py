@@ -120,7 +120,7 @@ def make(v):
     if uses and not api: raise SystemExit(f"{v}: Fabric API nicht gefunden")
     wr(os.path.join(d, "settings.gradle"), rd(os.path.join(ROOT, "mod-1.21.11/settings.gradle")))
     wr(os.path.join(d, "gradle.properties"), "org.gradle.jvmargs=-Xmx3G\n")
-    wr(os.path.join(d, "build.gradle"), f"""plugins {{ id 'fabric-loom' version '1.14-SNAPSHOT' }}
+    wr(os.path.join(d, "build.gradle"), f"""plugins {{ id 'fabric-loom' version '1.14.10' }}
 version = '{MOD_VERSION}+mc{v}'
 group = 'net.qeekers'
 base {{ archivesName = 'qeekers-client' }}

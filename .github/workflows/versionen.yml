@@ -2,8 +2,6 @@
 name: Versionen
 on:
   workflow_dispatch:
-  push:
-    branches: [versionen]
 permissions: { contents: write }
 jobs:
   mod:

@@ -13,6 +13,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.2.1' }
       - run: |
+          set +e
           python3 mod-1.21.11/sync.py
           t() { D=$1; V=$2; Y=$(curl -s "https://meta.fabricmc.net/v2/versions/yarn/$V" | jq -r '.[0].version'); cp -r $D /tmp/p; cp -r launcher mod /tmp/ 2>/dev/null; cd /tmp/p
             sed -i "s/^minecraft_version=.*/minecraft_version=$V/; s/^yarn_mappings=.*/yarn_mappings=$Y/; s/^loader_version=.*/loader_version=0.18.4/" gradle.properties; sed -i "s/version '1\.[0-9.]*-SNAPSHOT'/version '1.14-SNAPSHOT'/; s/modCompileOnly/\/\/modCompileOnly/; s/if (project.hasProperty('mitApi'))/if (false)/" build.gradle

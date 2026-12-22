@@ -30,7 +30,8 @@ for i in $(seq 1 90); do sleep 5; grep -q "Sound engine started\|OpenAL initiali
 sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name Minecraft getwindowname 2>/dev/null | tail -1)"; for p in $(pgrep java); do jstack $p | grep -A25 "Render thread"; done; } > shots/fenster.txt 2>&1
 shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3
-click() { xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; sleep 1.5; }
+eval $(xdotool getwindowgeometry --shell $W | grep '^[XY]='); echo "Fenster $X $Y" # 26.2+: Titelleiste verschiebt alles
+click() { xdotool mousemove $(($1 + X)) $(($2 + Y)); sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W

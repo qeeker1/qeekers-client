@@ -22,6 +22,7 @@ const SKIN_DIR = path.join(DATA_DIR, 'skins');
 const MYCAPE_DIR = path.join(DATA_DIR, 'capes');
 const LOG_FILE = path.join(GAME_DIR, 'launcher.log');
 const MC_API = 'https://api.minecraftservices.com/minecraft/profile';
+const { mergeZips } = require('./src/zipmerge');
 const MODRINTH = 'https://api.modrinth.com/v2';
 const UA = 'Qeekers/QeekersClient/1.0';
 
@@ -168,14 +169,14 @@ async function versionJava(id) {
   } catch { /* offline */ }
   if (!info) {
     const major = requiredJava(id);
-    info = { component: major === 8 ? 'jre-legacy' : major === 17 ? 'java-runtime-gamma' : 'java-runtime-delta', major };
+    info = { component: major === 8 ? 'jre-legacy' : major === 17 ? 'java-runtime-gamma' : major >= 25 ? 'java-runtime-epsilon' : 'java-runtime-delta', major };
   }
   return (javaInfoCache[id] = info);
 }
 
 function requiredJava(version) {
   const m = String(version).match(/^1\.(\d+)(?:\.(\d+))?/);
-  if (!m) return 21; // Snapshots o.ä.: neuestes Java
+  if (!m) return 25; // ab 26.1 und Snapshots: Java 25
   const minor = Number(m[1]), patch = Number(m[2] || 0);
   if (minor > 20 || (minor === 20 && patch >= 5)) return 21;
   if (minor >= 17) return 17;
@@ -217,7 +218,11 @@ function installQeekersMod(p) {
   for (const f of fs.readdirSync(dst)) if (f.startsWith('qeekers-client')) fs.rmSync(path.join(dst, f));
   if (!hasQeekersMod(p)) return 0;
   const jars = bundledMods().filter((f) => modVersion(f) === p.version);
-  for (const f of jars) fs.copyFileSync(path.join(RES, 'mods', f), path.join(dst, f));
+  const shared = path.join(RES, 'mods', 'gemeinsam.zip'); // Bilder und Sounds, die in jeder Version gleich sind
+  for (const f of jars) {
+    const src = path.join(RES, 'mods', f), out = path.join(dst, f);
+    if (fs.existsSync(shared)) mergeZips(src, shared, out); else fs.copyFileSync(src, out);
+  }
   return jars.length;
 }
 

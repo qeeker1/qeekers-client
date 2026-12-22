@@ -24,7 +24,17 @@ jobs:
       - name: Mod für alle Minecraft-Versionen bauen (tools/mods.py)
         run: |
           python3 tools/mods.py; mkdir -p jars
-          for d in mods-build/*/; do for n in 1 2 3; do gradle -q -p $d build && break; sleep 20; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
+          for d in mods-build/1.*/; do for n in 1 2 3 4; do gradle -q -p $d build && break; sleep 30; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - name: Mod für 26.x bauen (Java 25)
+        run: |
+          for d in mods-build/2*/; do for n in 1 2 3 4; do gradle -q -p $d build && break; sleep 30; done; cp $d/build/libs/qeekers-client-*[0-9].jar jars/ || exit 1; done
           ls -la jars; test $(ls jars | wc -l) = $(ls -d mods-build/*/ | wc -l)
       - uses: actions/upload-artifact@v4
         with:
@@ -64,6 +74,8 @@ jobs:
         with:
           name: qeekers-mod
           path: launcher/resources/mods
+      - name: Gemeinsame Bilder und Sounds nur einmal einpacken
+        run: python tools/duenn.py launcher/resources/mods
       - name: Launcher bauen
         working-directory: launcher
         run: |
@@ -99,18 +111,15 @@ jobs:
           prerelease: ${{ contains(steps.ver.outputs.tag, 'beta') }}
           make_latest: true
           body: |
-            ## Qeekers Client 1.0 🎉
-            **Download:** `Qeekers-Client-Setup.exe` (Windows) unten bei *Assets*.
+            ## Qeekers Client 1.1 🎉
+            **Download:** `Qeekers-Client-Setup.exe` (Windows) unten bei *Assets* oder auf https://qeeker1.github.io/qeekers-client/
 
-            - Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst
+            - **Neu: Cosmetics, Himmel, Menü und Emotes in 24 Minecraft-Versionen** – jede Version von 1.20.2 bis 26.4.1
+            - **Kleinerer Download:** gemeinsame Bilder und Sounds liegen nur noch einmal im Paket
+            - Behoben: Das Schloss verdeckte bei Cosmetics den Preis
+            - Alle Minecraft-Versionen von **1.8 bis 26.x** starten – Java lädt der Launcher selbst
             - Animierte Capes, 3D-Cosmetics, Emotes, Q-Coins-Shop (50 Coins pro Woche gratis)
-            - Mod-, Shader- und Texturen-Suche (Modrinth)
-            - **Mehr FPS:** Cosmetics werden viel schneller gezeichnet, dazu ein FPS-Boost-Knopf (Sodium, Lithium & Co.)
-            - **Behoben:** Flügel zuckten beim Laufen, Elytra steckte in den Flügeln
-            - Menü, Himmel, Cosmetics und Emotes laufen jetzt in **10 Minecraft-Versionen**: 1.20.2 bis 1.20.6, 1.21, 1.21.1, 1.21.9, 1.21.10 und 1.21.11 (auch mit Sodium und Iris)
-            - 36 neue Cosmetics (Himmelsdrache, Seraph, Schwarzes Loch, Hai-Kapuze, Capybara …), alte überarbeitet
-            - 15 neue Trend-Emotes mit eigener Musik, alle Emotes laufen flüssiger
-            - Neue Versionsauswahl, installierte Shader und Texturen in eigenen Tabs
+            - FPS-Boost-Knopf (Sodium, Lithium & Co.), Mod-, Shader- und Texturen-Suche (Modrinth)
 
             Windows warnt bei neuen Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.
 

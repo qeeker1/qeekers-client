@@ -1,0 +1,3 @@
+[17:35:22] [main/ERROR] (FabricLoader) Incompatible mods found!
+net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!
+	at net.fabricmc.loader.impl.FormattedException.ofLocalized(FormattedException.java:51)

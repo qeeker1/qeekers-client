@@ -1,0 +1,38 @@
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.19.7
+
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+> Task :generateLog4jConfig
+> Task :generateDLIConfig
+> Task :configureLaunch
+> Task :downloadAssets
+> Task :configureClientLaunch
+
+> Task :runClient
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+[17:35:21] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 26.2 with Fabric Loader 0.20.1
+[17:35:21] [main/INFO] (FabricLoader/Mappings) Mappings not present!
+[17:35:21] [main/WARN] (FabricLoader/Resolution) Mod resolution failed
+[17:35:21] [main/INFO] (FabricLoader/Resolution) Immediate reason: [HARD_DEP iris 1.11.4+mc26.2 {depends sodium @ [0.9.x]}, NEG_HARD_DEP sodium 0.9.4+mc26.2 {breaks iris @ [<=1.11.4]}, ROOT_FORCELOAD_SINGLE iris 1.11.4+mc26.2]
+[17:35:21] [main/INFO] (FabricLoader/Resolution) Reason: [NEG_HARD_DEP sodium 0.9.4+mc26.2 {breaks iris @ [<=1.11.4]}]
+[17:35:21] [main/INFO] (FabricLoader/Resolution) Fix: add [], remove [], replace [[sodium 0.9.4+mc26.2] -> add:sodium 0.9- ([[0.9-,0.10-)])]
+[17:35:22] [main/ERROR] (FabricLoader) Incompatible mods found!
+
+net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!
+A potential solution has been determined, this may resolve your problem:
+	 - Replace mod 'Sodium' (sodium) 0.9.4+mc26.2 with any 0.9.x version that is compatible with:
+		 - iris 1.11.4+mc26.2
+More details:
+	 - Mod 'Sodium' (sodium) 0.9.4+mc26.2 is incompatible with version 1.11.4 or earlier of mod 'Iris' (iris), yet a conflicting version is present: 1.11.4+mc26.2!
+	at net.fabricmc.loader.impl.FormattedException.ofLocalized(FormattedException.java:51)
+	at net.fabricmc.loader.impl.FabricLoaderImpl.load(FabricLoaderImpl.java:207)
+	at net.fabricmc.loader.impl.launch.knot.Knot.init(Knot.java:142)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:66)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)

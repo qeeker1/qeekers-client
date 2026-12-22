@@ -1,0 +1,8 @@
+onboardAccessibility:false
+tutorialStep:none
+skipMultiplayerWarning:true
+guiScale:2
+renderDistance:6
+soundCategory_master:0.2
+pauseOnLostFocus:false
+lang:de_de

@@ -8,6 +8,7 @@ if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-c
 printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1
+mkdir -p ~/.config/openbox; sed 's#</applications>#<application class="*"><decor>no</decor><position force="yes"><x>0</x><y>0</y></position></application></applications>#' /etc/xdg/openbox/rc.xml > ~/.config/openbox/rc.xml   # Fenster ohne Leiste
 Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
 # kleiner Ersatz-Server: jeder Spieler trägt, was in /tmp/outfit steht
 cat > /tmp/srv.py <<'PY'
@@ -30,8 +31,7 @@ for i in $(seq 1 90); do sleep 5; grep -q "WindowInitFailed\|BUILD SUCCESSFUL" s
 sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name Minecraft getwindowname 2>/dev/null | tail -1)"; for p in $(pgrep java); do jstack $p | grep -A25 "Render thread"; done; } > shots/fenster.txt 2>&1
 shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3
-eval $(xdotool getwindowgeometry --shell $W | grep '^[XY]='); echo "Fenster $X $Y" # 26.2+: Titelleiste verschiebt alles
-click() { xdotool mousemove $(($1 + X)) $(($2 + Y)); sleep 0.4; xdotool click 1; sleep 1.5; }
+click() { xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W

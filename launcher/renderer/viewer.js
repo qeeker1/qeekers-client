@@ -649,7 +649,7 @@ vec3 qPal(float g) {
       const ids = typeof entry === 'string' ? [entry] : entry.ids;
       const slots = ids.map((id) => (defs.find((d) => d.id === id) || {}).slot).filter(Boolean);
       if (entry.emote) {
-        applyPose(v, emotePose(entry.emote, entry.emoteT ?? entry.emote.duration * 0.45));
+        applyPose(v, emotePose(entry.emote, entry.emoteT ?? entry.emote.duration * (entry.emote.shot ?? 0.45)));
         v.playerObject.rotation.y = entry.rot ?? -0.45; v.playerObject.position.y = entry.y ?? -3; v.zoom = entry.zoom ?? 0.7;
         v.render();
         out[key] = await grabImage(v.canvas);

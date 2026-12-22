@@ -387,6 +387,8 @@ def cues(e):
 def main():
     for e in EMOTES:
         e["sounds"] = cues(e)
+        shot = {"lone-penguin": .06, "zen": .03, "salto": .7, "headspin": .53, "six-seven": .02, "criss-cross": .41, "samba-whisk": .07, "jumpstyle": .13, "beach-party": .44, "shush": .02, "catwalk": .28, "ghost-glide": .2, "smooth-flow": .1, "head-nod": .03, "hip-groove": .6}.get(e["id"])
+        if shot is not None: e["shot"] = shot   # schönster Moment fürs Shop-Bild
     for e in EMOTES:
         for f in e["frames"]:
             for k in list(f):

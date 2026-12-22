@@ -681,3 +681,9 @@ select option, select optgroup { background: #1c1c20; color: var(--text); }
 select optgroup { color: var(--muted); }
 #inst-types { margin-bottom: 12px; }
 * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+
+/* Preis immer ganz sichtbar, die Art (z. B. „Emote“) kürzt sich stattdessen */
+.shop-card .cos-foot { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.shop-card .rar-line { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-card .cos-foot .price { flex: 0 0 auto; }
+.shop-card .price s, .shop-card .price .old { display: none; }

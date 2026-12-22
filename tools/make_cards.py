@@ -32,7 +32,9 @@ for b in shop["bundles"]:
 html = f"""<html><body><script src="file://{R}renderer/vendor/skinview3d.bundle.js"></script>
 <script src="file://{R}renderer/viewer.js"></script></body></html>"""
 open("/tmp/cards.html", "w").write(html)
-if os.environ.get("NUR_NEUE"):   # nur fehlende Bilder erzeugen (schnell)
+if os.environ.get("NUR_ART"):    # nur eine Art neu zeichnen, vorhandene Bilder werden überschrieben (z. B. NUR_ART=emote)
+    jobs = [j for j in jobs if j[0] == os.environ["NUR_ART"]]
+elif os.environ.get("NUR_NEUE"):   # nur fehlende Bilder erzeugen (schnell)
     jobs = [j for j in jobs if not os.path.exists(f"{OUT}{j[0]}/{j[1]}.webp")]
 else:
     shutil.rmtree(OUT, ignore_errors=True)

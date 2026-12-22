@@ -21,13 +21,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - name: Mod bauen
+      - name: Mod für 1.20.4 bauen
         working-directory: mod
         run: gradle build
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - name: Mod für 1.21.11 bauen
+        working-directory: mod-1.21.11
+        run: python3 sync.py && gradle build
+      - run: mkdir -p jars && cp mod/build/libs/qeekers-client-*[0-9].jar mod-1.21.11/build/libs/qeekers-client-*[0-9].jar jars/ && ls -la jars
       - uses: actions/upload-artifact@v4
         with:
           name: qeekers-mod
-          path: mod/build/libs/qeekers-client-*[0-9].jar
+          path: jars/*.jar
 
   plugin:
     runs-on: ubuntu-latest
@@ -103,8 +110,11 @@ jobs:
             - Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst
             - Animierte Capes, 3D-Cosmetics, Emotes, Q-Coins-Shop (50 Coins pro Woche gratis)
             - Mod-, Shader- und Texturen-Suche (Modrinth)
-            - **Neu in Beta 4:** Menü im Spiel (rechte Shift-Taste), 8 eigene Himmel, über 60 neue Cosmetics, 8 Tanz-Emotes mit Musik
-            - Capes & Cosmetics im Spiel mit **Fabric 1.20.4**
+            - **Neu in Beta 5:** Menü, Himmel, Cosmetics und Emotes laufen jetzt auch in **Minecraft 1.21.11** (auch mit Sodium und Iris)
+            - 36 neue Cosmetics (Himmelsdrache, Seraph, Schwarzes Loch, Hai-Kapuze, Capybara …), alte überarbeitet
+            - 15 neue Trend-Emotes mit eigener Musik, alle Emotes laufen flüssiger
+            - Neue Versionsauswahl, installierte Shader und Texturen in eigenen Tabs
+            - Capes & Cosmetics im Spiel mit **Fabric 1.20.4 und 1.21.11**
 
             Windows warnt bei neuen Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.
 

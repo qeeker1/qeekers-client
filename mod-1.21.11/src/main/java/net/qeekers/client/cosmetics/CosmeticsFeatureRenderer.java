@@ -103,7 +103,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
                         Identifier etex = Identifier.of("qeekers", "textures/cosmetics/" + def.tex() + "_e.png");
                         queue.getBatchingQueue(1).submitCustom(matrices, RenderLayers.eyes(etex), (e, vc) -> {
                             MatrixStack ms = at(e);
-                            for (CosmeticDefs.Cube c : g.cubes()) cube(ms, vc, c, def.texW(), def.texH(), LightmapTextureManager.MAX_LIGHT_COORDINATE, glowK);
+                            for (CosmeticDefs.Cube c : g.cubes()) cube(ms, vc, c, def.texW(), def.texH(), LightmapTextureManager.MAX_LIGHT_COORDINATE, -glowK);
                         });
                     }
                 }
@@ -176,6 +176,11 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
         @Override public VertexConsumer vertex(float x, float y, float z) { px = x; py = y; pz = z; d.vertex(x, y, z); return this; }
         @Override public VertexConsumer color(int r, int g, int b, int a) {
             float[] c = col(px, py, pz, a / 255f);
+            if (glow) { // die Leucht-Ebene mischt seit 1.21 mit Deckkraft statt zu addieren
+                float m = Math.max(0.02f, Math.max(c[0], Math.max(c[1], c[2])));
+                d.color((int) (c[0] / m * 255), (int) (c[1] / m * 255), (int) (c[2] / m * 255), (int) (m * 0.8f * 255));
+                return this;
+            }
             d.color((int) (c[0] * 255), (int) (c[1] * 255), (int) (c[2] * 255), a);
             return this;
         }
@@ -248,6 +253,8 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
 
     /** Texturierter Würfel (Koordinaten im Launcher-Raum, Drehung um die eigene Mitte). */
     private static void cube(MatrixStack matrices, VertexConsumer vc, CosmeticDefs.Cube c, int tw, int th, int light, float k) {
+        // k < 0 = Leucht-Ebene: volle Helligkeit, pulsiert über die Deckkraft
+        float b = k < 0 ? 1f : k, a = k < 0 ? 0.35f - 0.65f * k : 1f;
         matrices.push();
         float cx = c.x() + c.w() / 2, cy = c.y() + c.h() / 2, cz = c.z() + c.d() / 2;
         matrices.translate(cx, cy, cz);
@@ -267,7 +274,7 @@ public class CosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityRender
             int[] order = {0, 3, 2, 1};
             for (int oi : order) {
                 float x = (f[oi][0] - 0.5f) * size[0], y = (f[oi][1] - 0.5f) * size[1], z = (f[oi][2] - 0.5f) * size[2];
-                vc.vertex(m, x, y, z).color(k, k, k, 1f).texture(tc[oi][0], tc[oi][1])
+                vc.vertex(m, x, y, z).color(b, b, b, a).texture(tc[oi][0], tc[oi][1])
                   .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n, f[4][0], f[4][1], f[4][2]);
             }
         }

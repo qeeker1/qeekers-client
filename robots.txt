@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://qeeker1.github.io/qeekers-client/sitemap.xml

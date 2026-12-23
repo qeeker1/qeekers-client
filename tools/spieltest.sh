@@ -5,7 +5,7 @@ mkdir -p shots $M/run/config
 if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-core immediatelyfast entityculling iris; do
   U=$(curl -s -G -A qeekers-test "https://api.modrinth.com/v2/project/$m/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode "game_versions=[\"$BOOST\"]" | jq -r '([.[]|select(.version_type=="release")]+.)[0].files[0].url // empty')
   [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
-printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\n' > $M/run/options.txt
+printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\nfov:1.75\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
 [[ $M == *26.4 ]] && sed -i '/guiScale/d' $M/run/options.txt; [[ $M == *26.4.1 ]] && sed -i 's/guiScale:2/guiScale:"2"/' $M/run/options.txt   # 26.4 speichert die Menügröße anders
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
@@ -33,10 +33,10 @@ sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name M
 shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3
 # 26.4 zeigt bei dieser Fenstergröße alles halb so groß: Klickziele dafür
-ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '350 50') echo 420 132;; '690 147') echo 560 181;; *) echo $1 $2;; esac; }
+ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '325 384') echo 376 312;; '350 50') echo 420 132;; '690 147') echo 560 181;; *) echo $1 $2;; esac; }
 click() { xdotool mousemove $(ziel $1 $2); sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
-shot 1-start; key Shift_R; shot 2-menue-start; key Escape
+shot 1-start; sleep 6; shot 1-start-b; click 325 384; sleep 1; shot 14-optionen; key Escape; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 cp $M/run/options.txt shots/optionen.txt; click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 427 171; click 427 171; shot 3-welt-kreativ; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt

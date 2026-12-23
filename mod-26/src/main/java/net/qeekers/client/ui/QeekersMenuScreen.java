@@ -62,7 +62,7 @@ public class QeekersMenuScreen extends Screen {
         if (minecraft.level == null) {
             ctx.fill(0, 0, width, height, 0xFF08080C);
             Skies.Sky s = Skies.byId(cfg.menuSky);
-            if (s != null) Ui.sky(ctx, s, 0, 0, width, height, 0f);
+            if (s != null) Ui.skyMoving(ctx, s, width, height, mouseX / (float) width - 0.5f);
         }
         ctx.fill(0, 0, width, height, 0x66000000);
         Ui.box(ctx, px, py, pw, ph, 0xE0101116);
@@ -175,6 +175,7 @@ public class QeekersMenuScreen extends Screen {
         y = toggle(c, x, y, w, "Koordinaten anzeigen", cfg.hudCoords, () -> cfg.hudCoords = !cfg.hudCoords);
         y = toggle(c, x, y, w, "Uhrzeit anzeigen", cfg.hudClock, () -> cfg.hudClock = !cfg.hudClock);
         y = toggle(c, x, y, w, "Mehr FPS (Cosmetics einfacher)", cfg.fast, () -> cfg.fast = !cfg.fast);
+        y = toggle(c, x, y, w, "Hintergrund im Hauptmenü bewegt sich", cfg.menuMove, () -> cfg.menuMove = !cfg.menuMove);
         toggle(c, x, y, w, "Qeekers-Startbildschirm", cfg.titleScreen, () -> cfg.titleScreen = !cfg.titleScreen);
     }
 

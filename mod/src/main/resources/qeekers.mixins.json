@@ -18,7 +18,9 @@
     "InGameHudMixin",
     "MinecraftClientScreenMixin",
     "DefaultResourcePackBuilderMixin",
-    "ElytraFeatureRendererMixin"
+    "ElytraFeatureRendererMixin",
+    "GameOptionsFovMixin",
+    "GameRendererFovMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -49,4 +49,22 @@ public final class Ui {
         float u = (512 - rw) / 2f * (1 + pan), v = Math.max(0, Math.min(290 - rh, 60));
         c.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, s.texture(), x, y, u, Math.max(0, v), w, h, rw, rh, 1536, 1024);
     }
+
+    /** Himmel dreht sich langsam um den Betrachter (alle vier Seiten, nahtlos). mouse: -0.5 bis 0.5, schaut leicht mit. */
+    public static void skyMoving(GuiGraphicsExtractor c, Skies.Sky s, int w, int h, float mouse) {
+        if (!net.qeekers.client.QeekersConfig.get().menuMove) { sky(c, s, 0, 0, w, h, 0f); return; }
+        long ms = System.currentTimeMillis();
+        double yaw = (ms % 150_000L) / 150_000d * Math.PI * 2 + mouse * 0.08, bob = Math.sin((ms % 24_000L) / 24_000d * Math.PI * 2) * 0.03, r = h / 0.8;
+        int step = Math.max(2, w / 240);
+        for (int x = 0; x < w; x += step) { // schmale Streifen, jeder mit dem richtigen Blickwinkel: so biegt sich an den Ecken nichts
+            int sw = Math.min(step, w - x);
+            double th = yaw + (x + sw / 2d - w / 2d) / r, side = Math.floor((th + Math.PI / 4) / (Math.PI / 2)), a = th - side * Math.PI / 2, cos = Math.cos(a);
+            int f = Math.floorMod((int) side, 4);
+            double u0 = face(Math.tan(a - sw / 2d / r)), u1 = face(Math.tan(a + sw / 2d / r)), v0 = face((-0.66 + bob) / cos), v1 = face((0.14 + bob) / cos);
+            // Bildmaße 16-fach angegeben, damit die ganzzahligen Ausschnitte fein genug sind
+            c.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, s.texture(), x, 0, (float) ((f % 3 * 512 + u0) * 16), (float) ((f / 3 * 512 + v0) * 16), sw, h, Math.max(1, (int) Math.round((u1 - u0) * 16)), Math.max(1, (int) Math.round((v1 - v0) * 16)), 1536 * 16, 1024 * 16);
+        }
+    }
+
+    private static double face(double t) { return Math.max(0.5, Math.min(511.5, (t + 1) * 256)); }
 }

@@ -19,7 +19,9 @@
     "FogRendererMixin",
     "PlayerCapeModelMixin",
     "AbstractTextureAccessor",
-    "ElytraFeatureRendererMixin"
+    "ElytraFeatureRendererMixin",
+    "GameOptionsFovMixin",
+    "GameRendererFovMixin"
   ],
   "injectors": {
     "defaultRequire": 1

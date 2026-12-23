@@ -70,7 +70,7 @@ def zwischen(v):
     """1.21.2 bis 1.21.8: Oberfläche und Netzwerk wie 1.21.1, Figuren schon mit Render-Zustand wie 1.21.9."""
     n = num(v); s, _, _ = sources("1.21.1"); neu, mix, aw = sources("1.21.10"); CR = "cosmetics/CosmeticsFeatureRenderer.java"; M = "mixin/"
     for f in ("PlayerEntityModelEmoteMixin", "CapeFeatureRendererMixin", "WorldRendererSkyMixin", "BackgroundRendererMixin"): del s[PK + M + f + ".java"]
-    for f in (CR, M + "BipedModelEmoteMixin.java", M + "PlayerEntityRendererMixin.java", M + "ElytraFeatureRendererMixin.java", M + "ElytraEntityModelMixin.java", M + "PlayerCapeModelMixin.java", M + "SkyRenderingMixin.java", M + "FogRendererMixin.java"): s[PK + f] = neu[PK + f]
+    for f in (CR, M + "BipedModelEmoteMixin.java", M + "PlayerEntityRendererMixin.java", M + "ElytraFeatureRendererMixin.java", M + "ElytraEntityModelMixin.java", M + "PlayerCapeModelMixin.java", M + "SkyRenderingMixin.java", M + "FogRendererMixin.java", M + "GameRendererFovMixin.java"): s[PK + f] = neu[PK + f]
     # Figuren: sofort zeichnen statt Aufträge sammeln
     c = s[PK + CR]
     c = re.sub(r"queue(?:\.getBatchingQueue\(\d\))?\.submitCustom\(matrices, ([^;]*?), \(e, vc\) -> emit\(vc, (.*?)\)\);", r"emit(queue.getBuffer(\1), \2);", c)

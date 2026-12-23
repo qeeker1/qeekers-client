@@ -59,7 +59,7 @@ public class QeekersTitleScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0xFF08080C);
         Skies.Sky s = Skies.byId(QeekersConfig.get().menuSky);
-        if (s != null) Ui.sky(ctx, s, 0, 0, width, height, 0f);
+        if (s != null) Ui.skyMoving(ctx, s, width, height, mouseX / (float) width - 0.5f);
         ctx.fillGradient(0, 0, width, height, 0x33000000, 0xA6000000);
         ctx.drawTexture(Ui.LOGO, width / 2 - 20, logoY, 40, 40, 0, 0, 128, 128, 128, 128);
         ctx.getMatrices().push();

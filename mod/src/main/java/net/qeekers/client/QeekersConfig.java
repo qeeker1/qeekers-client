@@ -13,6 +13,7 @@ import java.util.Set;
 public final class QeekersConfig {
     public String sky = "";                 // leer = normaler Minecraft-Himmel
     public String menuSky = "sternennacht"; // Hintergrund im Startbildschirm
+    public boolean menuMove = true;         // Hintergrund im Startbildschirm dreht sich langsam
     public boolean titleScreen = true;
     public boolean ownCosmetics = true, otherCosmetics = true, capes = true;
     public boolean hudFps = false, hudPing = false, hudCoords = false, hudClock = false;

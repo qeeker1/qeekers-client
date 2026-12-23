@@ -62,7 +62,7 @@ public class QeekersTitleScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0xFF08080C);
         Skies.Sky s = Skies.byId(QeekersConfig.get().menuSky);
-        if (s != null) Ui.sky(ctx, s, 0, 0, width, height, 0f);
+        if (s != null) Ui.skyMoving(ctx, s, width, height, mouseX / (float) width - 0.5f);
         ctx.fillGradient(0, 0, width, height, 0x33000000, 0xA6000000);
         ctx.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Ui.LOGO, width / 2 - 20, logoY, 0, 0, 40, 40, 128, 128, 128, 128);
         ctx.pose().pushMatrix();

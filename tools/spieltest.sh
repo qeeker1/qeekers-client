@@ -7,10 +7,11 @@ if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-c
   [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
 printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\nfov:1.75\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
+[ -n "$FILM" ] && sed -i 's/galaxie/abendrot/;s/"hudFps":true,"hudCoords":true/"hudFps":false,"hudCoords":false/' $M/run/config/qeekers-client.json && sed -i 's/renderDistance:6/renderDistance:12/' $M/run/options.txt
 [[ $M == *26.4 ]] && sed -i '/guiScale/d' $M/run/options.txt; [[ $M == *26.4.1 ]] && sed -i 's/guiScale:2/guiScale:"2"/' $M/run/options.txt   # 26.4 speichert die Menügröße anders
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1
 mkdir -p ~/.config/openbox; sed 's#</applications>#<application class="*"><decor>no</decor><position force="yes"><x>0</x><y>0</y></position></application></applications>#' /etc/xdg/openbox/rc.xml > ~/.config/openbox/rc.xml   # Fenster ohne Leiste
-Xvfb :9 -screen 0 854x480x24 +extension GLX & sleep 2; openbox & sleep 1
+Xvfb :9 -screen 0 ${FILM:-854x480}x24 +extension GLX & sleep 2; openbox & sleep 1
 # kleiner Ersatz-Server: jeder Spieler trägt, was in /tmp/outfit steht
 cat > /tmp/srv.py <<'PY'
 import json
@@ -41,6 +42,13 @@ xdotool getwindowgeometry $W
 cp $M/run/options.txt shots/optionen.txt; click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
 click 427 171; click 427 171; shot 3-welt-kreativ; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
+cmd() { key t; xdotool type --delay 60 "$1"; sleep 0.5; key Return; }
+if [ -n "$FILM" ]; then   # Bilder fürs Video: hochkant, gleiche Stelle mit drei Sichtfeldern
+  cmd "/time set noon"; cmd "/gamerule doDaylightCycle false"; echo "frost-angel-wings gold-halo frost-dragon" > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 3; key Escape
+  xdotool windowsize $W 1080 1920; sleep 8; key F5; shot f0; key F1; cmd "/tp @s ~ ~40 ~ 20 15"; key space; sleep 0.1; xdotool key --delay 60 space space; sleep 12; key F1; sleep 1; shot f1; key F1
+  n=0; for x in 333 428 526; do n=$((n+1)); key Escape; shot p$n; xdotool mousemove 434 660; sleep 0.4; xdotool click 1; sleep 2; xdotool mousemove $x 76; sleep 0.4; xdotool click 1; sleep 1; shot o$n; key Escape; key Escape; sleep 1; for k in 1 2 3; do shot v$n-$k; sleep 0.4; done; done
+  pkill java; exit 0
+fi
 key F5; shot 5-hinten; key F5; shot 6-vorne
 wear "sky-dragon shark-hood nine-tails" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten

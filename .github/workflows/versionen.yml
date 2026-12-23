@@ -38,7 +38,7 @@ jobs:
         run: python3 tools/mods.py ${{ matrix.v }}; for n in 1 2 3 4 5 6; do gradle -p mods-build/${{ matrix.v }} build 2>&1 | tee /tmp/b.txt; grep -q 'BUILD SUCCESSFUL' /tmp/b.txt && exit 0; grep -q 'error:' /tmp/b.txt && exit 1; sleep 45; done; exit 1
       - run: sudo apt-get update -q >/dev/null && sudo apt-get install -y -q xvfb x11-utils xdotool imagemagick libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1 libegl1 libegl-mesa0 libgles2 openbox >/dev/null
       - name: Spielen und Bilder machen
-        run: BOOST=${{ matrix.boost == '-boost' && matrix.v || '' }} bash tools/spieltest.sh mods-build/${{ matrix.v }} ${{ matrix.boost != '-ohneapi' && '-PmitApi' || '' }}
+        run: FILM=${{ matrix.boost == '-film' && '1920x1920' || '' }} BOOST=${{ matrix.boost == '-boost' && matrix.v || '' }} bash tools/spieltest.sh mods-build/${{ matrix.v }} ${{ matrix.boost != '-ohneapi' && '-PmitApi' || '' }}
       - name: Bilder ablegen
         if: always()
         run: |

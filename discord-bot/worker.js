@@ -1,12 +1,11 @@
 // Qeekers Server Bot – Discord-Bot als Cloudflare Worker (kostenlos, läuft ohne eigenen PC).
 // Kann: /setup (Rollen, Kanäle, Panels), Tickets (Bug, Vorschlag, Support), Giveaways, Selbst-Rollen,
-// Regeln bestätigen, Umfragen, Ankündigungen, Server-Status, Profil (Cosmetics), Beta-Download.
+// Regeln bestätigen, Umfragen, Ankündigungen, Server-Status, Profil (Cosmetics), Download.
 //
 // Einstellungen im Cloudflare-Dashboard (Worker -> Settings):
 //   Secret   DISCORD_TOKEN       Bot-Token aus dem Discord Developer Portal (nur dort kopieren, nie teilen)
 //   Variable DISCORD_PUBLIC_KEY  "Public Key" der App
 //   Variable DISCORD_APP_ID      "Application ID" der App
-//   Variable BETA_URL            Download-Seite der Beta (optional)
 //   KV       BOT                 Speicher (kann derselbe Namespace wie beim Coins-Server sein)
 //   Cron     * * * * *           beendet Giveaways und führt /setup zu Ende
 // Danach einmal https://<worker>/register aufrufen – das meldet die Slash-Befehle bei Discord an.
@@ -15,7 +14,7 @@ const API = 'https://discord.com/api/v10';
 const GOLD = 0xffd228, RED = 0xe0304a, GREEN = 0x3ad06b, BLUE = 0x5cc8ff;
 const MC_SERVER = 'thundersmp.my-mc.net';
 const QK_API = 'https://qeekers-api.qeekers.workers.dev';
-const DEFAULT_BETA = 'https://github.com/qeeker1/qeekers-client/releases';
+const DOWNLOAD = 'https://qeeker1.github.io/qeekers-client/';
 
 // ---------- Rechte (Bitfelder) ----------
 const P = {
@@ -34,7 +33,7 @@ const ROLES = [ // oben = höher
   { key: 'mod', name: '🔨 Moderator', color: 0x5cc8ff, hoist: true, perms: [P.KICK, P.BAN, P.MANAGE_MESSAGES, P.TIMEOUT, P.MUTE, P.MOVE, P.NICK, P.VIEW, P.SEND, P.HISTORY] },
   { key: 'support', name: '💬 Supporter', color: 0x3ad06b, hoist: true, perms: [P.MANAGE_MESSAGES, P.VIEW, P.SEND, P.HISTORY] },
   { key: 'premium', name: '💎 Premium', color: 0xc77dff, hoist: true, perms: [] },
-  { key: 'beta', name: '🧪 Beta-Tester', color: 0x19d3c5, hoist: false, perms: [] },
+  { key: 'beta', name: '🧪 Tester', color: 0x19d3c5, hoist: false, perms: [] },
   { key: 'member', name: '✅ Mitglied', color: 0xd8d8e0, hoist: false, perms: [] },
   { key: 'ping_updates', name: '🔔 Updates', color: 0, hoist: false, perms: [] },
   { key: 'ping_giveaways', name: '🎉 Giveaways', color: 0, hoist: false, perms: [] },
@@ -50,14 +49,14 @@ const LAYOUT = [
   { key: 'rules', name: '📜│regeln', parent: 'cat_info', look: 'all-read', topic: 'Lies die Regeln und bestätige unten.' },
   { key: 'news', name: '📢│ankündigungen', parent: 'cat_info', look: 'member-read', topic: 'Neuigkeiten zum Qeekers Client' },
   { key: 'updates', name: '🆕│updates', parent: 'cat_info', look: 'member-read', topic: 'Changelogs und neue Versionen' },
-  { key: 'download', name: '⬇️│beta-download', parent: 'cat_info', look: 'member-read', topic: 'Hier gibt es die Beta' },
+  { key: 'download', name: '⬇️│download', parent: 'cat_info', look: 'member-read', topic: 'Hier gibt es den Qeekers Client' },
   { key: 'roles', name: '🎭│rollen', parent: 'cat_info', look: 'member-read', topic: 'Hol dir deine Rollen' },
   { key: 'cat_comm', name: '💬 COMMUNITY', type: 4, look: 'member' },
   { key: 'chat', name: '💬│chat', parent: 'cat_comm', look: 'member', topic: 'Quatschen über alles' },
   { key: 'screens', name: '📸│screenshots', parent: 'cat_comm', look: 'member', topic: 'Zeig deine besten Bilder mit dem Qeekers Client' },
   { key: 'ideas', name: '✨│cosmetics-ideen', parent: 'cat_comm', look: 'member', topic: 'Welche Capes und Cosmetics wünschst du dir?' },
   { key: 'mc', name: '⛏️│thundersmp', parent: 'cat_comm', look: 'member', topic: `Alles rund um ${MC_SERVER}` },
-  { key: 'cmds', name: '🤖│bot-befehle', parent: 'cat_comm', look: 'member', topic: '/status, /profil, /beta, /hilfe' },
+  { key: 'cmds', name: '🤖│bot-befehle', parent: 'cat_comm', look: 'member', topic: '/status, /profil, /download, /hilfe' },
   { key: 'cat_events', name: '🎉 EVENTS', type: 4, look: 'member' },
   { key: 'giveaways', name: '🎁│giveaways', parent: 'cat_events', look: 'member-read', topic: 'Mitmachen und gewinnen!' },
   { key: 'polls', name: '📊│umfragen', parent: 'cat_events', look: 'member-read', topic: 'Stimm mit ab' },
@@ -172,11 +171,11 @@ const COMMANDS = [
     { type: 3, name: 'titel', description: 'Überschrift', required: true, max_length: 200 },
     { type: 3, name: 'text', description: 'Text (\\n für neue Zeile)', required: true, max_length: 3500 },
     { type: 5, name: 'ping', description: 'Rolle 🔔 Updates erwähnen?' },
-    { type: 3, name: 'kanal', description: 'Wohin?', choices: [{ name: 'ankündigungen', value: 'news' }, { name: 'updates', value: 'updates' }, { name: 'beta-download', value: 'download' }] },
+    { type: 3, name: 'kanal', description: 'Wohin?', choices: [{ name: 'ankündigungen', value: 'news' }, { name: 'updates', value: 'updates' }, { name: 'download', value: 'download' }] },
   ] },
   { name: 'status', description: `Zeigt, ob ${MC_SERVER} online ist` },
   { name: 'profil', description: 'Qeekers-Profil eines Spielers (Cosmetics)', options: [{ type: 3, name: 'spieler', description: 'Minecraft-Name', required: true, max_length: 16 }] },
-  { name: 'beta', description: 'Download-Link zur Qeekers Client Beta' },
+  { name: 'download', description: 'Download-Link zum Qeekers Client' },
   { name: 'ticket', description: 'Ticket öffnen (Bug, Vorschlag, Hilfe)' },
   { name: 'hilfe', description: 'Alle Befehle des Qeekers Server Bots' },
 ];
@@ -223,7 +222,7 @@ async function runSetup(env, gid, budget = 40) {
   }
   // Panels und Texte (je einmal)
   const posts = [
-    ['welcome', welcomeMsg], ['rules', rulesMsg], ['roles', rolesMsg], ['tickets', ticketMsg], ['download', downloadMsg(env)], ['faq', faqMsg],
+    ['welcome', welcomeMsg], ['rules', rulesMsg], ['roles', rolesMsg], ['tickets', ticketMsg], ['download', downloadMsg()], ['faq', faqMsg],
   ];
   cfg.posted = cfg.posted || {};
   for (const [key, msg] of posts) {
@@ -253,18 +252,47 @@ async function setupStep(env, gid) {
   const n = Object.keys(res.cfg.ch).length, total = LAYOUT.length;
   if (res.done) {
     await env.BOT.delete(`bot:setup:${gid}`);
-    if (job) await editReply(env, job.token, { content: `✅ **Fertig!** ${Object.keys(res.cfg.roles).length} Rollen, ${n} Kanäle, Panels für Regeln, Rollen, Tickets und Beta.${res.cfg.invite ? `\nEinladungslink: ${res.cfg.invite}` : ''}\nTipp: Zieh die Rolle **👑 Owner** in den Servereinstellungen ganz nach oben.` }).catch(() => {});
+    if (job) await editReply(env, job.token, { content: `✅ **Fertig!** ${Object.keys(res.cfg.roles).length} Rollen, ${n} Kanäle, Panels für Regeln, Rollen, Tickets und Download.${res.cfg.invite ? `\nEinladungslink: ${res.cfg.invite}` : ''}\nTipp: Zieh die Rolle **👑 Owner** in den Servereinstellungen ganz nach oben.` }).catch(() => {});
     if (res.cfg.ch.log) await dc(env, 'POST', `/channels/${res.cfg.ch.log}/messages`, { content: '✅ Server-Setup abgeschlossen.' }).catch(() => {});
   } else if (job) {
     await editReply(env, job.token, { content: `⏳ Setup läuft … ${Object.keys(res.cfg.roles).length}/${ROLES.length} Rollen, ${n}/${total} Kanäle. Geht automatisch weiter (ca. 1 Minute pro Schritt).` }).catch(() => {});
   }
 }
 
+// ---------- Einmaliger Umzug von Beta auf Release ----------
+// Benennt um, was noch den alten Namen hat, und bearbeitet die eigenen Panels. Löscht nichts, postet nichts neu.
+const UMZUG = 'release-1';
+async function umzug(env) {
+  const st = (await env.BOT.get('bot:umzug', 'json')) || {};
+  if (st.fertig === UMZUG || (st.versuch || 0) >= 5) return;
+  await env.BOT.put('bot:umzug', JSON.stringify({ versuch: (st.versuch || 0) + 1 }));
+  await dc(env, 'PUT', `/applications/${env.DISCORD_APP_ID}/commands`, COMMANDS);
+  for (const { name } of (await env.BOT.list({ prefix: 'bot:g:' })).keys) {
+    const gid = name.slice(6), cfg = await guildCfg(env, gid);
+    const role = (await dc(env, 'GET', `/guilds/${gid}/roles`)).find((x) => x.id === cfg.roles.beta);
+    if (role && /beta/i.test(role.name)) await dc(env, 'PATCH', `/guilds/${gid}/roles/${role.id}`, { name: ROLES.find((x) => x.key === 'beta').name }, 'Release');
+    const chans = await dc(env, 'GET', `/guilds/${gid}/channels`);
+    for (const l of LAYOUT) {
+      const c = chans.find((x) => x.id === cfg.ch[l.key]), body = {};
+      if (c && /beta/i.test(c.name)) body.name = l.name;
+      if (c && /beta/i.test(c.topic || '')) body.topic = l.topic;
+      if (Object.keys(body).length) await dc(env, 'PATCH', `/channels/${c.id}`, body, 'Release');
+    }
+    for (const [key, msg] of [['welcome', welcomeMsg], ['roles', rolesMsg], ['download', downloadMsg()], ['faq', faqMsg]]) {
+      if (!cfg.ch[key]) continue;
+      const list = await dc(env, 'GET', `/channels/${cfg.ch[key]}/messages?after=0&limit=50`); // die ältesten zuerst, dort steht das Panel
+      const own = list.filter((m) => m.author && m.author.id === env.DISCORD_APP_ID && m.embeds && m.embeds.length).sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))[0];
+      if (own) await dc(env, 'PATCH', `/channels/${cfg.ch[key]}/messages/${own.id}`, msg);
+    }
+  }
+  await env.BOT.put('bot:umzug', JSON.stringify({ fertig: UMZUG }));
+}
+
 // ---------- Texte & Panels ----------
 const welcomeMsg = {
   embeds: [{ color: GOLD, title: '👋 Willkommen beim Qeekers Client!', description:
     'Der Minecraft-Client von **qeeker** – mit animierten Capes, 3D-Cosmetics, Emotes und Q-Coins-Shop.\n\n' +
-    '**So geht\'s los**\n1️⃣ Lies die Regeln in 📜│regeln und klick auf **Regeln akzeptieren**\n2️⃣ Hol dir Rollen in 🎭│rollen\n3️⃣ Lade die Beta in ⬇️│beta-download\n\n' +
+    '**So geht\'s los**\n1️⃣ Lies die Regeln in 📜│regeln und klick auf **Regeln akzeptieren**\n2️⃣ Hol dir Rollen in 🎭│rollen\n3️⃣ Lade den Client in ⬇️│download\n\n' +
     `Unser Server: **${MC_SERVER}**\nBug gefunden oder Idee? → 🎫│ticket-erstellen`,
     footer: { text: 'Qeekers Server Bot' } }],
 };
@@ -281,23 +309,23 @@ const rulesMsg = {
   components: [row(btn('verify', 'Regeln akzeptieren', 3, '✅'))],
 };
 const rolesMsg = {
-  embeds: [{ color: BLUE, title: '🎭 Rollen', description: 'Klick auf einen Knopf, um eine Rolle zu bekommen – nochmal klicken nimmt sie wieder weg.\n\n🔔 **Updates** – neue Versionen & Ankündigungen\n🎉 **Giveaways** – wenn es was zu gewinnen gibt\n📊 **Umfragen** – mitbestimmen\n🎮 **Events** – Events auf ThunderSMP\n🧪 **Beta-Tester** – neue Funktionen zuerst testen' }],
-  components: [row(btn('role:ping_updates', 'Updates', 2, '🔔'), btn('role:ping_giveaways', 'Giveaways', 2, '🎉'), btn('role:ping_polls', 'Umfragen', 2, '📊'), btn('role:ping_events', 'Events', 2, '🎮'), btn('role:beta', 'Beta-Tester', 1, '🧪'))],
+  embeds: [{ color: BLUE, title: '🎭 Rollen', description: 'Klick auf einen Knopf, um eine Rolle zu bekommen – nochmal klicken nimmt sie wieder weg.\n\n🔔 **Updates** – neue Versionen & Ankündigungen\n🎉 **Giveaways** – wenn es was zu gewinnen gibt\n📊 **Umfragen** – mitbestimmen\n🎮 **Events** – Events auf ThunderSMP\n🧪 **Tester** – neue Funktionen zuerst testen' }],
+  components: [row(btn('role:ping_updates', 'Updates', 2, '🔔'), btn('role:ping_giveaways', 'Giveaways', 2, '🎉'), btn('role:ping_polls', 'Umfragen', 2, '📊'), btn('role:ping_events', 'Events', 2, '🎮'), btn('role:beta', 'Tester', 1, '🧪'))],
 };
 const ticketMsg = {
   embeds: [{ color: GOLD, title: '🎫 Ticket erstellen', description: 'Du hast einen **Bug** gefunden, eine **Idee** für den Client oder brauchst **Hilfe**?\nKlick unten – es öffnet sich ein privater Kanal nur für dich und das Team.\n\n🐞 **Bug melden** – etwas funktioniert nicht\n💡 **Vorschlag** – neue Cosmetics, Funktionen, Verbesserungen\n❓ **Support** – Fragen zu Konto, Coins, Shop' }],
   components: [row(btn('tk:open:bug', 'Bug melden', 4, '🐞'), btn('tk:open:idea', 'Vorschlag', 3, '💡'), btn('tk:open:help', 'Support', 2, '❓'))],
 };
-const downloadMsg = (env) => ({
-  embeds: [{ color: GOLD, title: '⬇️ Qeekers Client – Beta', description: 'Die Beta ist da! Lade den Installer herunter, starte ihn und melde dich mit deinem Microsoft-Konto an.\n\n' +
-    '• Windows: `Qeekers-Client-Setup.exe`\n• Alle Minecraft-Versionen von **1.8 bis 26.x** – Java lädt der Launcher selbst\n• Capes & Cosmetics im Spiel mit **Fabric 1.20.4**\n\n' +
-    'Es ist eine **Beta** – wenn etwas hakt oder du eine Idee hast, öffne ein Ticket in 🎫│ticket-erstellen. Danke! 💛' }],
-  components: [row(link(env.BETA_URL || DEFAULT_BETA, 'Beta herunterladen', '⬇️'))],
+const downloadMsg = () => ({
+  embeds: [{ color: GOLD, title: '⬇️ Qeekers Client herunterladen', description: 'Der Release ist da! Lade den Installer herunter, starte ihn und melde dich mit deinem Microsoft-Konto an.\n\n' +
+    '• Kostenlos für Windows: `Qeekers-Client-Setup.exe`\n• Alle Minecraft-Versionen ab **1.8** – Java lädt der Launcher selbst\n• Capes & Cosmetics im Spiel mit Fabric in 24 Versionen: **1.20.2 bis 26.4.1**\n\n' +
+    'Am Client wird laufend weitergebaut. Wenn etwas hakt oder du eine Idee hast, öffne ein Ticket in 🎫│ticket-erstellen. Danke! 💛' }],
+  components: [row(link(DOWNLOAD, 'Jetzt herunterladen', '⬇️'))],
 });
 const faqMsg = {
   embeds: [{ color: BLUE, title: '❓ Häufige Fragen', fields: [
     { name: 'Kostet der Client etwas?', value: 'Nein. Q-Coins für Cosmetics gibt es wöchentlich gratis (50 Coins) oder im Store.' },
-    { name: 'Welche Versionen gehen?', value: 'Alle von 1.8 bis zur neuesten. Capes & Cosmetics sieht man mit der Qeekers-Mod (Fabric 1.20.4).' },
+    { name: 'Welche Versionen gehen?', value: 'Alle von 1.8 bis zur neuesten. Capes & Cosmetics sieht man mit der Qeekers-Mod (Fabric, 1.20.2 bis 26.4.1).' },
     { name: 'Wer sieht meine Cosmetics?', value: 'Alle, die den Qeekers Client nutzen.' },
     { name: 'Windows warnt beim Installieren?', value: 'Normal bei neuen Programmen ohne teures Zertifikat: „Weitere Informationen“ → „Trotzdem ausführen“.' },
     { name: 'Etwas geht nicht?', value: 'Ticket in 🎫│ticket-erstellen – mit Screenshot und kurzer Beschreibung.' },
@@ -305,7 +333,7 @@ const faqMsg = {
 };
 const HELP = {
   color: GOLD, title: '🤖 Qeekers Server Bot – Befehle', description: [
-    '`/status` – ist ThunderSMP online?', '`/profil <spieler>` – Cosmetics eines Spielers', '`/beta` – Download der Beta', '`/ticket` – Ticket öffnen',
+    '`/status` – ist ThunderSMP online?', '`/profil <spieler>` – Cosmetics eines Spielers', '`/download` – Client herunterladen', '`/ticket` – Ticket öffnen',
     '\n**Team**', '`/giveaway start|beenden|reroll`', '`/umfrage`', '`/ankuendigung`', '`/setup` – Server einrichten (nur Admins)'].join('\n'),
 };
 
@@ -394,7 +422,7 @@ function pollView(p) {
 async function onCommand(env, ctx, i) {
   const name = i.data.name, gid = i.guild_id;
   if (name === 'hilfe') return embedReply(HELP);
-  if (name === 'beta') return embedReply(downloadMsg(env).embeds[0], { components: downloadMsg(env).components });
+  if (name === 'download' || name === 'beta') return embedReply(downloadMsg().embeds[0], { components: downloadMsg().components });
   if (name === 'ticket') return reply('Was möchtest du melden?', { components: ticketMsg.components });
   if (name === 'status') {
     const s = await fetch(`https://api.mcsrvstat.us/3/${MC_SERVER}`, { headers: { 'User-Agent': 'QeekersServerBot' } }).then((r) => r.json()).catch(() => null);
@@ -574,6 +602,7 @@ export default {
   async scheduled(_ev, rawEnv, ctx) {
     const env = withKv(rawEnv);
     if (!env.BOT) return;
+    ctx.waitUntil(umzug(env).catch((e) => console.error('Umzug', e)));
     const idx = (await env.BOT.get('bot:gw:index', 'json')) || [];
     for (const id of idx) {
       const g = await env.BOT.get(`bot:gw:${id}`, 'json');

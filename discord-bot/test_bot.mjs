@@ -5,6 +5,7 @@ const pub = Buffer.from(await wc.subtle.exportKey('raw', kp.publicKey)).toString
 const kv = new Map();
 const lastW = new Map(); let kv429 = 0;
 const BOT = { get: async (k, t) => { const v = kv.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { if (Date.now() - (lastW.get(k) || 0) < 1000) { kv429++; throw new Error('KV PUT failed: 429 Too Many Requests'); } lastW.set(k, Date.now()); kv.set(k, String(v)); }, delete: async (k) => { kv.delete(k); } };
+BOT.list = async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) });
 const env = { BOT, DISCORD_TOKEN: 'x', DISCORD_PUBLIC_KEY: pub, DISCORD_APP_ID: '999' };
 let calls = [], nid = 100;
 const roles = [{ id: 'G', name: '@everyone', position: 0 }, { id: 'botrole', name: 'Qeekers Bot', position: 1, tags: { bot_id: '999' } }];
@@ -21,7 +22,10 @@ globalThis.fetch = async (url, o = {}) => {
   if (m === 'GET' && /\/guilds\/G\/channels$/.test(u)) return ok(chans);
   if (m === 'POST' && /\/guilds\/G\/channels$/.test(u)) { const c = { id: 'c' + nid++, ...body }; chans.push(c); return ok(c); }
   if ((mm = u.match(/\/channels\/(\w+)\/messages$/)) && m === 'POST') { const x = { id: 'm' + nid++, channel_id: mm[1], ...body }; (msgs[mm[1]] ||= []).push(x); return ok(x); }
-  if ((mm = u.match(/\/channels\/(\w+)\/messages\/(\w+)$/)) && m === 'PATCH') return ok({ id: mm[2] });
+  if ((mm = u.match(/\/channels\/(\w+)\/messages\/(\w+)$/)) && m === 'PATCH') { const x = (msgs[mm[1]] || []).find((y) => y.id === mm[2]); if (x) Object.assign(x, body); return ok({ id: mm[2] }); }
+  if ((mm = u.match(/\/channels\/(\w+)\/messages\?/)) && m === 'GET') return ok((msgs[mm[1]] || []).map((x) => ({ ...x, id: x.id.replace('m', ''), author: x.author || { id: '999' } })).reverse());
+  if ((mm = u.match(/\/channels\/(\w+)\/messages\/(\d+)$/))) return ok({});
+  if ((mm = u.match(/\/guilds\/G\/roles\/(\w+)$/)) && m === 'PATCH') return ok(Object.assign(roles.find((x) => x.id === mm[1]), body));
   if ((mm = u.match(/\/channels\/(\w+)\/invites$/))) return ok({ code: 'qeekers' });
   if ((mm = u.match(/\/channels\/(\w+)$/))) { const c = chans.find((x) => x.id === mm[1]); if (m === 'PATCH') Object.assign(c, body); if (m === 'DELETE') return ok(null, 204); return ok(c); }
   if ((mm = u.match(/\/members\/(\w+)\/roles\/(\w+)$/))) { if (m === 'PUT') memberRoles.add(mm[2]); else memberRoles.delete(mm[2]); return ok(null, 204); }
@@ -97,5 +101,15 @@ r = await send({ type: 2, guild_id: 'G', channel_id: 'cX', token: 't', member: m
 ok(r.data.embeds[0].title.includes('Befehle'), 'hilfe');
 const reg = await bot.fetch(new Request('https://bot/register'), env, ctx);
 ok((await reg.text()).includes('9 Befehle'), 'register commands');
+// Umzug Beta -> Release
+const dl = chans.find((c) => c.id === cfg.ch.download), rb = roles.find((x) => x.id === cfg.roles.beta);
+dl.name = '⬇️│beta-download'; dl.topic = 'Hier gibt es die Beta'; rb.name = '🧪 Beta-Tester'; const own = msgs[dl.id][0]; own.embeds = [{ title: 'Beta' }]; own.id = 'm' + own.id.slice(1);
+msgs[dl.id].push({ id: 'm9999', author: { id: 'U1' }, embeds: [{ title: 'fremd' }] });
+kv.delete('bot:umzug'); calls = []; const nChans = chans.length, nMsgs = msgs[dl.id].length;
+await bot.scheduled({}, env, ctx); await flush();
+ok(dl.name === '⬇️│download' && !/beta/i.test(dl.topic) && rb.name === '🧪 Tester', 'umzug: Kanal, Thema, Rolle');
+ok(calls.some((c) => c === `PATCH /channels/${dl.id}/messages/${own.id.slice(1)}`), 'umzug: eigenes Panel bearbeitet');
+ok(!calls.some((c) => c.startsWith('DELETE') || c.startsWith('POST') || c.includes('/messages/9999')) && chans.length === nChans && msgs[dl.id].length === nMsgs, 'umzug: nichts gelöscht, gepostet oder Fremdes geändert');
+calls = []; await bot.scheduled({}, env, ctx); await flush(); ok(calls.length === 0, 'umzug: nur einmal');
 console.log('Discord-Aufrufe gesamt:', calls.length);
 console.log('KV-429 im Test:', kv429);

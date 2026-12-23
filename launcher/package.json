@@ -1,7 +1,7 @@
 {
   "name": "qeekers-client",
   "productName": "Qeekers Client",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Qeekers Client – Minecraft Launcher mit Capes, Cosmetics und Emotes",
   "main": "main.js",
   "author": "Qeekers",

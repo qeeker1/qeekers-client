@@ -5,9 +5,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-/** Sichtfeld-Regler geht über „Quake Pro“ (110) hinaus bis 150. */
+/** Sichtfeld-Regler geht über „Quake Pro“ (110) hinaus bis 130. */
 @Mixin(Options.class)
 public class GameOptionsFovMixin {
     @ModifyConstant(method = "<init>", constant = @Constant(intValue = 110), allow = 1)
-    private int qeekers$maxFov(int old) { return 150; }
+    private int qeekers$maxFov(int old) { return 130; }
 }

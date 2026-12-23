@@ -5,7 +5,7 @@ mkdir -p shots $M/run/config
 if [ -n "$BOOST" ]; then mkdir -p $M/run/mods; for m in sodium lithium ferrite-core immediatelyfast entityculling iris; do
   U=$(curl -s -G -A qeekers-test "https://api.modrinth.com/v2/project/$m/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode "game_versions=[\"$BOOST\"]" | jq -r '([.[]|select(.version_type=="release")]+.)[0].files[0].url // empty')
   [ -n "$U" ] && curl -s -L -o "$M/run/mods/$m.jar" "$U" && echo "$m $U" >> shots/mods.txt || echo "$m fehlt" >> shots/mods.txt; done; fi
-printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\nfov:1.75\n' > $M/run/options.txt
+printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:6\nsoundCategory_master:0.2\npauseOnLostFocus:false\nlang:de_de\nfov:1.5\n' > $M/run/options.txt
 echo '{"sky":"galaxie","menuSky":"sternennacht","titleScreen":true,"ownCosmetics":true,"otherCosmetics":true,"capes":true,"hudFps":true,"hudCoords":true}' > $M/run/config/qeekers-client.json
 [ -n "$FILM" ] && sed -i 's/galaxie/abendrot/;s/"hudFps":true,"hudCoords":true/"hudFps":false,"hudCoords":false/' $M/run/config/qeekers-client.json && sed -i 's/renderDistance:6/renderDistance:12/' $M/run/options.txt
 [[ $M == *26.4 ]] && sed -i '/guiScale/d' $M/run/options.txt; [[ $M == *26.4.1 ]] && sed -i 's/guiScale:2/guiScale:"2"/' $M/run/options.txt   # 26.4 speichert die Menügröße anders

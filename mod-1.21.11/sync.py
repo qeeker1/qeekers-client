@@ -21,6 +21,10 @@ R = [
     ("render(DrawContext ctx, float tickDelta, CallbackInfo ci)", "render(DrawContext ctx, net.minecraft.client.render.RenderTickCounter tick, CallbackInfo ci)"),
     ("qeekers$hud(DrawContext ctx, float tickDelta, CallbackInfo ci)", "qeekers$hud(DrawContext ctx, net.minecraft.client.render.RenderTickCounter tick, CallbackInfo ci)"),
     ("4, 4, 0xFFFFFF)", "4, 4, 0xFFFFFFFF)"),
+    # Styles-Menü
+    ("getMatrices().translate(ix, iy, 0)", "getMatrices().translate(ix, iy)"), ("intValue = -1308622593", "intValue = -1291911168"),
+    *[("L" + a + ";FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", "Lnet/minecraft/client/render/entity/state/" + b + ";Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V")
+      for a, b in (("net/minecraft/entity/ItemEntity", "ItemEntityRenderState"), ("net/minecraft/entity/decoration/EndCrystalEntity", "EndCrystalEntityRenderState"))],
     ("frame.setColor(x, y, img.getColor(", "frame.setColorArgb(x, y, img.getColorArgb("), ("out.setColor(x, y, src.getColor(", "out.setColorArgb(x, y, src.getColorArgb("),
     ("new NativeImageBackedTexture(", "new NativeImageBackedTexture(() -> \"qeekers\", "),
     ("tex.setFilter(true, false);", "((net.qeekers.client.mixin.AbstractTextureAccessor) tex).qeekers$sampler(com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().get(com.mojang.blaze3d.textures.FilterMode.LINEAR));"),

@@ -21,7 +21,15 @@
     "AbstractTextureAccessor",
     "ElytraFeatureRendererMixin",
     "GameOptionsFovMixin",
-    "GameRendererFovMixin"
+    "GameRendererFovMixin",
+    "StylesLootMixin",
+    "StylesCrystalMixin",
+    "StylesHandMixin",
+    "StylesPopMixin",
+    "StylesAttackMixin",
+    "StylesSlotMixin",
+    "StylesOverlayMixin",
+    "StylesOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

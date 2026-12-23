@@ -170,6 +170,7 @@ public class QeekersMenuScreen extends Screen {
     }
 
     private void display(GuiGraphicsExtractor c, QeekersConfig cfg, int x, int y, int w) {
+        if (minecraft.level != null) { button(c, x, y, w, 17, "Qeekers Styles öffnen (2x linke Shift-Taste)", true, () -> { QeekersConfig.save(); Mc.screen(new StylesScreen(null)); }); y += 21; }
         y = toggle(c, x, y, w, "FPS anzeigen", cfg.hudFps, () -> cfg.hudFps = !cfg.hudFps);
         y = toggle(c, x, y, w, "Ping anzeigen", cfg.hudPing, () -> cfg.hudPing = !cfg.hudPing);
         y = toggle(c, x, y, w, "Koordinaten anzeigen", cfg.hudCoords, () -> cfg.hudCoords = !cfg.hudCoords);

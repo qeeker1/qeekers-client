@@ -34,5 +34,6 @@ public final class Hud {
             ctx.drawTextWithShadow(mc.textRenderer, s, 10, y + 3, 0xFFFFFFFF);
             y += 16;
         }
+        net.qeekers.client.styles.Styles.hud(ctx, mc);
     }
 }

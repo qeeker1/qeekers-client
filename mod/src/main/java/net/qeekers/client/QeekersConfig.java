@@ -19,6 +19,7 @@ public final class QeekersConfig {
     public boolean hudFps = false, hudPing = false, hudCoords = false, hudClock = false;
     public boolean fast = false;            // Cosmetics einfacher zeichnen: weniger Leuchten, kürzere Sichtweite
     public Set<String> hidden = new HashSet<>();
+    public java.util.Map<String, Integer> styles = new java.util.HashMap<>(); // Auswahl im Styles-Menü
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static QeekersConfig instance = new QeekersConfig();
@@ -35,6 +36,7 @@ public final class QeekersConfig {
             }
         } catch (Exception e) { QeekersClient.LOGGER.warn("Einstellungen unlesbar, nehme Standard: {}", e.getMessage()); }
         if (instance.hidden == null) instance.hidden = new HashSet<>();
+        if (instance.styles == null) instance.styles = new java.util.HashMap<>();
         if (instance.sky == null) instance.sky = "";
         if (instance.menuSky == null) instance.menuSky = "sternennacht";
     }

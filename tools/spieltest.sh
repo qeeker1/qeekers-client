@@ -34,7 +34,7 @@ sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name M
 shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3
 # 26.4 zeigt bei dieser Fenstergröße alles halb so groß: Klickziele dafür
-ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '325 384') echo 376 312;; '350 50') echo 420 132;; '690 147') echo 560 181;; *) echo $1 $2;; esac; }
+ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '325 384') echo 376 312;; '350 50') echo 420 132;; '690 147') echo 560 181;; '120 154') echo 262 179;; '324 154') echo 372 179;; '528 154') echo 482 179;; '120 290') echo 262 247;; '528 290') echo 482 247;; '732 290') echo 592 247;; '120 390') echo 262 315;; '324 390') echo 372 315;; '732 390') echo 592 315;; *) echo $1 $2;; esac; }
 click() { xdotool mousemove $(ziel $1 $2); sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; sleep 6; shot 1-start-b; click 325 384; sleep 1; shot 14-optionen; key Escape; key Shift_R; shot 2-menue-start; key Escape
@@ -61,5 +61,15 @@ wear "frost-angel-wings gold-halo frost-dragon" 11; sleep 1; shot 11-elytra-flue
 xdotool keydown Control_L keydown w; sleep 0.5; for n in 1 2 3 4 5 6 7 8; do shot 12-lauf-$n; done; xdotool keyup w keyup Control_L; sleep 1; shot 12-stand
 cmd "/tp @s ~ 200 ~ 0 0"; cmd "/fill ~-4 199 ~-4 ~4 199 ~8 minecraft:stone"; cmd "/fill ~-4 200 ~5 ~4 203 ~5 minecraft:stone"; sleep 2
 xdotool keydown Control_L keydown w; for n in 1 2 3 4 5 6; do shot 15-wand-$n; done; xdotool keyup w keyup Control_L; for n in 1 2 3; do shot 15-stand-$n; done
+# Styles-Menü: zweimal kurz links Shift
+key F5; cmd "/kill @e[type=!player]"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_leggings"; cmd "/enchant @s minecraft:blast_protection 4"; cmd "/item replace entity @s armor.legs from entity @s weapon.mainhand"; cmd "/item replace entity @s armor.head with minecraft:diamond_helmet"
+styles() { for i in 1 2; do xdotool keydown Shift_L; sleep 0.09; xdotool keyup Shift_L; sleep 0.09; done; sleep 1.2; }
+styles; shot 16-styles; for t in "324 390" "120 390" "120 290" "528 290" "732 290" "528 154" "324 154"; do click $t; done; shot 16-styles-an
+for n in 1 2 3 4 5 6 7 8 9; do click 732 390; case $n in 1|2|3|5|6|9) shot 16-design-$n;; esac; done; key Escape; shot 17-hud
+key q; shot 17-drop; key e; sleep 1; shot 17-inventar; key Escape
+xdotool keydown c; sleep 1; shot 17-zoom; xdotool keyup c
+cmd "/tp @s ~ ~ ~ 0 15"; cmd "/item replace entity @s weapon.offhand with minecraft:totem_of_undying"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_sword"; cmd "/summon minecraft:cow ~ ~ ~2 {NoAI:1b}"; sleep 1; shot 18-kuh
+xdotool click 1; sleep 0.12; shot 18-treffer; for i in 1 2 3; do sleep 0.7; xdotool click 1; sleep 0.1; shot 18-kill-$i; done; sleep 1
+key F5
 key F3; sleep 1; shot 13-f3; key F3
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

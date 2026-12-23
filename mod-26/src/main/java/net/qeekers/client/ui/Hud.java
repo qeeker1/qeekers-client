@@ -36,5 +36,6 @@ public final class Hud {
             ctx.text(mc.font, s, 10, y + 3, 0xFFFFFFFF);
             y += 16;
         }
+        net.qeekers.client.styles.Styles.hud(ctx, mc);
     }
 }

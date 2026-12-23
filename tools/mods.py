@@ -82,6 +82,9 @@ def zwischen(v):
     s.sub(CR, ("PlayerSkinType.SLIM", "net.minecraft.client.util.SkinTextures.Model.SLIM"), ("state.skinTextures.body().texturePath()", "state.skinTextures.texture()"), ("import net.minecraft.entity.player.PlayerSkinType;\n", ""))
     s.sub("CapeManager.java", (".getColor(", ".getColorArgb("), (".setColor(", ".setColorArgb("))
     c = s[PK + CR]; a = c.index("    private static MatrixStack at("); s[PK + CR] = (c[:a] + c[c.index("\n", a) + 1:]).replace("at(e)", "matrices")
+    for f, a, b in (("Loot", "net/minecraft/entity/ItemEntity", "ItemEntityRenderState"), ("Crystal", "net/minecraft/entity/decoration/EndCrystalEntity", "EndCrystalEntityRenderState")):
+        s.sub(M + f"Styles{f}Mixin.java", ("L" + a + ";FFL", "Lnet/minecraft/client/render/entity/state/" + b + ";L"))
+    s.sub(M + "StylesOverlayMixin.java", ("intValue = -1308622593", "intValue = -1291911168"))
     if n < (1, 21, 5):
         s.sub(CR, (".applyTransform(matrices)", ".rotate(matrices)"))
         s.sub(CR, ("limbSwingAmplitude", "limbAmplitudeMultiplier"), ("() -> \"qeekers_white\", ", ""))
@@ -98,7 +101,7 @@ def zwischen(v):
     for k in s:
         t = re.sub(r"\.drawTexture\(([^;]*)\);", lambda m: gui_bild(m, "net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED" if n >= (1, 21, 6) else "net.minecraft.client.render.RenderLayer::getGuiTextured"), s[k])
         if n >= (1, 21, 6):
-            for a, b in (("getMatrices().push()", "getMatrices().pushMatrix()"), ("getMatrices().pop()", "getMatrices().popMatrix()"), ("getMatrices().translate(width / 2f, logoY + 46, 0)", "getMatrices().translate(width / 2f, logoY + 46)"), ("getMatrices().scale(2f, 2f, 1f)", "getMatrices().scale(2f, 2f)"), ("4, 4, 0xFFFFFF)", "4, 4, 0xFFFFFFFF)")): t = t.replace(a, b)
+            for a, b in (("getMatrices().push()", "getMatrices().pushMatrix()"), ("getMatrices().pop()", "getMatrices().popMatrix()"), ("getMatrices().translate(width / 2f, logoY + 46, 0)", "getMatrices().translate(width / 2f, logoY + 46)"), ("getMatrices().translate(ix, iy, 0)", "getMatrices().translate(ix, iy)"), ("getMatrices().scale(2f, 2f, 1f)", "getMatrices().scale(2f, 2f)"), ("4, 4, 0xFFFFFF)", "4, 4, 0xFFFFFFFF)")): t = t.replace(a, b)
         s[k] = t
     return s, mix, aw
 
@@ -113,7 +116,7 @@ def gui_bild(m, pipe):
     return f".drawTexture({pipe}, {i}, {x}, {y}, {u}, {v}, {w}, {h}, {rw}, {rh}, {tw}, {th});"
 
 
-NEUTRAL = ("QeekersConfig.java", "cosmetics/CosmeticModel.java", "cosmetics/CosmeticDefs.java", "emotes/EmoteDefs.java")   # ohne Minecraft-Code, für alle gleich
+NEUTRAL = ("QeekersConfig.java", "cosmetics/CosmeticModel.java", "cosmetics/CosmeticDefs.java", "emotes/EmoteDefs.java", "styles/StyleDefs.java", "styles/Themes.java")   # ohne Minecraft-Code, für alle gleich
 
 
 def mojang(v):
@@ -122,6 +125,10 @@ def mojang(v):
     for f in NEUTRAL: s[PK + f] = rd(os.path.join(ROOT, "mod/src/main/java", PK + f))
     for k in (2, 3, 4):
         if n >= (26, k): s.update(load(os.path.join(M26, f"ab-26.{k}")))
+    if n >= (26, 2): s.sub("mixin/StylesHandMixin.java", ("renderArmWithItem", "submitArmWithItem"))
+    if n >= (26, 3):
+        s.sub("mixin/StylesHandMixin.java", ("ItemInHandRenderer", "FirstPersonHandsAndItemsRenderer"))
+        s.sub("mixin/StylesPopMixin.java", ("net.minecraft.client.renderer.GameRenderer", "net.minecraft.client.player.LocalPlayer"), ("GameRenderer.class", "LocalPlayer.class"))
     if n >= (26, 2): s.sub("sky/Skies.java", ("VertexFormat.Mode.QUADS", ("com.mojang.renderpearl.api.pipeline" if n >= (26, 3) else "com.mojang.blaze3d") + ".PrimitiveTopology.QUADS"))
     if n >= (26, 3):
         s.sub("sky/Skies.java", ("com.mojang.blaze3d.buffers.GpuBuffer", "com.mojang.renderpearl.api.buffers.GpuBuffer"))

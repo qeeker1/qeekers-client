@@ -116,6 +116,7 @@ jobs:
 
             - **Neu: Der Himmel im Hauptmenü bewegt sich** (abschaltbar im Qeekers-Menü unter Anzeige)
             - **Neu: Sichtfeld (FOV) bis 150**, also weiter als „Quake Pro“
+            - **Behoben:** Flügel zuckten beim Anstoßen an Blöcke und beim Stehenbleiben
             - Cosmetics, Himmel, Menü und Emotes in 24 Minecraft-Versionen – jede Version von 1.20.2 bis 26.4.1
             - **Kleinerer Download:** gemeinsame Bilder und Sounds liegen nur noch einmal im Paket
             - Behoben: Das Schloss verdeckte bei Cosmetics den Preis

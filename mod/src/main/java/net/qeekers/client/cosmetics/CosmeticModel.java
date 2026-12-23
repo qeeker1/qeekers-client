@@ -27,6 +27,8 @@ public final class CosmeticModel {
     public final boolean hasColor, hasGlow, hasSolid, hasClear;
     private final CosmeticDefs.Group[] g;
     private final int[] bone;
+    /** Um so viel schneller schlägt das ganze Modell beim Rennen. Ein Wert für alle Achsen, sonst laufen sie mit der Zeit auseinander. */
+    private final float tempo;
 
     public static CosmeticModel of(CosmeticDefs.Def def) { return CACHE.computeIfAbsent(def.id(), k -> new CosmeticModel(def)); }
 
@@ -37,6 +39,9 @@ public final class CosmeticModel {
         g = gs.toArray(new CosmeticDefs.Group[0]);
         bone = new int[n];
         color = new float[n][]; glow = new float[n][]; solid = new float[n][]; clear = new float[n][];
+        float mt = 0;
+        for (CosmeticDefs.Group q : gs) for (CosmeticDefs.Osc o : q.osc()) mt = Math.max(mt, o.moveSpeed());
+        tempo = mt;
         boolean hc = false, hg = false, hs = false, hl = false;
         for (int i = 0; i < n; i++) {
             String b = g[i].bone();
@@ -132,7 +137,7 @@ public final class CosmeticModel {
             if (q.fallDist() > 0) y -= Math.signum(q.fallSpeed()) * (float) ((t * Math.abs(q.fallSpeed()) + q.fallPhase() * q.fallDist()) % q.fallDist()); // < 0 = steigt
             float rx = q.rx() + q.moveRot()[0] * mo.now, ry = q.ry() + (float) (t * q.spin() % 360) + q.moveRot()[1] * mo.now, rz = q.rz() + q.moveRot()[2] * mo.now;
             for (CosmeticDefs.Osc o : q.osc()) {
-                float a = wave(o.shape(), (t + o.moveSpeed() * mo.run) * o.speed() * 2 + o.phase()) * o.amp() * (1 + o.move() * mo.now);
+                float a = wave(o.shape(), (t + (o.shape() == 2 ? o.moveSpeed() : tempo) * mo.run) * o.speed() * 2 + o.phase()) * o.amp() * (1 + o.move() * mo.now);
                 if (o.axis() == 0) rx += a; else if (o.axis() == 1) ry += a; else rz += a;
             }
             m.translate(q.px(), y, q.pz());
@@ -155,10 +160,12 @@ public final class CosmeticModel {
     /**
      * Laufbewegung eines Spielers. now: 0 = steht, 1 = rennt (geglättet). run: aufsummierte Laufzeit, damit schnelleres
      * Flattern beim Laufen fließend läuft. (Zeit mal Tempo zu rechnen ließ die Flügel springen.)
+     * Zweimal geglättet: beim Anstoßen an Blöcke wechselt das Tempo ständig zwischen 0 und voll, das darf man nicht sehen.
      */
     public static final class Motion {
         public float now;
         public double run;
+        private float soft;
         private double last = Double.NaN;
 
         private static final Map<UUID, Motion> ALL = new HashMap<>();
@@ -172,10 +179,13 @@ public final class CosmeticModel {
 
         void step(double t, float speed) {
             double dt = t - last;
+            if (dt <= 0 && dt > -1) return; // gleiches Bild, oder Vorschau im Menü, die ein Stück vorausläuft
             last = t;
-            if (!(dt > 0)) return;          // gleiches Bild, erstes Bild oder Zeit zurückgesprungen
+            if (!(dt > 0)) return;          // erstes Bild oder neue Welt
             dt = Math.min(dt, 0.1);
-            now += (Math.min(1f, speed) - now) * (float) (1 - Math.exp(-dt * 6));
+            float k = (float) (1 - Math.exp(-dt * 2.5));
+            soft += (Math.min(1f, speed) - soft) * k;
+            now += (soft - now) * k;
             run += now * dt;
         }
     }

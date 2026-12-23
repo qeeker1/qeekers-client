@@ -51,5 +51,7 @@ cmd "/time set noon"; cmd "/item replace entity @s armor.chest with minecraft:el
 echo > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; key Escape; sleep 9; shot 10-elytra-pur
 wear "frost-angel-wings gold-halo frost-dragon" 11; sleep 1; shot 11-elytra-fluegel
 xdotool keydown Control_L keydown w; sleep 0.5; for n in 1 2 3 4 5 6 7 8; do shot 12-lauf-$n; done; xdotool keyup w keyup Control_L; sleep 1; shot 12-stand
+cmd "/tp @s ~ 200 ~ 0 0"; cmd "/fill ~-4 199 ~-4 ~4 199 ~8 minecraft:stone"; cmd "/fill ~-4 200 ~5 ~4 203 ~5 minecraft:stone"; sleep 2
+xdotool keydown Control_L keydown w; for n in 1 2 3 4 5 6; do shot 15-wand-$n; done; xdotool keyup w keyup Control_L; for n in 1 2 3; do shot 15-stand-$n; done
 key F3; sleep 1; shot 13-f3; key F3
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

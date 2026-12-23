@@ -244,6 +244,7 @@ vec3 qPal(float g) {
       if (def.particle) { auras.push(def.particle); continue; }
       if (def.overlay) { applyOverlay(v, def); continue; }
       const nodes = [];
+      const tempo = Math.max(0, ...(def.groups || []).flatMap((g) => (g.osc || []).map((o) => o.moveSpeed || 0))); // ein Tempo für alle Achsen, sonst laufen sie auseinander
       for (const g of def.groups || []) {
         const node = new C.Mesh(); // leerer Knoten als Drehpunkt
         const nested = g.parent !== undefined && nodes[g.parent];
@@ -261,7 +262,7 @@ vec3 qPal(float g) {
         }
         (nested ? nodes[g.parent] : parent).add(node); // Gelenk: Handflügel hängt am Oberflügel
         meshes.push(node);
-        groups.push({ node, spec: g, base, glows, glowBase: glows.map((mt) => mt.emissiveIntensity) });
+        groups.push({ node, spec: g, tempo, base, glows, glowBase: glows.map((mt) => mt.emissiveIntensity) });
       }
     }
     poseGroups(0);
@@ -274,7 +275,7 @@ vec3 qPal(float g) {
       const { node, spec, base } = g;
       const rot = [...(spec.rot || [0, 0, 0])];
       for (const o of spec.osc || []) {
-        const amp = o.amp * (1 + (o.move || 0) * motion), sp = o.speed, tt = t + (o.moveSpeed || 0) * runTime; // Laufzeit aufsummiert, sonst springt die Phase beim Tempowechsel
+        const amp = o.amp * (1 + (o.move || 0) * motion), sp = o.speed, tt = t + (o.shape === 'noise' ? o.moveSpeed || 0 : g.tempo) * runTime; // Laufzeit aufsummiert, sonst springt die Phase beim Tempowechsel
         rot['xyz'.indexOf(o.axis)] += wave(o.shape, tt * sp * 2 + (o.phase || 0)) * amp;
       }
       if (spec.moveRot) for (let k = 0; k < 3; k++) rot[k] += spec.moveRot[k] * motion;

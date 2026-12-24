@@ -21,6 +21,7 @@ public final class Hud {
     public static void render(GuiGraphicsExtractor ctx) {
         Minecraft mc = Minecraft.getInstance();
         QeekersConfig c = QeekersConfig.get();
+        if (Mc.screen() instanceof StylesScreen) return; // dort liegt der Titel an derselben Stelle
         if (mc.player == null || Mc.hudHidden()) return;
         List<String> lines = new ArrayList<>();
         if (c.hudFps) lines.add(mc.getFps() + " FPS");

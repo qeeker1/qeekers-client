@@ -40,7 +40,7 @@ key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; sleep 6; shot 1-start-b; click 325 384; sleep 1; shot 14-optionen; key Escape; key Shift_R; shot 2-menue-start; key Escape
 xdotool getwindowgeometry $W
 cp $M/run/options.txt shots/optionen.txt; click 427 226; sleep 3; shot 3-welt-erstellen          # Einzelspieler
-click 427 171; click 427 171; shot 3-welt-kreativ; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt
+click 427 171; [[ $M == *26.[34]* ]] || click 427 171; shot 3-welt-kreativ; click 270 452; sleep 70; shot 4-welt   # Kreativ = Befehle erlaubt
 wear() { echo $1 > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; shot $2-menue; key Escape; sleep 1; }
 cmd() { key t; xdotool type --delay 60 "$1"; sleep 0.5; key Return; }
 if [ -n "$FILM" ]; then   # Bilder fürs Video: hochkant, gleiche Stelle mit drei Sichtfeldern
@@ -62,14 +62,13 @@ xdotool keydown Control_L keydown w; sleep 0.5; for n in 1 2 3 4 5 6 7 8; do sho
 cmd "/tp @s ~ 200 ~ 0 0"; cmd "/fill ~-4 199 ~-4 ~4 199 ~8 minecraft:stone"; cmd "/fill ~-4 200 ~5 ~4 203 ~5 minecraft:stone"; sleep 2
 xdotool keydown Control_L keydown w; for n in 1 2 3 4 5 6; do shot 15-wand-$n; done; xdotool keyup w keyup Control_L; for n in 1 2 3; do shot 15-stand-$n; done
 # Styles-Menü: zweimal kurz links Shift
-key F5; cmd "/kill @e[type=!player]"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_leggings"; cmd "/enchant @s minecraft:blast_protection 4"; cmd "/item replace entity @s armor.legs from entity @s weapon.mainhand"; cmd "/item replace entity @s armor.head with minecraft:diamond_helmet"
+key F5; key F5; cmd "/kill @e[type=!player]"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_leggings"; cmd "/enchant @s minecraft:blast_protection 4"; cmd "/item replace entity @s armor.legs from entity @s weapon.mainhand"; cmd "/item replace entity @s armor.head with minecraft:diamond_helmet"
 styles() { for i in 1 2; do xdotool keydown Shift_L; sleep 0.09; xdotool keyup Shift_L; sleep 0.09; done; sleep 1.2; }
 styles; shot 16-styles; for t in "324 390" "120 390" "120 290" "528 290" "732 290" "528 154" "324 154"; do click $t; done; shot 16-styles-an
 for n in 1 2 3 4 5 6 7 8 9; do click 732 390; case $n in 1|2|3|5|6|9) shot 16-design-$n;; esac; done; key Escape; shot 17-hud
 key q; shot 17-drop; key e; sleep 1; shot 17-inventar; key Escape
 xdotool keydown c; sleep 1; shot 17-zoom; xdotool keyup c
-cmd "/tp @s ~ ~ ~ 0 15"; cmd "/item replace entity @s weapon.offhand with minecraft:totem_of_undying"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_sword"; cmd "/summon minecraft:cow ~ ~ ~2 {NoAI:1b}"; sleep 1; shot 18-kuh
-xdotool click 1; sleep 0.12; shot 18-treffer; for i in 1 2 3; do sleep 0.7; xdotool click 1; sleep 0.1; shot 18-kill-$i; done; sleep 1
-key F5
+cmd "/tp @s ~ ~ ~ 0 15"; cmd "/item replace entity @s weapon.offhand with minecraft:totem_of_undying"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_sword"; cmd "/summon minecraft:cow ~ ~ ~2 {NoAI:1b}"; sleep 1; key F1; shot 18-kuh
+xdotool click 1; sleep 0.12; shot 18-treffer; for i in 1 2 3; do sleep 0.7; xdotool click 1; sleep 0.1; shot 18-kill-$i; done; sleep 1; key F1; key F5
 key F3; sleep 1; shot 13-f3; key F3
 grep -iE "error|exception|mixin.*fail" shots/log.txt | head -40 > shots/fehler.txt; pkill java; exit 0

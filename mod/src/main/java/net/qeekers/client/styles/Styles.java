@@ -120,7 +120,7 @@ public final class Styles {
         if (age < 1500) {
             int tw = mc.textRenderer.getWidth(note);
             Ui.box(ctx, (w - tw) / 2 - 6, h - 78, tw + 12, 15, 0xCC101014);
-            ctx.drawTextWithShadow(mc.textRenderer, note, (w - tw) / 2, h - 74, Ui.YELLOW);
+            ctx.drawTextWithShadow(mc.textRenderer, note, (w - tw) / 2, h - 74, 0xFFFFFFFF);
         }
     }
 }

@@ -8,10 +8,13 @@ public final class Themes {
     public interface Px { void fill(int x1, int y1, int x2, int y2, int col); }
 
     /** main = Kachel, accent = Schrift und Linien, a/b/c = Farben im Muster. up = steigt auf statt zu fallen. */
-    public record Theme(String name, int main, int accent, int a, int b, int c, boolean up, String... art) {}
+    public record Theme(String name, int main, int accent, int a, int b, int c, boolean up, String... art) {
+        /** Helle Kacheln brauchen dunkle Schrift. */
+        public boolean bright() { return (main >> 8 & 255) > 200; }
+    }
 
     public static final Theme[] ALL = {
-        new Theme("Blitz", 0x2A2410, 0xFFD228, 0xFFD228, 0xFFF3B0, 0, false, "..aa", ".ab.", "aba.", ".aba", ".ba.", "aa..", "a..."),
+        new Theme("Weiß", 0xF4F5F8, 0xFFFFFF, 0xFFFFFF, 0xDCE4F2, 0, false, "..aa", ".ab.", "aba.", ".aba", ".ba.", "aa..", "a..."),
         new Theme("Kirschblüte", 0x8E3B63, 0xFFB7D5, 0xFF9CC4, 0xFFD6E7, 0, false, ".aa.", "abba", "abb.", ".a.."),
         new Theme("Ozean", 0x127C8E, 0x8DF3F0, 0xB9FBFF, 0xFFFFFF, 0, true, ".aaa.", "ab..a", "a...a", "a...a", ".aaa."),
         new Theme("Silvester", 0x4A3A12, 0xFFE08A, 0, 0, 0, true),

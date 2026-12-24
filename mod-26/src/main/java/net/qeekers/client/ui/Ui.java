@@ -12,6 +12,10 @@ public final class Ui {
 
     private Ui() {}
 
+    private static long clickAt;
+    /** 26.3 und 26.4 melden manche Klicks doppelt: der zweite im selben Moment zählt nicht. */
+    public static boolean twice() { long t = System.nanoTime(); boolean b = t - clickAt < 45_000_000L; clickAt = t; return b; }
+
     public static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
     /** Gefüllter Kasten mit runden Ecken (2 Pixel). */

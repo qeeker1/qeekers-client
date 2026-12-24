@@ -19,6 +19,7 @@ public final class Hud {
     public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         QeekersConfig c = QeekersConfig.get();
+        if (mc.currentScreen instanceof StylesScreen) return; // dort liegt der Titel an derselben Stelle
         if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()) return;
         List<String> lines = new ArrayList<>();
         if (c.hudFps) lines.add(mc.getCurrentFps() + " FPS");

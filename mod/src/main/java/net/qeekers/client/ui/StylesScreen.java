@@ -71,8 +71,9 @@ public class StylesScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        Themes.Theme t = Themes.now(); int accent = 0xFF000000 | t.accent(), w = total();
-        ctx.fillGradient(0, 0, width, height, 0x44000000 | t.main(), 0x99000000);
+        Themes.Theme t = Themes.now(); boolean bright = t.bright();
+        int accent = 0xFF000000 | t.accent(), mark = bright ? 0xFF14151B : accent, w = total();
+        ctx.fillGradient(0, 0, width, height, bright ? 0x40000000 : 0x44000000 | t.main(), 0x99000000);
         Themes.draw(ctx::fill, t, width, height);
         // Kopf: Logo, Titel, Farbpunkte zum direkten Wechseln
         ctx.drawTexture(Ui.LOGO, x0, y0 - 34, 24, 24, 0, 0, 128, 128, 128, 128);
@@ -91,17 +92,20 @@ public class StylesScreen extends Screen {
             if (y + CARD < y0 || y > y0 + viewH) continue;
             boolean hover = mouseY >= y0 && mouseY < y0 + viewH && Ui.in(mouseX, mouseY, x, y, cw, CARD); int v = StyleDefs.get(o.key());
             boolean on = v > 0 && !o.key().equals("theme");
-            Ui.box(ctx, x, y, cw, CARD, (hover ? 0xE6000000 : 0xB8000000) | (hover ? light(t.main()) : t.main()));
-            Ui.frame(ctx, x, y, cw, CARD, on ? accent : 0x30FFFFFF);
+            Ui.box(ctx, x, y, cw, CARD, (bright ? hover ? 0xFF000000 : 0xDE000000 : hover ? 0xE6000000 : 0xB8000000) | (hover ? light(t.main()) : t.main()));
+            Ui.frame(ctx, x, y, cw, CARD, on ? mark : bright ? 0xFFFFFFFF : 0x30FFFFFF);
             int ix = x + cw / 2 - 16, iy = y + 5;
-            if (o.key().equals("theme") && t.art().length > 0) Themes.art(ctx::fill, t, x + cw / 2 - t.art()[0].length() * 2, y + 20 - t.art().length * 2, 255, 4);
+            if (o.key().equals("theme") && t.art().length > 0) {
+                if (bright) Ui.box(ctx, x + cw / 2 - 17, y + 4, 34, 34, 0xFF14151B);
+                Themes.art(ctx::fill, t, x + cw / 2 - t.art()[0].length() * 2, y + 21 - t.art().length * 2, 255, 4);
+            }
             else {
                 ctx.getMatrices().push(); ctx.getMatrices().translate(ix, iy, 0); ctx.getMatrices().scale(2f, 2f, 1f);
                 ctx.drawItem(icons.get(o.key()), 0, 0);
                 ctx.getMatrices().pop();
             }
-            text(ctx, o.name(), x + cw / 2, y + 39, 0xFFFFFFFF);
-            text(ctx, o.values()[v], x + cw / 2, y + 50, on ? accent : 0xFFC9CBD6);
+            text(ctx, o.name(), x + cw / 2, y + 39, bright ? 0xFF14151B : 0xFFFFFFFF, !bright);
+            text(ctx, o.values()[v], x + cw / 2, y + 50, on ? mark : bright ? 0xFF767A8A : 0xFFC9CBD6, !bright);
             if (hover) hint = o.hint();
         }
         ctx.disableScissor();
@@ -112,12 +116,12 @@ public class StylesScreen extends Screen {
         }
         if (hint.isEmpty()) hint = "Schließen: Esc oder links Shift";
         int tw = textRenderer.getWidth(hint);
-        Ui.box(ctx, (width - tw) / 2 - 7, y0 + viewH + 8, tw + 14, 16, 0xCC101014);
-        ctx.drawTextWithShadow(textRenderer, hint, (width - tw) / 2, y0 + viewH + 12, 0xFFFFFFFF);
+        Ui.box(ctx, (width - tw) / 2 - 7, y0 + viewH + 8, tw + 14, 16, bright ? 0xF0F4F5F8 : 0xCC101014);
+        text(ctx, hint, width / 2, y0 + viewH + 12, bright ? 0xFF14151B : 0xFFFFFFFF, !bright);
     }
 
     private int dotX(int i) { return x0 + total() - (Themes.ALL.length - i) * 13 + 3; }
-    private void text(DrawContext c, String s, int cx, int y, int col) { c.drawTextWithShadow(textRenderer, s, cx - textRenderer.getWidth(s) / 2, y, col); }
+    private void text(DrawContext c, String s, int cx, int y, int col, boolean shadow) { c.drawText(textRenderer, s, cx - textRenderer.getWidth(s) / 2, y, col, shadow); }
     private static int light(int c) { return Math.min(255, (c >> 16 & 255) + 45) << 16 | Math.min(255, (c >> 8 & 255) + 45) << 8 | Math.min(255, (c & 255) + 45); }
 
     @Override

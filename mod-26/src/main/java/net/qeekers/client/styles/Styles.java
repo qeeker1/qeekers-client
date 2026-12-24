@@ -120,7 +120,7 @@ public final class Styles {
         if (age < 1500) {
             int tw = mc.font.width(note);
             Ui.box(ctx, (w - tw) / 2 - 6, h - 78, tw + 12, 15, 0xCC101014);
-            ctx.text(mc.font, note, (w - tw) / 2, h - 74, Ui.YELLOW);
+            ctx.text(mc.font, note, (w - tw) / 2, h - 74, 0xFFFFFFFF);
         }
     }
 }

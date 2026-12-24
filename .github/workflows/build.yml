@@ -111,9 +111,10 @@ jobs:
           prerelease: ${{ contains(steps.ver.outputs.tag, 'beta') }}
           make_latest: true
           body: |
-            ## Qeekers Client 1.2 🎉
+            ## Qeekers Client 1.3 🎉
             **Download:** `Qeekers-Client-Setup.exe` (Windows) unten bei *Assets* oder auf https://qeeker1.github.io/qeekers-client/
 
+            - **Neu: Qeekers Styles** – im Stehen zweimal schnell links Shift tippen: Kill-, Treffer- und Mace-Effekte, Trefferfarbe, Rüstungs-HUD, Zoom (Taste C), Drop-Schutz, Totem, Kristalle, Loot-Größe und 10 Designs
             - **Neu: Der Himmel im Hauptmenü bewegt sich** (abschaltbar im Qeekers-Menü unter Anzeige)
             - **Neu: Sichtfeld (FOV) bis 130**, also weiter als „Quake Pro“
             - **Behoben:** Flügel zuckten beim Anstoßen an Blöcke und beim Stehenbleiben

@@ -10,7 +10,7 @@ public final class StyleDefs {
     public record Opt(String key, String name, int def, String hint, String... values) {}
 
     public static final List<Opt> ALL = List.of(
-        new Opt("crystal", "Kristalle", 0, "Macht End-Kristalle kleiner, damit du mehr siehst.", "Normal", "75 %", "50 %"),
+        new Opt("sort", "Blöcke sortieren", 1, "Im Inventar oder in einer Kiste die Taste R drücken.", "Aus", "Blöcke zuerst", "Nach Farbe", "Nach Name"),
         new Opt("totem", "Totem", 0, "Totem kleiner in der Hand oder ohne die große Animation.", "Normal", "Klein", "Ohne Pop", "Klein, ohne Pop"),
         new Opt("drop", "Drop-Schutz", 0, "Werkzeug, Waffen und Rüstung fallen erst beim zweiten Druck.", "Aus", "An"),
         new Opt("loot", "Loot-Größe", 0, "Wie groß Sachen am Boden aussehen.", "Normal", "50 %", "150 %", "200 %"),
@@ -21,7 +21,8 @@ public final class StyleDefs {
         new Opt("blast", "Blast Prot", 0, "Hebt deine Rüstung mit Explosionsschutz im Inventar hervor.", "Aus", "Aqua", "Gold", "Lila", "Grün"),
         new Opt("armor", "Rüstungs-HUD", 0, "Zeigt links, wie viel deine Rüstung noch aushält.", "Aus", "An"),
         new Opt("zoom", "Zoom", 2, "Taste C gedrückt halten.", "Aus", "2x", "3x", "4x", "6x"),
-        new Opt("theme", "Design", 0, "Farben und Animation von diesem Menü.", Themes.names()));
+        new Opt("theme", "Design", 0, "Farben und Animation von diesem Menü.", Themes.names()),
+        new Opt("crystal", "Kristalle", 0, "Macht End-Kristalle kleiner, damit du mehr siehst.", "Normal", "75 %", "50 %"));
 
     public static final int[] BLAST = {0, 0xFF35E0E6, 0xFFFFC83A, 0xFFB26BFF, 0xFF4BE07A};
     private static final int[] HIT = {0, 0x3A6BFF, 0x9A3BFF, 0xFF4FA8, 0xFFB520, 0x2FD35A, 0xFFFFFF};
@@ -52,6 +53,14 @@ public final class StyleDefs {
         if (c == 0) return alt;
         if (alt == -1308622593) c = (c & 0xFF) << 16 | c & 0xFF00 | c >> 16 & 0xFF;
         return 0xB2000000 | c;
+    }
+
+    /** Reihenfolge nach Farbe: Rot, Orange, Gelb, Grün, Blau, Lila, Pink, danach Weiß über Grau bis Schwarz. */
+    public static int hue(int rgb) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255, max = Math.max(r, Math.max(g, b)), d = max - Math.min(r, Math.min(g, b));
+        if (d * 100 <= max * 18) return 1000 + 255 - max;
+        float h = max == r ? (g - b) / (float) d : max == g ? 2 + (b - r) / (float) d : 4 + (r - g) / (float) d;
+        return Math.floorMod(Math.round(h * 2), 12) * 10 + (255 - max) / 32;
     }
 
     private static float zoomNow = 1f;

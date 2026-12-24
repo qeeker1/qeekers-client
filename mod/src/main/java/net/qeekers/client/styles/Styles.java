@@ -46,6 +46,7 @@ public final class Styles {
     }
 
     public static void tick(MinecraftClient mc) {
+        Sorter.tick(mc);
         boolean free = mc.currentScreen == null && mc.player != null;
         StyleDefs.zoomKey = free && StyleDefs.get("zoom") > 0 && InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_C);
         // Linke Shift-Taste zweimal kurz tippen, im Stehen (sonst geht das Menü beim Schleichen und Bauen auf)

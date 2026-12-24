@@ -68,6 +68,11 @@ styles; shot 16-styles; for t in "324 390" "120 390" "120 290" "528 290" "732 29
 for n in 1 2 3 4 5 6 7 8 9; do click 732 390; case $n in 1|2|3|5|6|9) shot 16-design-$n;; esac; done; key Escape; shot 17-hud
 key q; shot 17-drop; key e; sleep 1; shot 17-inventar; key Escape
 xdotool keydown c; sleep 1; shot 17-zoom; xdotool keyup c
+# Sortieren: Inventar und Kiste durcheinander füllen, R drücken
+cmd "/gamemode survival"; cmd "/clear @s"; i=9; for b in stone:20 red_wool:7 oak_planks:12 diamond:5 stone:30 blue_wool:3 apple:9 cobblestone:40 red_wool:9 iron_pickaxe:1 lime_wool:4 stone:33; do cmd "/item replace entity @s container.$i with minecraft:${b%:*} ${b#*:}"; i=$((i+2)); done
+key e; sleep 1; shot 19-inv-vorher; key r; sleep 2; shot 19-inv-nachher; key Escape
+cmd "/tp @s ~ ~ ~ 0 60"; cmd "/setblock ~ ~ ~1 minecraft:chest"; i=0; for b in lime_wool:4 stone:20 apple:9 red_wool:7 diamond:5 stone:60 blue_wool:3 oak_planks:12; do cmd "/item replace block ~ ~ ~1 container.$i with minecraft:${b%:*} ${b#*:}"; i=$((i+3)); done
+xdotool click 3; sleep 2; shot 20-kiste-vorher; key r; sleep 2; shot 20-kiste-nachher; key Escape; cmd "/setblock ~ ~ ~1 minecraft:air"; cmd "/gamemode creative"
 cmd "/tp @s ~ ~ ~ 0 15"; cmd "/item replace entity @s weapon.offhand with minecraft:totem_of_undying"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_sword"; cmd "/summon minecraft:cow ~ ~ ~2 {NoAI:1b}"; sleep 1; key F1; shot 18-kuh
 xdotool click 1; sleep 0.12; shot 18-treffer; for i in 1 2 3; do sleep 0.7; xdotool click 1; sleep 0.1; shot 18-kill-$i; done; sleep 1; key F1; key F5
 key F3; sleep 1; shot 13-f3; key F3

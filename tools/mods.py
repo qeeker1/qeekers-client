@@ -139,6 +139,7 @@ def mojang(v):
         s.everywhere("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED", "net.minecraft.client.gui.GuiPipeline.TEXTURED")
         s.everywhere("extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {", "extractRenderState(GuiGraphicsExtractor ctx) {\n        int mouseX = ctx.mouseX(), mouseY = ctx.mouseY();")
         s.everywhere("extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta)", "extractBackground(GuiGraphicsExtractor ctx)")
+        s.sub("styles/Sorter.java", (" || f instanceof RecipeBookComponent<?> r && r.isVisible()", ""), ("import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;\n", ""))
         s.sub("mixin/TitleScreenMixin.java", ("int mouseX, int mouseY, float delta, ", "")); s.sub("mixin/InGameHudMixin.java", ("net.minecraft.client.DeltaTracker tick, ", ""))
     mix = json.loads(rd(os.path.join(ROOT, "mod-1.21.11/src/main/resources/qeekers.mixins.json"))); mix["client"].remove("AbstractTextureAccessor")
     return s, mix, None

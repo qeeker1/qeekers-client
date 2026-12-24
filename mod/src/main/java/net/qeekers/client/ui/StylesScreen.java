@@ -32,7 +32,7 @@ public class StylesScreen extends Screen {
 
     public StylesScreen(Screen parent) {
         super(Text.literal("Qeekers Styles")); this.parent = parent;
-        icon("crystal", Items.END_CRYSTAL); icon("totem", Items.TOTEM_OF_UNDYING); icon("drop", Items.SHIELD); icon("loot", Items.GOLD_INGOT); icon("kill", Items.NETHERITE_SWORD);
+        icon("sort", Items.CHEST); icon("crystal", Items.END_CRYSTAL); icon("totem", Items.TOTEM_OF_UNDYING); icon("drop", Items.SHIELD); icon("loot", Items.GOLD_INGOT); icon("kill", Items.NETHERITE_SWORD);
         icon("mace", Registries.ITEM.get(new Identifier("mace"))); icon("hit", Items.BLAZE_POWDER); icon("hitcolor", Items.REDSTONE); icon("blast", Items.NETHERITE_LEGGINGS);
         icon("armor", Items.DIAMOND_CHESTPLATE); icon("zoom", Items.SPYGLASS); icon("theme", Items.PAINTING);
         for (StyleDefs.Opt o : StyleDefs.ALL) if (!icons.get(o.key()).isEmpty()) opts.add(o); // alte Versionen kennen keine Mace

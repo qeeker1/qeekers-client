@@ -13,8 +13,8 @@ import net.minecraft.client.gui.components.EditBox;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.qeekers.client.Mc;
@@ -100,7 +100,7 @@ public final class Sorter {
     /** Beispiel fürs Menü: dieselben Sachen durcheinander oder so, wie gerade sortiert wird. */
     public static List<ItemStack> sample(boolean sorted) {
         List<ItemStack> l = new ArrayList<>();
-        for (net.minecraft.world.item.Item i : new net.minecraft.world.item.Item[]{Items.RED_WOOL, Items.DIAMOND, Items.STONE, Items.BLUE_WOOL, Items.APPLE, Items.OAK_PLANKS, Items.LIME_WOOL, Items.IRON_PICKAXE, Items.COBBLESTONE, Items.YELLOW_WOOL, Items.STICK, Items.DIRT, Items.WHITE_WOOL, Items.BREAD}) l.add(new ItemStack(i));
+        for (String i : "red_wool diamond stone blue_wool apple oak_planks lime_wool iron_pickaxe cobblestone yellow_wool stick dirt white_wool bread".split(" ")) l.add(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(i))));
         if (sorted && StyleDefs.get("sort") > 0) l.sort(Sorter::order);
         return l;
     }

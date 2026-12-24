@@ -34,7 +34,7 @@ sleep 25; { xwininfo -root -tree; xwininfo -all -name "$(xdotool search --name M
 shot() { import -window root "shots/$1.png"; }
 W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate $W; xdotool windowmove $W 0 0; xdotool windowsize $W 854 480; sleep 3
 # 26.4 zeigt bei dieser Fenstergröße alles halb so groß: Klickziele dafür
-ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '325 384') echo 376 312;; '350 50') echo 420 132;; '690 147') echo 560 181;; '120 154') echo 262 179;; '324 154') echo 372 179;; '528 154') echo 482 179;; '120 290') echo 262 247;; '528 290') echo 482 247;; '732 290') echo 592 247;; '120 390') echo 262 315;; '324 390') echo 372 315;; '732 390') echo 592 315;; *) echo $1 $2;; esac; }
+ziel() { [[ $M != *26.4* ]] && { echo $1 $2; return; }; case "$1 $2" in '610 50') echo 525 132;; '522 106') echo 477 160;; '718 106') echo 578 160;; '130 106') echo 275 160;; '326 106') echo 376 160;; '427 226') echo 427 240;; '427 171') echo 427 125;; '270 452') echo 349 466;; '325 384') echo 376 312;; '350 50') echo 420 132;; '690 147') echo 560 181;; '120 154') echo 262 179;; '324 154') echo 372 179;; '528 154') echo 482 179;; '120 290') echo 262 247;; '528 290') echo 482 247;; '732 290') echo 592 247;; '120 390') echo 262 315;; '324 390') echo 372 315;; '732 390') echo 592 315;; *) echo $1 $2;; esac; }
 click() { xdotool mousemove $(ziel $1 $2); sleep 0.4; xdotool click 1; sleep 1.5; }
 key() { xdotool keydown $1; sleep 0.25; xdotool keyup $1; sleep 1.5; }
 shot 1-start; sleep 6; shot 1-start-b; click 325 384; sleep 1; shot 14-optionen; key Escape; key Shift_R; shot 2-menue-start; key Escape
@@ -71,8 +71,10 @@ xdotool keydown c; sleep 1; shot 17-zoom; xdotool keyup c
 # Sortieren: Inventar und Kiste durcheinander füllen, R drücken
 cmd "/gamemode survival"; cmd "/clear @s"; i=9; for b in stone:20 red_wool:7 oak_planks:12 diamond:5 stone:30 blue_wool:3 apple:9 cobblestone:40 red_wool:9 iron_pickaxe:1 lime_wool:4 stone:33; do cmd "/item replace entity @s container.$i with minecraft:${b%:*} ${b#*:}"; i=$((i+2)); done
 key e; sleep 1; shot 19-inv-vorher; key r; sleep 2; shot 19-inv-nachher; key Escape
-cmd "/tp @s ~ ~ ~ 0 60"; cmd "/setblock ~ ~ ~1 minecraft:chest"; i=0; for b in lime_wool:4 stone:20 apple:9 red_wool:7 diamond:5 stone:60 blue_wool:3 oak_planks:12; do cmd "/item replace block ~ ~ ~1 container.$i with minecraft:${b%:*} ${b#*:}"; i=$((i+3)); done
-xdotool click 3; sleep 2; shot 20-kiste-vorher; key r; sleep 2; shot 20-kiste-nachher; key Escape; cmd "/setblock ~ ~ ~1 minecraft:air"; cmd "/gamemode creative"
+key Shift_R; click 610 50; shot 19-seite; click 522 106; shot 19-seite-farbe; key Escape; key e; sleep 1; key r; sleep 2; shot 19-inv-farbe; key Escape
+key Shift_R; click 718 106; shot 19-seite-name; key Escape; key e; sleep 1; key r; sleep 2; shot 19-inv-name; key Escape; key Shift_R; click 326 106; click 350 50; key Escape
+cmd "/tp @s ~ ~ ~ 0 60"; cmd "/fill ~-1 ~ ~ ~1 ~3 ~2 minecraft:air"; cmd "/setblock ~ ~ ~1 minecraft:chest"; cmd "/item replace entity @s container.35 with minecraft:dirt 5"; i=0; for b in lime_wool:4 stone:20 apple:9 red_wool:7 diamond:5 stone:60 blue_wool:3 oak_planks:12; do cmd "/item replace block ~ ~ ~1 container.$i with minecraft:${b%:*} ${b#*:}"; i=$((i+3)); done
+xdotool click 3; sleep 2; shot 20-kiste-vorher; key r; sleep 2; shot 20-kiste-nachher; xdotool keydown Shift_R; sleep 0.3; key r; xdotool keyup Shift_R; sleep 2; shot 20-kiste-shift; key Escape; cmd "/setblock ~ ~ ~1 minecraft:air"; cmd "/gamemode creative"
 cmd "/tp @s ~ ~ ~ 0 15"; cmd "/item replace entity @s weapon.offhand with minecraft:totem_of_undying"; cmd "/item replace entity @s weapon.mainhand with minecraft:netherite_sword"; cmd "/summon minecraft:cow ~ ~ ~2 {NoAI:1b}"; sleep 1; key F1; shot 18-kuh
 xdotool click 1; sleep 0.12; shot 18-treffer; for i in 1 2 3; do sleep 0.7; xdotool click 1; sleep 0.1; shot 18-kill-$i; done; sleep 1; key F1; key F5
 key F3; sleep 1; shot 13-f3; key F3

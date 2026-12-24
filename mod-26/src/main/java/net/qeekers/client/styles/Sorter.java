@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -44,7 +45,7 @@ public final class Sorter {
     public static void tick(Minecraft mc) {
         if (!usable(mc)) { slots = null; down = false; return; }
         boolean key = Mc.key(InputConstants.KEY_R);
-        boolean shift = Mc.key(InputConstants.KEY_LSHIFT);
+        boolean shift = Mc.key(InputConstants.KEY_LSHIFT) || Mc.key(InputConstants.KEY_RSHIFT);
         AbstractContainerMenu h = mc.player.containerMenu;
         if (key && !down && slots == null && !typing(Mc.screen()) && h.getCarried().isEmpty()) {
             int box = h.slots.size() - 36; boolean chest = chest(Mc.screen());
@@ -94,6 +95,14 @@ public final class Sorter {
         if (c == 0 && mode == 3) c = a.getHoverName().getString().compareToIgnoreCase(b.getHoverName().getString());
         if (c == 0) c = Integer.compare(BuiltInRegistries.ITEM.getId(a.getItem()), BuiltInRegistries.ITEM.getId(b.getItem()));
         return c != 0 ? c : Integer.compare(b.getCount(), a.getCount());
+    }
+
+    /** Beispiel fürs Menü: dieselben Sachen durcheinander oder so, wie gerade sortiert wird. */
+    public static List<ItemStack> sample(boolean sorted) {
+        List<ItemStack> l = new ArrayList<>();
+        for (net.minecraft.world.item.Item i : new net.minecraft.world.item.Item[]{Items.RED_WOOL, Items.DIAMOND, Items.STONE, Items.BLUE_WOOL, Items.APPLE, Items.OAK_PLANKS, Items.LIME_WOOL, Items.IRON_PICKAXE, Items.COBBLESTONE, Items.YELLOW_WOOL, Items.STICK, Items.DIRT, Items.WHITE_WOOL, Items.BREAD}) l.add(new ItemStack(i));
+        if (sorted && StyleDefs.get("sort") > 0) l.sort(Sorter::order);
+        return l;
     }
 
     private static int color(ItemStack s) { return s.getItem() instanceof BlockItem b ? StyleDefs.hue(b.getBlock().defaultMapColor().col) : 0; }

@@ -17,6 +17,9 @@ import net.qeekers.client.cosmetics.CosmeticsManager;
 import net.qeekers.client.emotes.EmoteDefs;
 import net.qeekers.client.emotes.EmoteManager;
 import net.qeekers.client.sky.Skies;
+import net.qeekers.client.styles.Sorter;
+import net.qeekers.client.styles.StyleDefs;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +27,7 @@ import java.util.UUID;
 
 /** Menü im Spiel (rechte Shift-Taste): Himmel, Cosmetics, Emotes, Anzeige. */
 public class QeekersMenuScreen extends Screen {
-    private static final String[] TABS = {"Himmel", "Cosmetics", "Emotes", "Anzeige"};
+    private static final String[] TABS = {"Himmel", "Cosmetics", "Emotes", "Sortieren", "Anzeige"};
     private static int tab = 0; // merkt sich die zuletzt offene Seite
 
     private record Hit(int x, int y, int w, int h, Runnable run) {}
@@ -69,8 +72,8 @@ public class QeekersMenuScreen extends Screen {
         Ui.frame(ctx, px, py, pw, ph, 0x38FFFFFF);
 
         ctx.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Ui.LOGO, px + 10, py + 8, 0, 0, 18, 18, 128, 128, 128, 128);
-        ctx.text(font, "Qeekers", px + 32, py + 13, Ui.WHITE);
-        int tx = px + 82, tw = Math.min(78, (pw - 92) / TABS.length - 4);
+        if (pw >= 370) ctx.text(font, "Qeekers", px + 32, py + 13, Ui.WHITE);
+        int tx = px + (pw < 370 ? 32 : 82), tw = Math.min(78, (px + pw - 10 - tx) / TABS.length - 4);
         for (int i = 0; i < TABS.length; i++) {
             int k = i;
             button(ctx, tx + i * (tw + 4), py + 8, tw, 18, TABS[i], tab == i, () -> { tab = k; scroll = 0; });
@@ -81,12 +84,14 @@ public class QeekersMenuScreen extends Screen {
             case 0 -> skies(ctx, cfg, cx, cy, cw, ch);
             case 1 -> cosmetics(ctx, cfg, cx, cy, cw, ch);
             case 2 -> emotes(ctx, cx, cy, cw, ch);
+            case 3 -> sorting(ctx, cfg, cx, cy, cw, ch);
             default -> display(ctx, cfg, cx, cy, cw);
         }
         String hint = switch (tab) {
             case 0 -> minecraft.level == null ? "Hier wählst du den Hintergrund vom Startbildschirm." : "Klick auf einen Himmel. Nur du siehst ihn.";
             case 1 -> "Neue Sachen anziehen: im Launcher, danach hier auf Neu laden.";
             case 2 -> minecraft.level == null ? "Geht nur in einer Welt." : "Klick spielt das Emote ab. Schnell: Taste B halten.";
+            case 3 -> "Auf fremden Servern kann Sortieren verboten sein. Dann hier auf Aus stellen.";
             default -> "Klick schaltet um. Esc schließt das Menü.";
         };
         ctx.text(font, hint, px + 12, py + ph - 15, Ui.GREY, false);
@@ -167,6 +172,29 @@ public class QeekersMenuScreen extends Screen {
                 EmoteManager.playLocal(e.id());
             });
         }
+    }
+
+    /** Sortieren: Art auswählen, darunter ein Beispiel, das sofort umspringt. */
+    private void sorting(GuiGraphicsExtractor c, QeekersConfig cfg, int x, int y, int w, int h) {
+        String[] names = StyleDefs.SORT.values(); int bw = (w - 12) / names.length, now = StyleDefs.get("sort");
+        for (int i = 0; i < names.length; i++) { int k = i; button(c, x + i * (bw + 4), y, bw, 18, names[i], now == i, () -> { cfg.styles.put("sort", k); QeekersConfig.save(); }); }
+        y += 26;
+        if (minecraft.level != null) {
+            Ui.box(c, x, y, w, 56, 0xFF1C1E26);
+            c.text(font, "Vorher", x + 8, y + 10, Ui.GREY, false);
+            c.text(font, now == 0 ? "Aus" : "Nachher", x + 8, y + 37, now == 0 ? Ui.GREY : Ui.YELLOW, false);
+            for (int row = 0; row < 2; row++) {
+                List<ItemStack> l = Sorter.sample(row == 1);
+                for (int i = 0; i < l.size() && 58 + i * 20 + 18 < w; i++) {
+                    int ix = x + 58 + i * 20, iy = y + 6 + row * 27;
+                    Ui.box(c, ix, iy, 18, 18, 0xFF2C2F3A); c.item(l.get(i), ix + 1, iy + 1);
+                }
+            }
+            y += 64;
+        }
+        String[] help = now == 0 ? new String[]{"Sortieren ist aus. Wähle oben aus, wie sortiert werden soll."}
+            : new String[]{"Inventar offen:  R drücken", "Kiste offen:  R sortiert die Kiste, Shift + R dein Inventar", "Deine Leiste und deine Rüstung bleiben, wie sie sind."};
+        for (String s : help) { c.text(font, s, x + 2, y, Ui.WHITE, false); y += 13; }
     }
 
     private void display(GuiGraphicsExtractor c, QeekersConfig cfg, int x, int y, int w) {

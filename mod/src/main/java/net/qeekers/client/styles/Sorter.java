@@ -13,6 +13,7 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
@@ -44,7 +45,7 @@ public final class Sorter {
     public static void tick(MinecraftClient mc) {
         if (!usable(mc)) { slots = null; down = false; return; }
         boolean key = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_R);
-        boolean shift = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT);
+        boolean shift = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT);
         ScreenHandler h = mc.player.currentScreenHandler;
         if (key && !down && slots == null && !typing(mc.currentScreen) && h.getCursorStack().isEmpty()) {
             int box = h.slots.size() - 36; boolean chest = chest(mc.currentScreen);
@@ -94,6 +95,14 @@ public final class Sorter {
         if (c == 0 && mode == 3) c = a.getName().getString().compareToIgnoreCase(b.getName().getString());
         if (c == 0) c = Integer.compare(Registries.ITEM.getRawId(a.getItem()), Registries.ITEM.getRawId(b.getItem()));
         return c != 0 ? c : Integer.compare(b.getCount(), a.getCount());
+    }
+
+    /** Beispiel fürs Menü: dieselben Sachen durcheinander oder so, wie gerade sortiert wird. */
+    public static List<ItemStack> sample(boolean sorted) {
+        List<ItemStack> l = new ArrayList<>();
+        for (net.minecraft.item.Item i : new net.minecraft.item.Item[]{Items.RED_WOOL, Items.DIAMOND, Items.STONE, Items.BLUE_WOOL, Items.APPLE, Items.OAK_PLANKS, Items.LIME_WOOL, Items.IRON_PICKAXE, Items.COBBLESTONE, Items.YELLOW_WOOL, Items.STICK, Items.DIRT, Items.WHITE_WOOL, Items.BREAD}) l.add(new ItemStack(i));
+        if (sorted && StyleDefs.get("sort") > 0) l.sort(Sorter::order);
+        return l;
     }
 
     private static int color(ItemStack s) { return s.getItem() instanceof BlockItem b ? StyleDefs.hue(b.getBlock().getDefaultMapColor().color) : 0; }

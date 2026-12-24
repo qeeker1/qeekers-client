@@ -1,0 +1,149 @@
+
+xwininfo: Window id: 0x21f (the root window) (has no name)
+
+  Root window id: 0x21f (the root window) (has no name)
+  Parent window id: 0x0 (none)
+     14 children:
+     0x40002f "Minecraft - RenderPearl OpenGL Hidden Utility Window": ("java" "com.mojang.minecraft")  320x480+267+0  +267+0
+     0x40002d (has no name): ()  1x1+-10+-10  +-10+-10
+     0x20011f "Openbox": ("" (none))  1x1+-100+-100  +-100+-100
+     0x200173 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x200174 (has no name): ()  1x1+0+0  +1+1
+     0x200171 (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x200172 (has no name): ()  1x1+0+0  +1+1
+     0x20016e (has no name): ()  1x1+0+0  +0+0
+        1 child:
+        0x20016f (has no name): ()  1x1+0+0  +1+1
+     0x20016a (has no name): ("OPENBOX_FOCUS_CYCLE_POPUP" "OPENBOX_FOCUS_CYCLE_POPUP")  1x1+0+0  +0+0
+        3 children:
+        0x20016d (has no name): ()  1x1+0+0  +1+1
+        0x20016c (has no name): ()  1x1+0+0  +1+1
+        0x20016b (has no name): ()  1x1+0+0  +1+1
+     0x200167 (has no name): ()  1x1+0+0  +0+0
+        2 children:
+        0x200169 (has no name): ()  1x1+0+0  +1+1
+        0x200168 (has no name): ()  1x1+0+0  +1+1
+     0x200166 (has no name): ()  1x1+0+0  +0+0
+     0x200165 (has no name): ()  1x1+0+0  +0+0
+     0x200164 (has no name): ()  1x1+0+0  +0+0
+     0x200163 (has no name): ()  1x1+0+0  +0+0
+     0x200170 (has no name): ()  1x1+0+0  +0+0
+     0x200175 (has no name): ()  854x480+-1+-1  +-1+-1
+        56 children:
+        0x400037 "Minecraft* 26.4.1": ("java" "com.mojang.minecraft")  852x478+1+1  +0+0
+        0x2001c1 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001c0 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001bf (has no name): ()  1x1+0+0  +-1+-1
+        0x2001be (has no name): ()  1x1+0+0  +-1+-1
+        0x2001bd (has no name): ()  1x1+0+0  +-1+-1
+        0x2001bc (has no name): ()  1x1+0+0  +-1+-1
+        0x2001bb (has no name): ()  1x1+0+0  +-1+-1
+        0x2001ba (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b9 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b8 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b7 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b6 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b5 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b4 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b3 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b2 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b1 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001b0 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001af (has no name): ()  1x1+0+0  +-1+-1
+        0x2001ae (has no name): ()  1x1+0+0  +-1+-1
+        0x2001ad (has no name): ()  1x1+0+0  +-1+-1
+        0x2001ac (has no name): ()  1x1+0+0  +-1+-1
+        0x2001ab (has no name): ()  1x1+0+0  +-1+-1
+        0x2001aa (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a9 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a8 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a7 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a6 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a5 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a4 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a3 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a2 (has no name): ()  1x1+0+0  +-1+-1
+        0x2001a1 (has no name): ()  26x1+827+479  +826+478
+        0x2001a0 (has no name): ()  1x1+0+0  +-1+-1
+        0x20019f (has no name): ()  1x25+853+455  +852+454
+        0x20019e (has no name): ()  26x1+1+479  +0+478
+        0x20019d (has no name): ()  1x1+0+0  +-1+-1
+        0x20019c (has no name): ()  1x25+0+455  +-1+454
+        0x20019b (has no name): ()  800x1+27+479  +26+478
+        0x20019a (has no name): ()  1x1+0+0  +-1+-1
+        0x200195 (has no name): ()  1x1+0+0  +-1+-1
+           4 children:
+           0x200199 (has no name): ()  1x1+0+0  +-1+-1
+           0x200198 (has no name): ()  1x1+0+0  +-1+-1
+           0x200197 (has no name): ()  1x1+0+0  +-1+-1
+           0x200196 (has no name): ()  1x1+0+0  +-1+-1
+        0x20018d (has no name): ()  1x430+853+26  +852+25
+        0x20018c (has no name): ()  1x430+0+26  +-1+25
+        0x200186 (has no name): ()  1x1+0+0  +-1+-1
+        0x200185 (has no name): ()  1x25+853+1  +852+0
+        0x200184 (has no name): ()  26x1+828+0  +827+-1
+        0x200183 (has no name): ()  26x1+0+0  +-1+-1
+        0x200182 (has no name): ()  802x1+26+0  +25+-1
+        0x200181 (has no name): ()  1x25+0+1  +-1+0
+        0x200180 (has no name): ()  1x1+0+0  +-1+-1
+           12 children:
+           0x200194 (has no name): ()  12x12+0+0  +-1+-1
+           0x200193 (has no name): ()  14x14+0+0  +-1+-1
+           0x200192 (has no name): ()  12x12+0+0  +-1+-1
+           0x200191 (has no name): ()  12x12+0+0  +-1+-1
+           0x200190 (has no name): ()  12x12+0+0  +-1+-1
+           0x20018f (has no name): ()  12x12+0+0  +-1+-1
+           0x20018e (has no name): ()  1x1+0+0  +-1+-1
+           0x20018b (has no name): ()  4x18+0+0  +-1+-1
+           0x20018a (has no name): ()  25x3+0+0  +-1+-1
+           0x200189 (has no name): ()  4x18+0+0  +-1+-1
+           0x200188 (has no name): ()  25x3+0+0  +-1+-1
+           0x200187 (has no name): ()  1x1+0+0  +-1+-1
+        0x20017b (has no name): ()  1x1+0+0  +-1+-1
+           2 children:
+           0x20017d (has no name): ()  1x1+0+0  +-1+-1
+           0x20017c (has no name): ()  1x1+0+0  +-1+-1
+        0x20017a (has no name): ()  1x1+0+0  +-1+-1
+           1 child:
+           0x20017f (has no name): ()  1x1+0+0  +-1+-1
+        0x200179 (has no name): ()  1x1+0+0  +-1+-1
+        0x200178 (has no name): ()  1x1+0+0  +-1+-1
+           1 child:
+           0x20017e (has no name): ()  1x1+0+0  +-1+-1
+        0x200176 (has no name): ()  852x478+1+1  +0+0
+           1 child:
+           0x200177 (has no name): ()  852x478+0+0  +0+0
+
+xwininfo: error: No window with name "" exists!
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+Picked up JAVA_TOOL_OPTIONS: -Dqeekers.capeApi=http://127.0.0.1:8099
+"Render thread" #3 [3803] prio=5 os_prio=0 cpu=12255.63ms elapsed=39.73s tid=0x00007fb8d0030880 nid=3803 runnable  [0x00007fb8d79fd000]
+   java.lang.Thread.State: RUNNABLE
+	at org.lwjgl.opengl.GL45C.glBlitNamedFramebuffer(Native Method)
+	at org.lwjgl.opengl.ARBDirectStateAccess.glBlitNamedFramebuffer(ARBDirectStateAccess.java:617)
+	at com.mojang.renderpearl.backend.opengl.DirectStateAccess$Core.blitFrameBuffers(DirectStateAccess.java:127)
+	at com.mojang.renderpearl.backend.opengl.GlCommandEncoder.presentTexture(GlCommandEncoder.java:426)
+	at com.mojang.renderpearl.backend.opengl.GlSurface.blitFromTexture(GlSurface.java:64)
+	at com.mojang.renderpearl.frontend.FrontendGpuSurface.blitFromTexture(FrontendGpuSurface.java:106)
+	at net.minecraft.client.Minecraft.renderFrame(Minecraft.java:1410)
+	at net.minecraft.client.Minecraft.runTick(Minecraft.java:1294)
+	at net.minecraft.client.Minecraft.run(Minecraft.java:983)
+	at net.minecraft.client.main.Main.main(Main.java:290)
+	at java.lang.invoke.LambdaForm$DMH/0x000000001a230000.invokeStaticInit(java.base@25.0.5.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x000000001a045400.invokeExact_MT(java.base@25.0.5.1/LambdaForm$MH)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at java.lang.invoke.LambdaForm$DMH/0x000000001a044c00.invokeStatic(java.base@25.0.5.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x000000001a045400.invokeExact_MT(java.base@25.0.5.1/LambdaForm$MH)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+
+"Reference Handler" #13 [3818] daemon prio=10 os_prio=0 cpu=3.34ms elapsed=39.71s tid=0x00007fb8d01114e0 nid=3818 waiting on condition  [0x00007fb8d53fe000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@25.0.5.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@25.0.5.1/Reference.java:246)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@25.0.5.1/Reference.java:208)

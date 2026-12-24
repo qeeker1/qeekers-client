@@ -88,7 +88,7 @@ public class QeekersMenuScreen extends Screen {
             case 0 -> client.world == null ? "Hier wählst du den Hintergrund vom Startbildschirm." : "Klick auf einen Himmel. Nur du siehst ihn.";
             case 1 -> "Neue Sachen anziehen: im Launcher, danach hier auf Neu laden.";
             case 2 -> client.world == null ? "Geht nur in einer Welt." : "Klick spielt das Emote ab. Schnell: Taste B halten.";
-            case 3 -> "Auf fremden Servern kann Sortieren verboten sein. Dann hier auf Aus stellen.";
+            case 3 -> "Auf fremden Servern verboten? Dann hier auf Aus stellen.";
             default -> "Klick schaltet um. Esc schließt das Menü.";
         };
         ctx.drawText(textRenderer, hint, px + 12, py + ph - 15, Ui.GREY, false);

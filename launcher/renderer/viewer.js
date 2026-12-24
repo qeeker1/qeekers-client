@@ -675,12 +675,14 @@ vec3 qPal(float g) {
       else if (has('back')) view = { rot: Math.PI * 0.8, y: -3, zoom: 0.62, x: 0 };
       if (has('shield')) view = { rot: -1.15, y: 0, zoom: 0.9, x: 0 };
       if (has('hand') && slots.length === 1) view = { rot: 1.05, y: 0, zoom: 0.85, x: 0 };
-      if (has('shoes') && slots.length === 1) view = { rot: -0.5, y: 6, zoom: 1.05, x: 0 };
-      if (has('buddy') && slots.length === 1) view = { rot: -0.95, y: 4, zoom: 0.6, x: -4 };
+      if (has('shoes') && slots.length === 1) view = { rot: -0.6, y: 14, zoom: 1.9, x: 0, only: ['leftLeg', 'rightLeg'] };
+      if (has('buddy') && slots.length === 1) view = { rot: -0.6, y: ids.some((i) => /ghost|bee|drone|dragon/.test(i)) ? 8 : 13, zoom: 1.0, x: -16.4, only: [] };   // Begleiter groß zeigen, ohne Spieler
       v.playerObject.rotation.y = entry.rot ?? view.rot;
       v.playerObject.position.y = entry.y ?? view.y;
       v.playerObject.position.x = entry.x ?? view.x;
       v.zoom = entry.zoom ?? view.zoom;
+      const PARTS = ['head', 'body', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'], sk = v.playerObject.skin;
+      if (view.only) for (const k of PARTS) sk[k].visible = view.only.includes(k);
       // Flügel auf dem Bild offen zeigen: Zeitpunkt am Ende des Abschlags
       let snapT = entry.t;
       if (snapT === undefined && has('wings')) {
@@ -701,6 +703,7 @@ vec3 qPal(float g) {
       out[key] = await grabImage(v.canvas);
       if (tmpFx) { tmpFx.parent.remove(tmpFx); tmpFx.traverse((c) => { c.geometry && c.geometry.dispose(); }); }
       v.playerObject.position.x = 0;
+      for (const k of PARTS) sk[k].visible = true;
       for (const m of meshes) { m.parent && m.parent.remove(m); m.geometry && m.geometry.dispose(); m.material && m.material.dispose && m.material.dispose(); }
       clearOverlays();
     }

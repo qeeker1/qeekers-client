@@ -11,6 +11,37 @@ sys.path.insert(0, HERE)
 RES = os.path.normpath(os.path.join(HERE, "..", "launcher", "resources"))
 
 
+def bury(items, tex):
+    """Für mehr FPS: Seiten weglassen, die komplett in einem anderen deckenden Würfel derselben Gruppe stecken (sieht man nie)."""
+    import numpy as np
+    from PIL import Image
+    gone = 0
+    ax = {"l": (0, 1), "r": (0, 0), "t": (1, 1), "d": (1, 0), "f": (2, 1), "b": (2, 0)}
+    for d in items:
+        if not d.get("tex"): continue
+        a = np.asarray(Image.open(os.path.join(tex, d["tex"] + ".png")).convert("RGBA"))[..., 3]
+        def solid(c):
+            if c.get("rot") or c.get("inflate") or len(c["faces"]) < 3 or min(c["size"]) < .05: return False
+            for u, v, w, h in c["faces"].values():
+                q = a[int(min(v, v + h)):int(-(-max(v, v + h) // 1)), int(min(u, u + w)):int(-(-max(u, u + w) // 1))]
+                if q.size and q.min() < 250: return False
+            return True
+        for g in d.get("groups", []):
+            cs = g.get("cubes", []); full = [c for c in cs if solid(c)]
+            for c in cs:
+                if c.get("rot") or c.get("inflate"): continue
+                lo, hi = c["from"], [c["from"][i] + c["size"][i] for i in range(3)]
+                for s in list(c["faces"]):
+                    k, up = ax[s]; p = hi[k] if up else lo[k]; o = [i for i in range(3) if i != k]
+                    for b in full:
+                        if b is c: continue
+                        l2, h2 = b["from"], [b["from"][i] + b["size"][i] for i in range(3)]
+                        if (l2[k] + .01 < p < h2[k] + (.005 if not up else -.01)) if up else (l2[k] - .005 < p < h2[k] - .01):
+                            if all(l2[i] <= lo[i] + .02 and h2[i] >= hi[i] - .02 for i in o): del c["faces"][s]; gone += 1; break
+            g["cubes"] = [c for c in cs if c["faces"]]
+    print(gone, "verdeckte Seiten entfernt")
+
+
 def slim(items, tex):
     """Für mehr FPS: unsichtbare Seiten weglassen, leuchtende Seiten markieren ("e"), deckende Texturen kennzeichnen ("cut")."""
     import numpy as np
@@ -46,6 +77,7 @@ def main():
     items = banger.build_all(tex)
     import wingfit
     print('Flügel angepasst:', wingfit.fit_all(items))
+    bury(items, tex)
     slim(items, tex)
     auras = []   # alte Partikel-Auren ersetzt durch Modell-Auren in banger.py
     allc = items + auras

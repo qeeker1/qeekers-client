@@ -52,8 +52,8 @@ fi
 key F5; shot 5-hinten; key F5; shot 6-vorne
 wear "sky-dragon shark-hood nine-tails" 7; shot 7-vorne
 key F5; key F5; shot 7-hinten
-wear "seraph-wings shard-crown neon-suit-cyan buddy-capybara" 8; shot 8-hinten; key F5; shot 8-vorne
-wear "black-hole aura-koi shadow-hood overlay-galaxy" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
+wear "snowstorm-halo balloons shield-frostschild shoe-neon-sneaker buddy-mini-qeeker soul-scythe" 8; shot 8-hinten; key F5; shot 8-vorne
+wear "aura-hearts rune-circle gift-sack pixel-shades pet-cat-buddy buddy-mini-dragon" 9; shot 9-vorne; key F5; key F5; shot 9-hinten
 cmd() { key t; xdotool type --delay 60 "$1"; sleep 0.5; key Return; }
 cmd "/time set noon"; cmd "/item replace entity @s armor.chest with minecraft:elytra"
 echo > /tmp/outfit; key Shift_R; click 350 50; click 690 147; sleep 2; key Escape; sleep 9; shot 10-elytra-pur

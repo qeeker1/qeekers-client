@@ -272,6 +272,8 @@ import highlights as HL
 
 
 def build_all(outdir):
+    import meister
+    meister.patch()
     os.makedirs(outdir, exist_ok=True)
     items = []
 

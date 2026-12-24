@@ -582,6 +582,9 @@ FALLING = ("flake", "leaf", "petal", "bill")   # rieseln von oben herab
 RISING = ("heart", "note")                      # steigen sanft auf
 
 
+OBJ = {}   # Art -> Bau-Funktion(m, gruppe, farbe, nummer), wird von meister.py gefüllt
+
+
 def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle=None, tumble=True, seed=1):
     """Schwebende Objekte um den Spieler – je nach Art fallend, steigend oder auf wackelnden Bahnen fliegend."""
     rng = np.random.RandomState(seed)
@@ -592,7 +595,7 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
     if r[1] > 10: r = (7.5, 10.0)
     if tuple(ys) == (-20, 2): ys = (-17, 5)
     firefly = kind == "cube" and size < 0.4
-    if not firefly: n = min(n + 2, 10)
+    if not firefly: n = min(n + 2, 7 if kind in ("heart", "bolt", "star", "gem", "cube") else 10)   # aufwendige Teile: weniger davon (FPS)
 
     def cross(g, t, px, planes=2, thick=0.0):
         for j in range(planes):
@@ -600,6 +603,8 @@ def aura(m, kind, cols, n=6, r=(9, 12), ys=(-20, 2), spin=40, size=0.75, sparkle
             m.sprite(g2, t, (-t.w * px / 2, t.h * px / 2, 0), px, thick, edges=thick > 0)
 
     def content(g1, k, c):
+        if firefly and "firefly" in OBJ: return OBJ["firefly"](m, g1, c, k)
+        if not firefly and kind in OBJ: return OBJ[kind](m, g1, c, k)      # richtig modellierte Teile aus meister.py
         if firefly:
             col = c[3]
             m.cube(g1, (-0.35, -0.35, -0.35), (0.7, 0.7, 0.7), flat([col] * 7, glow=True))
